@@ -88,13 +88,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         installMenu()
         NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .init("StarfallLanguageChanged"), object: nil)
         u.start()
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = StatusIcon.image(running: false)
-        item.button?.target = self
-        item.button?.action = #selector(togglePopover)
-        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        item.button?.setAccessibilityLabel("Starfall")
-        statusItem = item
+        makeStatusItem()
+        // An item made while macOS has the app switched off in the menu bar (a menu bar manager
+        // hiding it) gets a zero-height window and never appears, so make it again until it is placed.
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let item = self.statusItem, item.button?.window?.frame.height == 0 else { return }
+                NSStatusBar.system.removeStatusItem(item)
+                self.makeStatusItem()
+                self.refreshIndicator()
+            }
+        }
 
         popover.behavior = .transient
         popover.delegate = self
@@ -156,6 +160,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private static func copySettings() {
         if let id = Bundle.main.bundleIdentifier { SettingsCopy.save(.standard, domain: id) }
+    }
+
+    private func makeStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        // Menu bar managers key on the item's name, so it must never change with state.
+        item.autosaveName = "Starfall"
+        item.button?.image = StatusIcon.image(running: false)
+        item.button?.target = self
+        item.button?.action = #selector(togglePopover)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        item.button?.setAccessibilityLabel("Starfall")
+        statusItem = item
     }
 
     /// Settings > General > Run onboarding again: a fresh flow from the welcome.
@@ -388,17 +404,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let activity = state.menuBarActivity
         b.image = StatusIcon.image(running: activity.isActive)
         let label = activity.displayLabel
-        let word = label == .idle ? "" : ", \(label.word)"
+        let word = label == .idle ? "" : "\(label.word). "
         // The star alone: it lights up while something is shared.
         item.length = NSStatusItem.squareLength
         b.title = ""
         b.imagePosition = .imageOnly
         if state.status == .connected {
             b.toolTip = "\(sfMessage(state.sendingText)). " + String(format: sfText("Press %@ to talk, press it again to stop."), state.companion.talk.display)
-            b.setAccessibilityLabel("Starfall\(word). \(sfMessage(state.sendingText))")
+            b.setAccessibilityValue(word + sfMessage(state.sendingText))
         } else {
             b.toolTip = "Starfall. " + String(format: sfText("Press %@ to talk, press it again to stop."), state.companion.talk.display)
-            b.setAccessibilityLabel("Starfall\(word)")
+            b.setAccessibilityValue(label == .idle ? "" : label.word)
         }
     }
 
