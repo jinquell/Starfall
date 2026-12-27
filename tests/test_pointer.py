@@ -633,7 +633,8 @@ def test_a_remote_dexter_server_goes_through_the_system_proxy(monkeypatch, url, 
 @pytest.mark.parametrize(
     "proxy_url, error",
     [
-        ("http://alice:s3cret@[::1]:1", "ConnectionRefusedError"),  # nothing listening
+        # Nothing listening. IPv4: without IPv6 a connection to ::1 fails with another error.
+        ("http://alice:s3cret@127.0.0.1:1", "ConnectionRefusedError"),
         ("ftp://alice:s3cret@[::1]:1", "InvalidProxy"),  # a scheme websockets cannot use
     ],
 )

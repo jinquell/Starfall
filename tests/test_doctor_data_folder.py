@@ -76,7 +76,8 @@ def test_a_folder_other_users_can_read_is_reported_as_shared(tmp_path):
 
 # On Windows chmod only sets a folder's read-only attribute, which Windows
 # ignores for folders: files can still be created there, so "writable" is right.
-@pytest.mark.skipif(os.name == "nt", reason="POSIX mode bits")
+# The same goes for root, which mode bits do not stop. The next test covers both.
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="POSIX mode bits, which root bypasses")
 def test_a_folder_that_cannot_be_written_is_reported(tmp_path):
     locked = tmp_path / "data"
     locked.mkdir()
