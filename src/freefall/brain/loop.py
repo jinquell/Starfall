@@ -76,6 +76,7 @@ from ..decide.structured import StructuredDecider
 from ..instant import is_browser
 from .. import named_press
 from ..open_links import SCHEME
+from ..providers.chatgpt_plan import ChatGPTPlanProvider
 from ..providers.base import (
     BLIP_WAIT_S,
     Message,
@@ -12314,7 +12315,8 @@ class Brain:
         a written done: one short request to the company that already gets
         this screen."""
         # shortcut: ChatGPT plans only, add local models once one is measured to judge a screenshot well.
-        if not getattr(self.provider, "name", "").startswith("chatgpt:"):
+        # Not the Codex one: it keeps one conversation, and a dry run needs no verdict.
+        if self.cfg.dry_run or not isinstance(self.provider, ChatGPTPlanProvider):
             return None
         try:
             async with asyncio.timeout(DECIDE_TIMEOUT_S):

@@ -15,6 +15,7 @@ import pytest
 
 from freefall.decide.base import Question
 from freefall.decide.local import LocalDecider
+from freefall.providers.chatgpt_plan import ChatGPTPlanProvider
 
 from test_brain import _screen_moves_after_each_action, clicks, make
 
@@ -45,7 +46,6 @@ def test_a_chatgpt_plan_judges_its_own_done(p, status):
         'click 10 10\ndone "opened the video"\n', decider=LocalDecider(), dry_run=False, app_response_timeout_s=0.01
     )
     _screen_moves_after_each_action(brain)
-    provider.name = "chatgpt:default"
     plan, asked = provider.stream, []
 
     async def stream(messages, *, images=(), **kw):
@@ -57,7 +57,8 @@ def test_a_chatgpt_plan_judges_its_own_done(p, status):
         row = {"name": "step_done", "type": "predicate", "probability": p}
         yield json.dumps({"answers": [row]}) if p else "I cannot tell"
 
-    provider.stream = stream
+    brain.provider = ChatGPTPlanProvider()
+    brain.provider.stream = stream
     result = asyncio.run(brain.run("open the video with the most views"))
     assert (result.status, result.verified_p) == (status, p)
     assert asked == [1] and len(clicks(backend)) == 1
