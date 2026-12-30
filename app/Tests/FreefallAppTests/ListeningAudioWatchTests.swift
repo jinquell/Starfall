@@ -1,6 +1,8 @@
+import AppKit
+import AVFoundation
 import Foundation
-import FreefallClient
-import FreefallCore
+@testable import FreefallClient
+@testable import FreefallCore
 import Testing
 @testable import FreefallApp
 
@@ -367,8 +369,8 @@ private func heard(_ role: String, _ text: String) -> LiveTranscript {
     await settle { state.claudeTicket != nil }
 }
 
-@MainActor private func claudeConversation(_ mic: FakeMic) throws -> (AppState, ClientSession) {
-    let state = watchState(mic, speechModel: "whisper:turbo")
+@MainActor private func claudeConversation(_ mic: FakeMic, model: String = "whisper:turbo") throws -> (AppState, ClientSession) {
+    let state = watchState(mic, speechModel: model)
     state.claudeWidget = true
     state.consent = Disclosure.Consent(accepted: Set(state.recipients(includeLive: true)))
     UserDefaults.standard.removeObject(forKey: "starfall.claudeWidget")  // other tests start without it
@@ -468,6 +470,8 @@ private final class FakeSpeech: LiveSpeech {
     func m(_ t: String, soon: Bool = false, name: Bool = false) -> Aside.Meaning { Aside.meaning(t, soon: soon, needsName: name).0 }
     #expect(m("그만해.") == .stop && m("멈춰 줘", soon: true) == .stop && m("스타폴, 중지", name: true) == .stop && m("멈춰", name: true) == .stop)
     #expect(m("침착맨 영상 틀어 줘", soon: true) == .addTo)
+    #expect(m("아니, 부산 말고 대전", soon: true) == .instead)
+    #expect(m("멈춰 주세요.", soon: true) == .stop)
     #expect(m("아니, 계산기 열어 줘") == .instead && m("메모장도 열어 줘") == .next)
     #expect(m("  .") == .ignore && m("오늘의 뉴스입니다", name: true) == .ignore)
     #expect(Aside.meaning("스타폴 메모장 열어 줘", soon: false, needsName: true) == (.next, "메모장 열어 줘"))
@@ -514,3 +518,398 @@ private final class FakeSpeech: LiveSpeech {
     await settle { !state.conversation }
     #expect(!state.conversation && state.claudeTicket == nil && state.aside == nil && !state.listening)
 }
+
+@MainActor @Test func disconnectEndsHeldMicAndRejectsOldCallbacks() throws {
+    let mic = FakeMic()
+    let state = watchState(mic)
+    let old = try #require(state.session)
+    state.wire(old)
+    state.scheduleReconnect = { _, _ in }
+    state.startListening()
+    try #require(state.listening)
+    old.events.disconnected("offline")
+    #expect(!state.listening && mic.stops == 1 && state.reconnectAttempt == 1)
+    let next = ClientSession(config: SessionConfig())
+    state.session = next
+    state.wire(next)
+    next.events.connected(SessionCreated(session: "replacement"))
+    state.startListening()
+    old.endConversation?()
+    #expect(state.listening && state.reconnectAttempt == 0)
+    state.stop()
+}
+
+@MainActor @Test func correctionReplacesPendingVoiceAndStopEndsIt() async throws {
+    let mic = FakeMic()
+    let (state, session) = try claudeConversation(mic)
+    state.otherAudio = { false }
+    state.makeAside = { FakeSpeech([]) }
+    await speak(mic, state)
+    let first = try #require(state.claudeTicket)
+    state.workActed = true
+    state.nextRequest = "서울 검색"
+    state.takeAside("아니, 부산 말고 대전으로 바꿔 주세요.", began: state.audioClock())
+    #expect(state.claudeTicket != nil && state.claudeTicket != first && state.nextRequest == nil)
+    #expect(state.lastRequest.contains("대전") && state.conversation)
+    state.takeAside("스타폴, 작업을 중단해 주세요.", began: state.audioClock())
+    #expect(!state.conversation && state.claudeTicket == nil && state.aside == nil)
+    #expect(Aside.meaning("작업을 중단해주세요.", soon: true, needsName: false).0 == .stop)
+    #expect(Aside.meaning("중단 버튼을 찾아줘", soon: true, needsName: false).0 != .stop)
+    session.close()
+}
+
+// Only a disposable loopback peer. Never capture or use the real microphone.
+@MainActor @Test func loopbackDropReconnectAndHandoff() async throws {
+    guard let raw = ProcessInfo.processInfo.environment["STARFALL_LOOPBACK_PORT"], let port = UInt16(raw) else { return }
+    let mic = FakeMic()
+    let state = watchState(mic)
+    state.autoStartBrain = false
+    state.quietSessions = true
+    state.companion.memoryEnabled = false
+    state.brainURL = "ws://127.0.0.1:\(port)/v1/session"
+    state.consent = Disclosure.Consent(accepted: Set(state.recipients(includeLive: true)))
+    state.connect()
+    defer { state.session?.close() }
+    await settle { state.brainSession == "local1" }
+    try #require(state.status == .connected && state.brainSession == "local1")
+    let original = try #require(state.session)
+    original.sendText("LOOPBACK_ONLY")
+    state.startListening()
+    try #require(state.listening)
+    await settle { state.brainSession == "local2" }
+    try #require(state.status == .connected && state.brainSession == "local2")
+    #expect(!state.listening && state.reconnectAttempt == 0 && state.session !== original)
+    #expect(mic.stops == 1 && state.pendingText.isEmpty)
+    let current = try #require(state.session)
+    await settle { state.manualStep != nil }
+    try #require(state.manualStep?.kind == .payment)
+    current.resumeInput()
+    current.sendText("RETRY_MUST_NOT_SEND")
+    original.events.disconnected("late")
+    state.connect()
+    try await Task.sleep(for: .milliseconds(750))
+    #expect(state.manualStep?.kind == .payment && state.session == nil && state.reconnectAttempt == 0)
+}
+
+// Actual PCM conversion, endpointing, AppleLiveSpeech and AppState. No transport.
+@MainActor @Test func syntheticKoreanInterruption() async throws {
+    guard ProcessInfo.processInfo.environment["STARFALL_SYNTHETIC_ONLY"] == "1" else { return }
+    try #require(await AppleSpeech.state(AppleSpeech.locale(voiceLanguage: "ko")) == .ready)
+    let mic = FakeMic()
+    let (state, session) = try claudeConversation(mic, model: LocalSpeechModel.apple.id)
+    defer { state.stop(); session.close() }
+    state.voiceLanguage = "ko"
+    state.otherAudio = { false }
+    await speak(mic, state)
+    let first = try #require(state.claudeTicket)
+    state.workActed = true
+    func utter(_ words: String) async throws {
+        let utterance = AVSpeechUtterance(string: words)
+        utterance.voice = try #require(AVSpeechSynthesisVoice(language: "ko-KR"))
+        let synth = AVSpeechSynthesizer()
+        let (stream, output) = AsyncStream.makeStream(of: [Int16].self)
+        let timeout = Task {
+            try await Task.sleep(for: .seconds(12))
+            output.finish()
+        }
+        defer { timeout.cancel(); synth.stopSpeaking(at: .immediate) }
+        synth.write(utterance) { buffer in
+            guard let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0,
+                  let converter = PCMConverter(from: pcm.format) else { output.finish(); return }
+            output.yield(converter.convert(pcm))
+        }
+        var samples = [Int16]()
+        for await block in stream { samples += block }
+        try #require(!samples.isEmpty)
+        var chunks = PCMChunker()
+        for c in chunks.push(samples + [Int16](repeating: 0, count: 52_800)) {
+            mic.emit(c)
+            try await Task.sleep(for: .milliseconds(40))
+        }
+    }
+    try await utter("아니, 부산 말고 대전으로 바꿔 주세요")
+    await settle { state.claudeTicket != first }
+    try #require(state.conversation && state.claudeTicket != nil && state.claudeTicket != first && state.lastRequest.contains("대전"))
+    try await utter("작업을 중단해 주세요")
+    await settle { !state.conversation }
+    #expect(!state.conversation && state.claudeTicket == nil && state.aside == nil && !state.listening)
+}
+
+@MainActor @Test func composerVoiceWinsAndNeverReopensDuringFollowup() async throws {
+    let mic = FakeMic()
+    let (state, session) = try claudeConversation(mic)
+    state.otherAudio = { false }
+    state.makeAside = { FakeSpeech([]) }
+    defer { state.stop(); session.close() }
+    try #require(state.initialListening)
+    state.draft = "내가 작성한 초안"
+    session.events.partial("별도 음성")
+    #expect(state.draft == "내가 작성한 초안")
+    await speak(mic, state)
+    let first = try #require(state.claudeTicket)
+    state.submitDraft(marked: false)
+    #expect(state.claudeTicket == first && !state.initialListening && state.submittedTurn)
+    state.takeAside("아니 대전으로", began: state.audioClock())
+    let replacement = try #require(state.claudeTicket)
+    #expect(first != replacement && state.draft == "내가 작성한 초안")
+    session.events.liveTranscript(heard("answer:" + replacement, "완료"))
+    await settle { state.listening }
+    #expect(state.listening && state.conversation && !state.initialListening)
+    state.stop()
+    #expect(state.draft == "내가 작성한 초안" && !state.submittedTurn)
+    state.beginConversation()
+    #expect(state.initialListening)
+}
+
+@MainActor @Test func composerTypedTurnCancelsQueuedVoiceOnce() async throws {
+    let mic = FakeMic()
+    let (state, session) = try claudeConversation(mic)
+    defer { state.stop(); session.close() }
+    var sent = [String]()
+    session.connection.sentTap = { sent.append($0.type) }
+    state.draft = "한글 조합"
+    state.submitDraft(marked: true)
+    #expect(state.listening && state.draft == "한글 조합" && sent.isEmpty)
+    for _ in 0..<6 { mic.emit(Data(repeating: 8, count: 1920)) }
+    await settle { state.hearing }
+    for _ in 0..<60 { mic.emit(Data(count: 1920)) }
+    state.submitDraft(marked: false)
+    state.submitDraft(marked: false)
+    try await Task.sleep(for: .milliseconds(90))
+    #expect(sent.filter { $0 == EventType.widgetText }.count == 1)
+    #expect(!sent.contains(EventType.widgetAudio) && !sent.contains(EventType.inputAudioEnd))
+    #expect(state.draft.isEmpty && !state.listening && state.submittedTurn && state.conversation)
+    #expect(state.lastRequest == "한글 조합")
+}
+
+#if DEBUG
+@MainActor @Test func isolatedComposerPanel() async throws {
+    guard ProcessInfo.processInfo.environment["STARFALL_COMPOSER_PANEL"] == "1" else { return }
+    let mic = FakeMic()
+    let state = watchState(mic, speechModel: "whisper:turbo")
+    state.quietSessions = true
+    state.claudeWidget = true
+    state.consent = Disclosure.Consent(accepted: Set(state.recipients(includeLive: true)))
+    let session = try #require(state.session)
+    state.wire(session)
+    let widget = VoiceWidget(state)
+    let window = widget.testPanel
+    defer { state.stop(); window.orderOut(nil); session.close() }
+    widget.reveal()
+    try await Task.sleep(for: .milliseconds(330))
+    #expect(window.frame.width == 250)
+    state.draft = "테스트 초안"
+    widget.testPickButton()
+    try await Task.sleep(for: .milliseconds(280))
+    let picker = widget.testPicker
+    try #require(picker.opened && picker.frame.width == 250 && picker.isKeyWindow)
+    let esc = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+        windowNumber: picker.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 53))
+    picker.sendEvent(esc)
+    try await Task.sleep(for: .milliseconds(320))
+    #expect(!picker.isVisible && window.isKeyWindow && state.draft == "테스트 초안")
+    state.draft = ""
+    try await Task.sleep(for: .milliseconds(120))
+    widget.testMicrophoneButton()
+    try await Task.sleep(for: .milliseconds(360))
+    try #require(state.initialListening && widget.testIcon == "compose")
+    widget.testPickButton()
+    #expect(!picker.opened && state.listening)
+    let editor = try #require(window.firstResponder as? NSTextView)
+    editor.setMarkedText("ㅎ", selectedRange: NSRange(location: 1, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+    state.submitDraft(marked: editor.hasMarkedText())
+    #expect(editor.hasMarkedText() && state.listening && state.claudeTicket == nil)
+    editor.insertText("한", replacementRange: editor.markedRange())
+    try await Task.sleep(for: .milliseconds(350))
+    #expect(state.draft == "한" && window.frame.width == 250 && state.initialListening)
+    editor.insertText("글로 서울에서 부산까지 가는 기차를 찾아주세요", replacementRange: NSRange(location: NSNotFound, length: 0))
+    try await Task.sleep(for: .milliseconds(400))
+    #expect(window.frame.width > 250 && window.frame.width <= 492)
+    let saved = state.draft
+    await speak(mic, state)
+    let id = try #require(state.claudeTicket)
+    session.events.liveTranscript(heard("answer:" + id, "확인"))
+    await settle { state.listening }
+    try await Task.sleep(for: .milliseconds(380))
+    #expect(widget.testIcon == "waveform" && window.frame.width == 128 && state.draft == saved)
+    state.stop()
+    try await Task.sleep(for: .milliseconds(340))
+    try #require(widget.testIcon == "mic.fill" && window.isVisible)
+    for type: NSEvent.EventType in [.leftMouseDown, .leftMouseUp] {
+        // Top-left lobe lies above the capsule's normal 40 pt mouse band.
+        let e = try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: 13, y: 52), modifierFlags: [],
+            timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        window.sendEvent(e)
+    }
+    try await Task.sleep(for: .milliseconds(290))
+    #expect(!window.isVisible && !state.showWidget && state.draft == saved && !state.listening)
+    widget.reveal()
+    try await Task.sleep(for: .milliseconds(330))
+    #expect(window.isVisible && state.draft == saved && !state.listening)
+}
+#endif
+
+@MainActor @Test func composerStopKeepsDraftAndManualGuardBlocksSend() throws {
+    let mic = FakeMic()
+    let state = watchState(mic, speechModel: "whisper:turbo")
+    state.claudeWidget = false
+    let session = try #require(state.session)
+    state.wire(session)
+    var sent = [String]()
+    session.connection.sentTap = { sent.append($0.type) }
+    state.beginConversation()
+    try #require(state.initialListening)
+    state.draft = "서울에서 부산"
+    state.stop()
+    #expect(!state.listening && state.draft == "서울에서 부산" && !sent.contains(EventType.inputTextAppend))
+    state.beginConversation()
+    state.submitDraft(marked: false)
+    #expect(sent.filter { $0 == EventType.inputTextAppend }.count == 1)
+    state.draft = "미전송 초안"
+    session.handoff(ManualHandoff(.payment))
+    state.submitDraft(marked: false)
+    #expect(state.manualStep != nil && !state.listening && state.draft == "미전송 초안")
+    #expect(sent.filter { $0 == EventType.inputTextAppend }.count == 1)
+}
+
+#if DEBUG
+import ScreenCaptureKit
+
+@MainActor @Test func placeholderPanel() async throws {
+    guard #available(macOS 14.4, *),
+          let folder = ProcessInfo.processInfo.environment["STARFALL_SETTINGS_PREVIEW"] else { return }
+    let defaults = UserDefaults.standard
+    let old = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+    var args = old
+    args[InterfaceLanguage.key] = "ko"
+    defaults.setVolatileDomain(args, forName: UserDefaults.argumentDomain)
+    defer { defaults.setVolatileDomain(old, forName: UserDefaults.argumentDomain) }
+    let mic = FakeMic()
+    let state = watchState(mic, speechModel: "whisper:turbo")
+    state.quietSessions = true
+    state.provider = "Local"
+    state.chatgptSignIn = .missing
+    state.model = String(repeating: "온디바이스 긴 모델 이름 ", count: 8)
+    state.consent = Disclosure.Consent(accepted: Set(state.recipients(includeLive: true)))
+    let widget = VoiceWidget(state)
+    let w = widget.testPanel
+    defer { state.stop(); w.orderOut(nil); state.session?.close() }
+    // Only this isolated fake-mic fixture can be captured. Production panels remain private.
+    w.sharingType = .readOnly
+    w.isOpaque = true
+    w.backgroundColor = NSColor(srgbRed: 0.25, green: 0.43, blue: 0.73, alpha: 1)
+    w.appearance = NSAppearance(named: .darkAqua)
+    w.ignoresMouseEvents = true
+    func capture(_ name: String) async throws {
+        let target = try #require(try await SCShareableContent.currentProcess.windows.first {
+            $0.windowID == CGWindowID(w.windowNumber) && $0.owningApplication?.processID == getpid()
+        })
+        let cfg = SCStreamConfiguration()
+        cfg.width = Int(w.frame.width * w.backingScaleFactor)
+        cfg.height = Int(w.frame.height * w.backingScaleFactor)
+        cfg.showsCursor = false
+        cfg.ignoreShadowsSingleWindow = true
+        let image = try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: target), configuration: cfg)
+        let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+        try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("Starfall-input-" + name + ".png"))
+    }
+    try await Task.sleep(for: .milliseconds(420))
+    try await capture("empty")
+    let hit = ComposerLayout.pickerArea(in: NSRect(origin: .zero, size: w.frame.size))
+    #expect(hit.width >= 34 && hit.maxX < 201)
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        let event = try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: hit.midX, y: hit.midY),
+            modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: 1))
+        w.sendEvent(event)
+        if type == .leftMouseDown {
+            try await Task.sleep(for: .milliseconds(120))
+            try await capture("press")
+        }
+    }
+    let picker = widget.testPicker
+    try #require(picker.opened && !state.listening)
+    func key(_ window: NSWindow, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) throws {
+        let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+            timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: "",
+            charactersIgnoringModifiers: "", isARepeat: false, keyCode: code))
+        window.sendEvent(event)
+    }
+    // No provider calls. The mocked menu places Opus immediately before Local.
+    let mockRows = AssistantMenu.rows(state, settings: {})
+    let currentIndex = mockRows.firstIndex { $0.chosen }
+    let index = try #require(currentIndex)
+    try #require(index > 0 && mockRows[index - 1].mark == .claude)
+    try key(picker, 126)
+    try key(picker, 36)
+    try await Task.sleep(for: .milliseconds(230))
+    #expect(!picker.opened && state.claudeWidget && state.claudeModel == "opus")
+    try await capture("selected")
+    state.claudeWidget = false
+    try await Task.sleep(for: .milliseconds(210))
+    widget.reveal()
+    try await Task.sleep(for: .milliseconds(340))
+    let editor = try #require(w.firstResponder as? NSTextView)
+    #expect(w.frame.width == 250)
+    let editorFrame = editor.convert(editor.visibleRect, to: nil)
+    #expect(editorFrame.minX >= 29 && editorFrame.maxX <= hit.minX)
+    #expect(ComposerLayout.prompt(listening: false, available: 133) == "무엇을 도와드릴까요?")
+    #expect(ComposerLayout.prompt(listening: false, available: 90) == "입력하세요")
+    #expect(ComposerLayout.prompt(listening: true, available: 139) == "말하거나 입력")
+    try await capture("focus")
+    try key(w, 125, .option)
+    try #require(picker.opened)
+    try key(picker, 53)
+    try await Task.sleep(for: .milliseconds(300))
+    let activeEditor = try #require(w.firstResponder as? NSTextView)
+    activeEditor.setMarkedText("ㅎ", selectedRange: .init(location: 1, length: 0), replacementRange: .init(location: NSNotFound, length: 0))
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(w.frame.width == 250 && activeEditor.hasMarkedText())
+    try await capture("ime")
+    activeEditor.insertText("한", replacementRange: activeEditor.markedRange())
+    try await Task.sleep(for: .milliseconds(250))
+    #expect(w.frame.width == 250 && state.draft == "한")
+    try await capture("first")
+    activeEditor.insertText("글로 서울에서 부산까지 가는 열차를 찾아줘", replacementRange: .init(location: NSNotFound, length: 0))
+    try await Task.sleep(for: .milliseconds(55))
+    #expect(activeEditor.convert(activeEditor.visibleRect, to: nil).maxX <= w.frame.width - 110)
+    try await capture("expanding")
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(w.frame.width > 250)
+    try await capture("long")
+    activeEditor.selectAll(nil)
+    activeEditor.deleteBackward(nil)
+    try await Task.sleep(for: .milliseconds(65))
+    try await capture("shrinking")
+    try await Task.sleep(for: .milliseconds(320))
+    #expect(w.frame.width == 250 && state.draft.isEmpty)
+    widget.testMicrophoneButton()
+    try await Task.sleep(for: .milliseconds(360))
+    #expect(widget.testIcon == "compose" && w.frame.width == 250)
+    state.overlay.model.setMicLevel(0.7)
+    try await capture("voice")
+}
+#endif
+
+#if DEBUG
+@MainActor @Test func earlyVoiceFeedbackDoesNotSubmit() async throws {
+    guard ProcessInfo.processInfo.environment["STARFALL_COMPOSER_PANEL"] == "1" else { return }
+    let mic = FakeMic()
+    let (state, s) = try claudeConversation(mic)
+    state.quietSessions = true
+    let widget = VoiceWidget(state)
+    defer { state.stop(); s.close(); widget.testPanel.orderOut(nil) }
+    try await Task.sleep(for: .milliseconds(270))
+    try #require(widget.testIcon == "compose")
+    for _ in 0..<5 { mic.emit(Data(repeating: 8, count: 1920)) }
+    try await Task.sleep(for: .milliseconds(80))
+    s.events.partial("열차를 찾아 주세요.")
+    for _ in 0..<9 { mic.emit(Data(count: 1920)) }
+    try await Task.sleep(for: .milliseconds(230))
+    #expect(widget.testIcon == "waveform" && widget.testPanel.frame.width == 128)
+    #expect(state.listening && !state.submittedTurn && state.claudeTicket == nil)
+    for _ in 0..<14 { mic.emit(Data(count: 1920)) }
+    await settle { state.submittedTurn }
+    #expect(state.submittedTurn && state.claudeTicket != nil)
+}
+#endif

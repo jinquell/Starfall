@@ -21,7 +21,10 @@ struct SettingsView: View {
     }
 
     @ObservedObject var state: AppState
-    @ViewState var pane: Pane? = .general
+    init(state: AppState, pane: Pane? = nil) {
+        self.state = state
+        if let pane { state.settingsPane = pane }
+    }
     @StateObject var mic = MicrophonePermission()
     @StateObject var appNotes = AppNotesModel()
     @ViewState var reportNote: String?
@@ -32,9 +35,9 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(Pane.allCases, selection: $pane) { p in
+            List(Pane.allCases, selection: $state.settingsPane) { p in
                 Label {
-                    Text(sfText(p.rawValue)).font(T.body)
+                    Text(sfText(p.rawValue)).font(.body)
                 } icon: {
                     Image(systemName: p.icon.0).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 20, height: 20)
@@ -42,10 +45,12 @@ struct SettingsView: View {
                 }
                 .tag(p)
             }
+            .listStyle(.sidebar)
+            .environment(\.defaultMinListRowHeight, 32)
             .navigationSplitViewColumnWidth(170)
         } detail: {
             Group {
-                switch pane ?? .general {
+                switch state.settingsPane ?? .general {
                 case .general: general
                 case .models: models
                 case .safety: safety
@@ -56,11 +61,12 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
-            .toggleStyle(CanopySwitch())
+            .toggleStyle(.switch)
             .safeAreaInset(edge: .top, spacing: 0) {
-                Text(sfText((pane ?? .general).rawValue)).font(T.title).foregroundStyle(P.ink)
+                Text(sfText((state.settingsPane ?? .general).rawValue)).font(T.title).foregroundStyle(P.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20).padding(.top, 14)
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .accessibilityAddTraits(.isHeader)
             }
         }
         .tint(P.canopy)
@@ -78,8 +84,17 @@ struct SettingsView: View {
             }
             Section(header: FormHeader(sfText("Behaviour"))) {
                 LabeledContent(sfText("Input mode")) {
-                    ModeSegments(mode: $state.mode, driveAllowed: state.driveConsent).frame(width: 320)
+                    ModeSegments(state: state).frame(width: 320)
                 }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: state.driveConsent ? "info.circle" : "lock.fill").accessibilityHidden(true)
+                    Text(state.driveNotice ?? state.mode.note).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if !state.driveConsent {
+                        Button(sfText("Open Safety")) { state.settingsPane = .safety }
+                            .buttonStyle(.bordered).controlSize(.small).foregroundStyle(.primary).fixedSize()
+                    }
+                }.font(.callout).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(sfText("Speed")).accessibilityHidden(true)
@@ -91,12 +106,19 @@ struct SettingsView: View {
                     }
                     Text(sfText("Careful waits for the screen to settle after every step.")).font(T.callout).foregroundStyle(P.ink2)
                 }
+            }
+            Section(header: FormHeader(sfText("Widget")), footer:
+                Text(sfText("Click Starfall in the Dock or right-click its menu bar icon to reopen the widget."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            ) {
                 Toggle(sfText("Show widget when idle"), isOn: $state.showWidget)
                 Picker(sfText("Widget position"), selection: $state.widgetDock) {
                     ForEach(WidgetDock.allCases, id: \.self) { position in
                         Text(sfText(position.rawValue)).tag(position)
                     }
                 }
+            }
+            Section(header: FormHeader(sfText("Pointer"))) {
                 Toggle(sfText("Show Starfall pointer at action location"), isOn: $state.showBuddy)
                 Picker(sfText("Pointer speed"), selection: $state.cursorSpeed) {
                     Text(sfText("Slow")).tag(Theme.Buddy.Speed.slow)
@@ -131,8 +153,8 @@ struct SettingsView: View {
 
     var safety: some View {
         Form {
-            Section(header: FormHeader(sfText("Asking first"))) { askingRows }
             Section(header: FormHeader(sfText("Mouse and keyboard"))) { controlRows }
+            Section(header: FormHeader(sfText("Asking first"))) { askingRows }
         }
     }
 
@@ -210,7 +232,24 @@ struct SettingsView: View {
     @ViewState var keyAccount = "OPENAI_API_KEY"
 
     var models: some View {
+        ScrollViewReader { reader in
+            modelForm.onChange(of: state.modelSettingsRequest) { _, _ in
+                reader.scrollTo("current-model", anchor: .top)
+            }
+        }
+    }
+
+    private var modelForm: some View {
         Form {
+            Section {
+                LabeledContent(sfText("Current model")) {
+                    Text(verbatim: AssistantMenu.currentName(state)).lineLimit(2).truncationMode(.middle)
+                        .textSelection(.enabled)
+                }.id("current-model")
+                if state.live || state.listening || state.conversation || state.claudeTicket != nil {
+                    Text(sfText("End the current conversation before switching models.")).foregroundStyle(.secondary)
+                }
+            }
             if case .unreachable = state.status {
                 Section {
                     LabeledContent(sfText("Brain")) {
@@ -235,7 +274,7 @@ struct SettingsView: View {
         .onChange(of: keyAccount) { _, _ in
             keyDraft = KeychainDraft()
         }
-        if KeychainStore.has(account: keyAccount) && !keyDraft.replacing {
+        if !state.quietSessions && KeychainStore.has(account: keyAccount) && !keyDraft.replacing {
             LabeledContent(sfText("Saved in Keychain")) {
                 Button(sfText("Replace")) { keyDraft.beginReplacement() }
             }

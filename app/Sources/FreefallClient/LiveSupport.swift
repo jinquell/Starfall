@@ -85,7 +85,7 @@ public enum AXSearch {
             // or sheet inside a dialog).
             if !isRoot, transient.contains(where: { CFEqual($0.node.element, n.element) }) { continue }
             let role = n.role, subrole = n.subrole
-            if isSecure(role: role, subrole: subrole) {
+            if isSecure(role: role, subrole: subrole) || ManualHandoff.privateField(n, role: role) {
                 // Listed by role and frame only (never a name or value), so
                 // the brain's gate can tell a click or typing lands in a
                 // password field; nothing under it is walked.
@@ -225,7 +225,8 @@ public enum AXSearch {
         let root = AXNode.application(pid: a.processIdentifier)
         AXUIElementSetMessagingTimeout(root.element, 0.1)
         guard let f = root.focused else { return nil }
-        let role = isSecure(role: f.role, subrole: f.subrole) ? "AXSecureTextField" : reportedRole(role: f.role, subrole: f.subrole)
+        if f.isSecure { return ("AXSecureTextField", "", "") }
+        let role = reportedRole(role: f.role, subrole: f.subrole)
         var title = ElementContext.name(title: f.title, label: f.label, placeholder: f.string("AXPlaceholderValue") ?? "",
                                         help: f.string(kAXHelpAttribute) ?? "")
         var context = ""

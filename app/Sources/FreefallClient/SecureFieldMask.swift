@@ -93,7 +93,7 @@ public final class SecureFieldMask: @unchecked Sendable {
     private var pageChecking = Set<Int>()
     private var trust: (at: Double, ok: Bool)?
 
-    public func verdict(_ scope: Scope) -> Verdict {
+    public func verdict(_ scope: Scope, onSecure: (() -> Void)? = nil) -> Verdict {
         guard isTrusted() else { return .hold(.noAccess) }
         var out: [CGRect]
         var webPage: Int?
@@ -102,8 +102,12 @@ public final class SecureFieldMask: @unchecked Sendable {
         case .webArea(let page):
             out = []
             webPage = page
-        case .secure(let f): out = [f]
-        case .noBounds: return .hold(.noBounds)
+        case .secure(let f):
+            if let onSecure { onSecure(); return .hold(.noBounds) }
+            out = [f]
+        case .noBounds:
+            onSecure?()
+            return .hold(.noBounds)
         case .unknown: return .hold(.focusedUnknown)
         case .hiddenPage: return .hold(.webPageHidden)
         case .noAccess: return .hold(.noAccess)
@@ -547,7 +551,13 @@ public final class SecureFieldMask: @unchecked Sendable {
         app: { AXUIElementCreateApplication($0) },
         setTimeout: { AXUIElementSetMessagingTimeout($0, messagingTimeout) },
         focused: { element($0, kAXFocusedUIElementAttribute) },
-        role: { string($0, kAXRoleAttribute) },
+        role: { el in
+            let raw = string(el, kAXRoleAttribute)
+            if case .value(let role) = raw, ManualHandoff.privateField(AXNode(el), role: role) {
+                return .value("AXSecureTextField")
+            }
+            return raw
+        },
         subrole: { string($0, kAXSubroleAttribute) },
         frame: { frame($0) },
         caret: { caretElement($0) },
@@ -777,7 +787,8 @@ public final class SecureFieldMask: @unchecked Sendable {
         while let (el, role) = stack.popLast() {
             guard seen < maxNodes, !late() else { out.capped = true; break }
             seen += 1
-            if ElementContext.isSecure(role: role, subrole: text(string(el, kAXSubroleAttribute))) {
+            if ElementContext.isSecure(role: role, subrole: text(string(el, kAXSubroleAttribute))) ||
+                ManualHandoff.privateField(AXNode(el), role: role) {
                 if case .value(let f) = frame(el), [f.origin.x, f.origin.y, f.size.width, f.size.height].allSatisfy(\.isFinite),
                    f.size.width > 0, f.size.height > 0 { out.rects.append(f) }
                 continue  // nothing under a password field is read

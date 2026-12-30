@@ -11,6 +11,7 @@ struct PopoverView: View {
     /// (`CommandBox.maxHeight`); nil for previews and `--shot` renders.
     var maximumHeight: CGFloat?
     @ViewState private var activityHeight: CGFloat = 0
+    @ViewState private var overDrive = false
     @FocusState var askFocused: Bool
 
     /// The controller for the popover or the floating window. AppKit places
@@ -179,7 +180,9 @@ struct PopoverView: View {
                 .font(T.body)
                 .foregroundStyle(P.ink)
                 .focused($askFocused)
-                .onSubmit { state.ask(state.draft) }
+                .onSubmit {
+                    state.submitDraft(marked: (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() == true)
+                }
         }
         .padding(.leading, 6)
         .padding(.trailing, 8)
@@ -249,8 +252,8 @@ struct PopoverView: View {
     var mode: some View {
         VStack(alignment: .leading, spacing: 7) {
             liveToggle.padding(.bottom, 3)
-            ModeSegments(mode: $state.mode, driveAllowed: state.driveConsent)
-            Text(BrainLaunch.provider(named: state.provider).scripted && state.mode != .guide
+            ModeSegments(state: state) { overDrive = $0 }
+            Text(overDrive ? state.driveNotice ?? InputMode.drive.note : BrainLaunch.provider(named: state.provider).scripted && state.mode != .guide
                  ? "The Demo model always runs as a dry run (or Guide): it plans and clicks nothing."
                  : state.mode.note).font(T.callout).foregroundStyle(P.ink2)
                 .animation(Theme.Motion.snappy, value: state.mode)

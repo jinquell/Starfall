@@ -69,6 +69,30 @@ import Testing
         #expect(!out.ok && out.error?.hasPrefix("bad_command") == true)
     }
 
+    @Test func namedEditStopsWhenFocusChanges() {
+        for passes in [0, 1] {
+            let poster = RecordingPoster()
+            let executor = Executor(mode: .background, poster: poster)
+            var checks = 0, inserts = 0
+            let result = executor.typeIntoElement("서울", pid: 42, mapping: nil, focus: { true },
+                stillFocused: { checks += 1; return checks <= passes },
+                axInsert: { inserts += 1; return nil },
+                clickCenter: { Issue.record("unexpected click"); return Executor.axFocusFailed })
+            #expect(result.error == "stale_target")
+            #expect(inserts == passes && poster.log.isEmpty)
+        }
+    }
+
+    @Test func partialKoreanInputIsNotOverwritten() {
+        let executor = Executor(mode: .background, poster: RecordingPoster())
+        executor.axTypeSettleTimeout = 0
+        var value = "", writes = 0
+        let field = Executor.AXTextField(readValue: { value }, isSettable: { _ in true },
+            set: { _, _ in writes += 1; value = "서"; return true })
+        let out = executor.axType("서울", field: field, planned: [])
+        #expect(out?.error == "stale_target" && writes == 1)
+    }
+
     @Test func driveTypeIntoElementNeverSendsKeysToAnotherApp() {
         // A field that takes AX focus but rejects AX text (web views, Electron),
         // while another app (pid 999) stays frontmost: no key event may be posted.

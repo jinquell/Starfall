@@ -544,3 +544,20 @@
 "Taken as the next thing to do: %@" = "Taken as the next thing to do: %@";
 "Click to stop" = "Click to stop";
 "Dismiss all" = "Dismiss all";
+"Open widget" = "Open widget";
+"Widget" = "Widget";
+"Pointer" = "Pointer";
+"Right-click to open the widget menu." = "Right-click to open the widget menu.";
+"Click Starfall in the Dock or right-click its menu bar icon to reopen the widget." = "Click Starfall in the Dock or right-click its menu bar icon to reopen the widget.";
+
+"Speak or type" = "Speak or type";
+
+"Current model" = "Current model";
+"Open Safety" = "Open Safety";
+"End the current conversation before switching models." = "End the current conversation before switching models.";
+"Drive is off. Turn on Allow Drive mode in Settings → Safety." = "Drive is off. Turn on Allow Drive mode in Settings → Safety.";
+"Claude Code needs Background. Choose a different model for Drive." = "Claude Code needs Background. Choose a different model for Drive.";
+"Demo cannot click. Choose a working model in Settings → Models." = "Demo cannot click. Choose a working model in Settings → Models.";
+"Finish the practice session before using Drive." = "Finish the practice session before using Drive.";
+"Starfall could not detect takeover. Check Accessibility and Input Monitoring in System Settings, then retry." = "Starfall could not detect takeover. Check Accessibility and Input Monitoring in System Settings, then retry.";
+"Type here" = "Type here";

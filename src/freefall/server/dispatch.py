@@ -256,6 +256,13 @@ class WireGate(SafetyGate):
     async def finalize(self, cmd, v):
         v = self.ordered_verdict(cmd, v)
         s = self.s
+        # The desktop client stops capture and closes the session. No approval
+        # token can authorize an automated credential, signature or payment.
+        if self.live and "manual.handoff" in getattr(s, "capabilities", ()):
+            for kind in ("credentials", "payment", "signature"):
+                if v.reason.startswith("always asks: " + kind):
+                    v = Verdict("deny", "manual:" + kind, force=True)
+                    break
         await s.emit(
             "computer.safety.finished",
             cmd_id=s.cmd_id,

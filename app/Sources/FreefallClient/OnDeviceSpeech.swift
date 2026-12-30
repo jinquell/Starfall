@@ -51,7 +51,7 @@ public enum SpeechFallback {
     /// The language to recognize: the one set in Settings > Voice, else the
     /// Mac's own.
     public static func locale(voiceLanguage: String) -> Locale {
-        voiceLanguage.isEmpty ? Locale.current : Locale(identifier: voiceLanguage)
+        voiceLanguage.isEmpty ? Locale.current : AppleSpeech.locale(voiceLanguage: voiceLanguage)
     }
 }
 

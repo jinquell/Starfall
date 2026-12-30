@@ -83,6 +83,16 @@ struct FixtureView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Fixture").font(.system(size: 20, weight: .semibold))
+            if ProcessInfo.processInfo.environment["FIXTURE_SCENARIO"] == "handoff" {
+                HStack {
+                    Button("네이버로 로그인") { model.sendState = "Unexpected activation" }.accessibilityIdentifier("fixture-naver")
+                    Button("Continue with Google") { model.sendState = "Unexpected activation" }.accessibilityIdentifier("fixture-google")
+                }
+                TextField("로그인 아이디", text: .constant("FAKE_ACCOUNT_ONLY")).accessibilityIdentifier("fixture-login-id")
+                SecureField("비밀번호", text: $model.passcode).accessibilityIdentifier("fixture-private")
+                Button("가상 결제") { model.sendState = "Unexpected activation" }
+                    .accessibilityIdentifier("fixture-fake-pay")
+            }
             HStack(spacing: 8) {
                 TextField("Search", text: $model.query)
                     .textFieldStyle(.roundedBorder)
@@ -232,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// FIXTURE_LOG=1: log every input event the app receives (stderr), so
     /// tests can see what reached it and how.
     func startEventLog() {
-        guard ProcessInfo.processInfo.environment["FIXTURE_LOG"] == "1" else { return }
+        guard ProcessInfo.processInfo.environment["FIXTURE_SCENARIO"] != "handoff", ProcessInfo.processInfo.environment["FIXTURE_LOG"] == "1" else { return }
         NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .leftMouseUp, .rightMouseDown, .scrollWheel, .mouseMoved]) { e in
             var s = "event \(e.type.rawValue) win=\(e.windowNumber) loc=\(e.locationInWindow) mods=0x\(String(e.modifierFlags.rawValue, radix: 16))"
             if e.type == .keyDown || e.type == .keyUp { s += " key=\(e.keyCode) chars=\(e.characters ?? "")" }

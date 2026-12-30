@@ -7,6 +7,7 @@ struct TurnDetector {
     private var lead = Data()
     private var voiced = 0, quiet = 0, samples = 0
     private var endpoint = 43200
+    private var liveCaption = false
     private var caption = "", still = 0  // words so far, and how long they have not changed
     // Partial captions affect timing only. The final local transcript alone
     // becomes a task. Give unfinished Korean clauses time for the next phrase.
@@ -14,8 +15,9 @@ struct TurnDetector {
     // go sooner, and a noisy room where the sound never drops still ends a turn.
     mutating func updateCaption(_ text: String, live: Bool = false) {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        liveCaption = live
+        if words != caption { (caption, still) = (words, 0) }
         if live {
-            if words != caption { (caption, still) = (words, 0) }
             endpoint = ["줘", "주세요", "줄래", "까", "니", "해", "어", "요", "다", "please"].contains(where: words.hasSuffix) ? 21600 : 33600
             if ["해서", "열어서", "켜서", "그리고", "다음에", "하고", "더하기", "빼기", "곱하기", "나누기"].contains(where: words.hasSuffix) { endpoint = 62400 }
             return
@@ -26,6 +28,13 @@ struct TurnDetector {
             endpoint = 28800
         } else { endpoint = 43200 }
     }
+    // Only an apparently complete sentence with a stable caption and 360 ms
+    // of silence can start the visual transition. Keep the original endpoint.
+    var settledRequest: Bool {
+        speaking && quiet >= 8640 && still >= 4800 && !caption.isEmpty &&
+            endpoint <= 28800 && ["줘", "주세요", "줄래", "요", "please"].contains(where: caption.hasSuffix)
+    }
+
     private var noise = 65.0
     private(set) var speaking = false
 
@@ -56,6 +65,6 @@ struct TurnDetector {
         }
         quiet = power < max(150, noise*1.9) ? quiet + n : 0
         if !caption.isEmpty { still += n }
-        return quiet >= endpoint || still >= endpoint + 24000 ? .submit : .append
+        return quiet >= endpoint || (liveCaption && still >= endpoint + 24000) ? .submit : .append
     }
 }

@@ -54,6 +54,7 @@ public struct ExecOutcome: Sendable {
 /// Tracks held keys and buttons and releases them on stop, NACK or crash.
 /// Every posted event carries `Freefall.eventTag`.
 public final class Executor {
+    var manualProtection = false
     public var mode: InputMode
     /// App name or bundle id to aim background input at; nil = the app under the point.
     public var targetApp: String?
@@ -292,7 +293,7 @@ public final class Executor {
         if cmd.element != nil {  // only executeElement acts on table ids
             return ExecOutcome(ok: false, error: "bad_command: element commands need an element table", via: "none")
         }
-        if !confirmed, mode == .background || mode == .drive, Self.goesToFocusedField(cmd), typesIntoSecureField() {
+        if manualProtection || !confirmed, mode == .background || mode == .drive, Self.goesToFocusedField(cmd), typesIntoSecureField() {
             return Self.secureFieldRefusal
         }
         if case .open(let name) = cmd { return open(name) }
@@ -929,6 +930,7 @@ public final class Executor {
 
     func axType(_ text: String, field: AXTextField, planned: [OSEvent]) -> ExecOutcome? {
         guard !text.isEmpty else { return nil }
+        if manualProtection && field.isSecure { return Self.secureFieldRefusal }
         let before = field.isSecure ? "" : (field.readValue() ?? "")
         let t = clock.now()
         // 1) Replace the selection (inserts at the caret, like typing).
@@ -941,6 +943,11 @@ public final class Executor {
                 obs["value"] = after
                 return ExecOutcome(ok: true, via: "ax-insert", postedAt: t, observed: obs, planned: planned)
             }
+        }
+        // Do not overwrite an edit that landed partially or changed during AX polling.
+        if !field.isSecure, let current = field.readValue(), current != before {
+            return ExecOutcome(ok: false, error: "stale_target", via: "ax-insert",
+                               observed: ["detail": "field value changed; verify the current text before retrying"])
         }
         // 2) Set the whole value. Empty Chromium/Electron `contenteditable`
         // fields report `"\n"` as their empty-block sentinel; drop it so we do
@@ -1281,14 +1288,21 @@ public final class Executor {
             if focus() { return ExecOutcome(ok: true, via: "ax-focus", postedAt: t, observed: node.summary, cursor: center) }
             return atCenter(.click(x: 0, y: 0, button: .left, count: 1))
         case .typeElement(_, let text):
-            if !confirmed, Self.mayBeSecure(node) { return Self.secureFieldRefusal }
+            if manualProtection || !confirmed, Self.mayBeSecure(node) { return Self.secureFieldRefusal }
             if let selection {
                 var out = replaceSelection(selection, text: text, pid: pid, requested: node, planned: [])
                 if out.ok { out.cursor = center }
                 return out
             }
             var out = typeIntoElement(text, pid: pid, mapping: mapping, focus: focus, axOnly: axOnly,
-                                      axInsert: { self.axType(text, app: app, planned: []) },
+                                      stillFocused: {
+                                          guard let actual = app.focused, actual.pid == pid, actual.enabled else { return false }
+                                          return CFEqual(actual.element, node.element)
+                                      },
+                                      axInsert: {
+                                          guard node.isText else { return nil }
+                                          return self.axType(text, field: AXTextField(node), planned: [])
+                                      },
                                       clickCenter: { atCenter(.click(x: 0, y: 0, button: .left, count: 1)) })
             if out.ok { out.cursor = center }
             return out
@@ -1390,6 +1404,7 @@ public final class Executor {
                                            observed: ["detail": "the field refused AX focus; nothing was clicked or typed"])
 
     func typeIntoElement(_ text: String, pid: pid_t, mapping: Mapping?, focus: () -> Bool, axOnly: Bool = false,
+                         stillFocused: () -> Bool = { true },
                          axInsert: () -> ExecOutcome?, clickCenter: () -> ExecOutcome) -> ExecOutcome {
         var clicked = false
         if !focus() {
@@ -1398,6 +1413,11 @@ public final class Executor {
             guard c.ok else { return c }
             clicked = true
         }
+        // A successful AX focus request does not guarantee that the requested
+        // field became focused. Never redirect a named edit to a sibling field.
+        let moved = ExecOutcome(ok: false, error: "stale_target", via: "none",
+                                observed: ["detail": "field focus changed; refresh the element list"])
+        guard stillFocused() else { return moved }
         if let out = axInsert() { return out }
         if mode == .drive && frontmostPID() != pid {
             if !clicked {
@@ -1410,6 +1430,8 @@ public final class Executor {
                                    observed: ["detail": "target app is not frontmost; keys would reach another app"])
             }
         }
+        guard stillFocused() else { return moved }
+        if axOnly { return Self.axFocusFailed }
         let prevPreferAX = preferAX
         preferAX = false
         defer { preferAX = prevPreferAX }

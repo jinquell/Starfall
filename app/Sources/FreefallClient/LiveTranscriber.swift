@@ -20,7 +20,8 @@ public enum AppleSpeech {
 
     /// The language to recognize: the one in Settings > Voice, else the Mac's first.
     public static func locale(voiceLanguage: String) -> Locale {
-        Locale(identifier: voiceLanguage.isEmpty ? (Locale.preferredLanguages.first ?? Locale.current.identifier) : voiceLanguage)
+        let id = voiceLanguage.isEmpty ? (Locale.preferredLanguages.first ?? Locale.current.identifier) : voiceLanguage
+        return Locale(identifier: id.lowercased() == "ko" ? "ko-KR" : id)
     }
 
     public static func state(_ locale: Locale) async -> State {

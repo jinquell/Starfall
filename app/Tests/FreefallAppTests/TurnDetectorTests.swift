@@ -3,6 +3,18 @@ import Testing
 @testable import FreefallApp
 
 struct TurnDetectorTests {
+    @Test func settledKoreanRequestChangesVisualsBeforeSubmissionOnly() {
+        for (caption, settled) in [("열차를 찾아 주세요.", true), ("열차를 찾아서", false), ("열어서", false), ("서울", false)] {
+            var d = TurnDetector()
+            for _ in 0..<4 { _ = d.feed(Data(repeating: 8, count: 1920)) }
+            d.updateCaption(caption, live: true)
+            for _ in 0..<8 { _ = d.feed(Data(count: 1920)) }
+            #expect(!d.settledRequest)
+            if case .submit = d.feed(Data(count: 1920)) { Issue.record("early submission") }
+            #expect(d.settledRequest == settled)
+        }
+    }
+
     @Test func pauseAndSilence() {
         var d = TurnDetector()
         let silent = Data(count: 1920)

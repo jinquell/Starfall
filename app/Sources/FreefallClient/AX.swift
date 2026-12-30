@@ -29,7 +29,7 @@ public struct AXNode: CustomStringConvertible {
     public var title: String { string(kAXTitleAttribute) ?? "" }
     public var identifier: String { string(kAXIdentifierAttribute) ?? "" }
     public var label: String { string(kAXDescriptionAttribute) ?? "" }
-    public var value: String? { string(kAXValueAttribute) }
+    public var value: String? { isSecure ? nil : string(kAXValueAttribute) }
     public var enabled: Bool { (attr(kAXEnabledAttribute) as? Bool) ?? true }
     public var pid: pid_t {
         var p: pid_t = 0
@@ -168,10 +168,14 @@ public struct AXNode: CustomStringConvertible {
 
     /// A password field (NSSecureTextField reports role AXTextField with
     /// subrole AXSecureTextField). Its value is never read back or reported.
-    public var isSecure: Bool { AXSearch.isSecure(role: role, subrole: subrole) }
+    public var isSecure: Bool {
+        let r = role
+        return AXSearch.isSecure(role: r, subrole: subrole) || ManualHandoff.privateField(self, role: r)
+    }
 
     public var summary: [String: String] {
         var d = ["role": role]
+        if isSecure { return d }
         if !title.isEmpty { d["title"] = title }
         if !identifier.isEmpty { d["id"] = identifier }
         if !label.isEmpty { d["label"] = label }
@@ -180,6 +184,7 @@ public struct AXNode: CustomStringConvertible {
     }
 
     public var description: String {
+        if isSecure { return role }
         let name = [title, label, identifier].first(where: { !$0.isEmpty }) ?? ""
         return "\(role)\(name.isEmpty ? "" : " '\(name)'")\(value.map { " value='\($0.prefix(60))'" } ?? "")"
     }

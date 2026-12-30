@@ -68,6 +68,7 @@ final class FakeRecognizer: OnDeviceRecognizer {
     }
 
     @Test func theLocaleIsTheVoiceLanguageElseTheMacs() {
+        #expect(SpeechFallback.locale(voiceLanguage: "ko").region?.identifier == "KR")
         #expect(SpeechFallback.locale(voiceLanguage: "fr").identifier == "fr")
         #expect(SpeechFallback.locale(voiceLanguage: "") == Locale.current)
     }
@@ -117,6 +118,19 @@ final class FakeRecognizer: OnDeviceRecognizer {
         #expect(r.heard == [PCMChunker.littleEndian([100, -100, 200, 50])])  // the whole recording, once
         #expect(errors().isEmpty)
         #expect(s.talkPCM.isEmpty)  // not kept after use
+    }
+
+    @Test func aStoppedFallbackCannotSubmitAfterInputResumes() async throws {
+        let (s, sent, _) = session(FakeRecognizer())
+        talk(s)
+        audioError(s, fallback: true)
+        s.userStop()
+        s.resumeInput()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(!sent().contains { $0.type == EventType.inputTextAppend })
+        talk(s)
+        s.close()
+        #expect(s.talkPCM.isEmpty)
     }
 
     @Test func whenAppleCannotHearItTheBrainsMessageShows() async throws {

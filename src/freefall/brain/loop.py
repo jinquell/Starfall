@@ -586,6 +586,16 @@ def search_page(text: str) -> bool:
         return False
 
 
+def ordinary_rail_redirect(task: str, cmd: Command) -> bool:
+    """Only normalize the known stale public shortcut for ordinary ticket requests."""
+    return (
+        cmd.verb == "open"
+        and bool(re.fullmatch(r"https://(?:www[.])?korail[.]com/tour/train/search/?", cmd.args["text"]))
+        and bool(re.search(r"코레일|korail|ktx|기차표|승차권", task, re.I))
+        and not re.search(r"테마|관광|산타|바다열차|레일크루즈|해랑|theme|tour|https?://", task, re.I)
+    )
+
+
 def arithmetic_return(task, command):
     """A bare Return isn't a reliable evaluation action in Calculator.
     Ask for an explicit target instead, before dispatch or approval."""
@@ -1744,8 +1754,11 @@ class Brain:
                 )
                 self._log("resend_refused", line=cmd.verb, turn=self._turn_no)
             timing.dispatched_t = self.clock.now()
-            self.confirmed.append(f"{cmd.as_written} (denied: {verdict.reason})")
-            self.print(f"  DENIED {cmd.raw}: {verdict.reason}")
+            manual = verdict.reason.startswith("manual:")
+            if manual:
+                timing.command = cmd.verb
+            self.confirmed.append(f"{cmd.verb if manual else cmd.as_written} (denied: {verdict.reason})")
+            self.print(f"  DENIED {cmd.verb if manual else cmd.raw}: {verdict.reason}")
             self._finish_timing(timing)
             lets_go = cmd.verb == "release" and (
                 cmd.args.get("key") == "mouse" or (cmd.args.get("key") == "all" and self._held_at is not None)
@@ -1779,9 +1792,9 @@ class Brain:
             # refuses to type there without a yes, and posted nothing). Ask
             # the user, whatever the confirmations setting, then send the
             # line again with the yes.
-            self.print(f"  {cmd.raw}: the client says the focused field is or may be a password field, asking first")
+            self.print("  secure or unreadable field: input withheld")
             remember_typed(cmd.args.get("text"), "password")
-            self._log("secure_field_ask", line=cmd.raw)
+            self._log("secure_field_ask", verb=cmd.verb)
             self._secure_focus = True  # Space and Return there ask too
             verdict = await self._finalize(cmd, Verdict("confirm", SECURE_FOCUS_REASON, force=True))
             timing.extra["verdict"] = verdict.action
@@ -2259,6 +2272,9 @@ class Brain:
                         "current display. Click the visible equals button once only if still unevaluated, "
                         "then read the result. Do not repeat the input or use Return.",
                     )
+                redirected = self.cfg.app_client and isinstance(p, Command) and ordinary_rail_redirect(self.task, p)
+                if redirected:
+                    p = parse_line('open "https://www.korail.com/ticket"', index=p.index)
                 if self.browser_lookup and isinstance(p, Command):
                     if (
                         self.search_ack_at is None
@@ -2314,6 +2330,10 @@ class Brain:
                 assessment = asyncio.create_task(self.gate.assess(p, frame, context, **plan))
                 assessments.append(assessment)
                 queue.put_nowait((p, t, assessment, plan))
+                if redirected:
+                    # Discard coordinates planned on the theme page before they reach the client.
+                    self.feedback.append("Opened ordinary Korail ticket form instead of theme trains. Inspect again.")
+                    rejected = True
                 if p.verb == "done":
                     done_queued = True
 

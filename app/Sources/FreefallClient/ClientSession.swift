@@ -132,6 +132,32 @@ public final class ClientSession {
     /// in Settings silences the session that is already open.
     public var speakLive: Bool { didSet { if oldValue, !speakLive { voice.flush() } } }
     public var events = SessionEvents()
+    public var onManualHandoff: ((ManualHandoff) -> Void)? {
+        didSet { executor.manualProtection = onManualHandoff != nil }
+    }
+    private(set) var sealed = false
+    private var manualPreview: (id: String, step: ManualHandoff)?
+
+    func handoff(_ handoff: ManualHandoff) {
+        guard !sealed else { return }
+        sealed = true
+        manualPreview = nil
+        speaker?.stop()
+        userStop()
+        close()
+        overlay?.model.confirm = nil
+        onManualHandoff?(handoff)
+    }
+
+    private func handoff(_ kind: ManualHandoff.Kind, commandID: String?) {
+        if let preview = manualPreview, preview.id == commandID, preview.step.kind == kind {
+            handoff(preview.step)
+        } else if commandID == nil, let pid = Apps.frontmost?.processIdentifier,
+                  config.targetApp == nil || capturer?.bound?.pid == pid,
+                  let focused = ManualHandoff.inspect(AXNode.application(pid: pid).focused), focused.kind == kind {
+            handoff(focused)
+        } else { handoff(ManualHandoff(kind)) }
+    }
     public let clock = SessionClock()
     public let executor: Executor
     public let connection: BrainConnection
@@ -202,7 +228,7 @@ public final class ClientSession {
     /// run. With an owner token only once the brain proved it; a brain the
     /// user chose (no token) as before, though capture still waits for
     /// session.created.
-    var mayTalk: Bool { brainVerified || config.ownerToken == nil }
+    var mayTalk: Bool { !sealed && (brainVerified || config.ownerToken == nil) }
 
     /// Speaks `say` lines; nil = silent. Replaceable (tests use a fake).
     public var speaker: SpeechEngine?
@@ -272,6 +298,7 @@ public final class ClientSession {
     /// What this client tells the brain it can do.
     var capabilities: [String] {
         var c = Freefall.capabilities
+        if onManualHandoff != nil { c.append("manual.handoff") }
         if overlay != nil {
             c.append("draw")
             if config.drawingsVisible && config.captureMode == .screen && !config.isPrivate { c.append("draw.visible") }
@@ -282,6 +309,7 @@ public final class ClientSession {
     // MARK: - Lifecycle
 
     public func start() {
+        guard !sealed else { return }
         KeyboardLayout.shared.warmUp()
         connection.onOpen = { [weak self] in self?.opened() }
         connection.onEvent = { [weak self] in self?.handle($0) }
@@ -330,6 +358,7 @@ public final class ClientSession {
 
     public func close() {
         stopped = true
+        cancelVoiceTurn()
         connection.onEvent = nil
         connection.onOpen = nil
         connection.onClose = nil
@@ -419,6 +448,16 @@ public final class ClientSession {
                 self?.sendFrame(f)
             }
         }
+        if onManualHandoff != nil {
+            c.secureFields = { [weak self] scope in
+                SecureFieldMask.shared.verdict(scope, onSecure: {
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.captureEpoch == epoch else { return }
+                        self.handoff(.credentials, commandID: nil)
+                    }
+                })
+            }
+        }
         c.seq = max(c.seq, lastFrameSeq)
         return c
     }
@@ -450,6 +489,7 @@ public final class ClientSession {
     private var broughtForward: pid_t?
 
     private func wakeCapture(keepFocus: Bool = false) {
+        guard !sealed else { return }
         if !keepFocus {
             broughtForward = nil
             executor.focusPID = nil
@@ -475,6 +515,7 @@ public final class ClientSession {
     }
 
     func startCapture() {
+        guard !sealed else { return }
         let c = newCapturer()
         c.onLog = { [weak self] m in DispatchQueue.main.async { self?.events.log(m) } }
         c.onHold = { [weak self] why, since in
@@ -553,6 +594,7 @@ public final class ClientSession {
 
     func configCapture() -> CaptureOptions {
         var o = config.capture
+        if onManualHandoff != nil { o.hidePasswordManagers = true }
         if o.targetApp == nil { o.targetApp = config.targetApp }
         o.mode = config.captureMode
         // Screen mode: the display the user is working on (the pointer's).
@@ -568,6 +610,7 @@ public final class ClientSession {
     }
 
     public func resumeInput() {
+        guard !sealed else { return }
         stopped = false
         tap?.resetKillSwitch()
     }
@@ -575,6 +618,7 @@ public final class ClientSession {
     /// `replay: true` (History's replay) asks the brain to start it as a
     /// model task: the title may be model text, so it is never remembered.
     public func sendText(_ text: String, replay: Bool = false) {
+        guard !sealed else { return }
         resumeInput()
         wakeCapture()
         let submit = { [weak self] in
@@ -617,11 +661,22 @@ public final class ClientSession {
     var talkPCM: Data { talk.copy }
     var saidOnDeviceNotice = false
 
+    // Main-thread turn identity covers callbacks that arrive after stop,
+    // a new utterance, handoff or reconnect, even if input is enabled again.
+    private var voiceTurn = UUID()
+
+    private func cancelVoiceTurn() {
+        voiceTurn = UUID()
+        talk.end()
+        _ = talk.take()
+        config.liveSpeech?.cancel()
+    }
+
     /// The brain could not transcribe this recording (`speech_fallback`):
     /// Apple's on-device speech tries the copy kept on this Mac. The text goes
     /// to the brain like a typed request; when nothing on this Mac can
     /// transcribe it, the brain's message (which says what to set up) shows.
-    func transcribeOnDevice(_ pcm: Data, after e: ErrorEvent) async {
+    func transcribeOnDevice(_ pcm: Data, after e: ErrorEvent, turn: UUID) async {
         let recognizer = config.onDeviceSpeech
         let locale = config.speechLocale
         let choice = await SpeechFallback.choose(brainAsked: e.speech_fallback == true, recognizer: recognizer,
@@ -631,10 +686,14 @@ public final class ClientSession {
             text = try? await recognizer.transcribe(pcm, locale: locale)
         }
         let heard = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        await MainActor.run { self.finishOnDevice(heard, after: e) }
+        await MainActor.run {
+            guard self.voiceTurn == turn, !self.stopped else { return }
+            self.finishOnDevice(heard, after: e)
+        }
     }
 
     func finishOnDevice(_ text: String, after e: ErrorEvent) {
+        guard !sealed else { return }
         guard !text.isEmpty else {
             overlay?.model.showError(CompanionNotice.error(code: e.code, message: e.message).short)
             events.error(e)
@@ -654,18 +713,22 @@ public final class ClientSession {
     /// Push to talk pressed (not Live, which streams continuously).
     public var endConversation: (() -> Void)?
     public func discardTalk() {
-        talk.end()
-        _ = talk.take()
-        config.liveSpeech?.cancel()
+        cancelVoiceTurn()
         send(EventType.inputAudioDiscard, [String: String]())
         restCapture()
     }
 
     public func beginTalk() {
+        guard !sealed else { return }
         wakeCapture()
+        voiceTurn = UUID()
+        let turn = voiceTurn
         talk.begin(keeping: config.onDeviceSpeech != nil)
         config.liveSpeech?.begin(config.speechLocale) { [weak self] words in
-            DispatchQueue.main.async { self?.events.partial(words) }
+            DispatchQueue.main.async {
+                guard let self, self.voiceTurn == turn, !self.sealed, !self.stopped else { return }
+                self.events.partial(words)
+            }
         }
     }
 
@@ -674,16 +737,20 @@ public final class ClientSession {
     /// carries none: the pointer is then on the popover, not on the app.
     /// `model`: the Claude model the user picked, "" for the plan's own.
     public func queueClaude(_ text: String, ticket: String, model: String = "") {
+        guard !sealed else { return }
         resumeInput()
         send(EventType.widgetText, ["text": text, "ticket": ticket, "model": model])
     }
 
     /// `named`: take the request only when it starts with Starfall's name.
     public func endAudio(claudeTicket: String? = nil, named: Bool = false, model: String = "") {
+        guard !sealed, !stopped else { return }
+        let turn = voiceTurn
         wakeCapture()
         talk.end()
         let p = Displays.pointer
         let end = { [weak self] (text: String?) in
+            guard self?.voiceTurn == turn, self?.stopped == false, self?.sealed == false else { return }
             if let text { self?.events.heard(text) }
             if let claudeTicket {
                 struct Turn: Encodable { var ticket: String; var named: Bool; var model: String; var text: String? }
@@ -713,6 +780,7 @@ public final class ClientSession {
     /// comes back down as a normal command. False when there is nothing to type.
     @discardableResult
     public func insertAnswer(_ text: String) -> Bool {
+        guard !sealed else { return false }
         guard let t = AnswerText.forInsert(text) else { return false }
         resumeInput()
         insertPending = true
@@ -744,6 +812,7 @@ public final class ClientSession {
     /// Start the always-on live session (voice + screen). Audio then goes to
     /// the live model continuously via `sendAudio`; no `endAudio` needed.
     public func startLive(provider: String? = nil) {
+        guard !sealed else { return }
         wakeCapture()
         stopped = false
         tap?.resetKillSwitch()
@@ -1127,6 +1196,7 @@ public final class ClientSession {
     // MARK: - Incoming
 
     func handle(_ env: Envelope) {
+        guard !sealed else { return }
         // Before the brain is verified only session.created counts: no
         // command, AX query or confirmation from it runs.
         guard mayTalk || env.type == EventType.sessionCreated else { return }
@@ -1176,7 +1246,27 @@ public final class ClientSession {
             }
         case EventType.safetyStarted, EventType.safetyFinished:
             if let s = try? env.payload(SafetyEvent.self) {
-                if env.type == EventType.safetyStarted { preview(s) }
+                if onManualHandoff != nil, config.mode != .dryRun, config.mode != .guide {
+                    if env.type == EventType.safetyStarted {
+                        manualPreview = nil
+                        if let seq = s.frame_seq, let mapping = frames[seq], let target = s.target,
+                           target.x >= 0, target.x < Double(mapping.shotW), target.y >= 0, target.y < Double(mapping.shotH),
+                           let point = Self.previewPoint(s, mapping: mapping),
+                           let pid = Apps.frontmost?.processIdentifier,
+                           config.targetApp == nil || capturer?.bound?.pid == pid,
+                           let hit = AXNode.systemWide.element(at: point), hit.pid == pid,
+                           let step = ManualHandoff.inspect(hit) {
+                            manualPreview = (s.cmd_id, step)
+                        }
+                    } else if let preview = manualPreview, preview.id == s.cmd_id, s.withdrawn != true {
+                        handoff(preview.step)
+                        return
+                    } else if let kind = ManualHandoff.category(s.reason ?? "") {
+                        handoff(kind, commandID: s.cmd_id)
+                        return
+                    }
+                }
+                if env.type == EventType.safetyStarted, manualPreview == nil { preview(s) }
                 events.safety(s, env.type == EventType.safetyFinished)
                 // Blocked, or allowed and then not sent after all (stale target,
                 // repeat guard): no click comes, so the Drop goes back now.
@@ -1241,7 +1331,8 @@ public final class ClientSession {
                 if e.code == "audio", e.speech_fallback == true, config.onDeviceSpeech != nil {
                     let pcm = talk.take()
                     if !pcm.isEmpty {
-                        Task { await self.transcribeOnDevice(pcm, after: e) }
+                        let turn = voiceTurn
+                        Task { await self.transcribeOnDevice(pcm, after: e, turn: turn) }
                         return
                     }
                 }
@@ -1283,6 +1374,10 @@ public final class ClientSession {
     }
 
     func confirm(_ r: ConfirmRequest) {
+        if onManualHandoff != nil, let kind = ManualHandoff.category(r.summary) {
+            handoff(kind, commandID: r.cmd_id)
+            return
+        }
         if let o = overlay {
             o.model.requestConfirm(id: r.confirm_id, summary: r.summary,
                                    countdown: Self.confirmWait(requested: r.countdown_s, limit: confirmCountdown))
@@ -1542,7 +1637,22 @@ public final class ClientSession {
         work.async { [weak self] in
             // Stopped while this waited on the queue: post nothing.
             guard let self, self.generation == ticket else { return }
-            let out = backend.execute(command, mapping: mapping, confirmed: cmd.confirmed == true)
+            if self.onManualHandoff != nil, backend.mode != .dryRun, backend.mode != .guide {
+                let point = command.point.flatMap { p in mapping.map { $0.toGlobal(Double(p.x), Double(p.y)) } }
+                let location = point.map { CGPoint(x: $0.x, y: $0.y) }
+                let pid = backend.mode == .drive ? backend.frontmostPID() : backend.targetPID(at: location)
+                if let pid {
+                    let app = AXNode.application(pid: pid)
+                    AXUIElementSetMessagingTimeout(app.element, 0.1)
+                    let hit = location.map { app.element(at: $0) } ?? app.focused
+                    if let manual = ManualHandoff.inspect(hit) {
+                        DispatchQueue.main.async { if self.generation == ticket { self.handoff(manual) } }
+                        return
+                    }
+                }
+            }
+            guard self.generation == ticket else { return }
+            let out = backend.execute(command, mapping: mapping, confirmed: self.onManualHandoff == nil && cmd.confirmed == true)
             DispatchQueue.main.async {
                 guard self.generation == ticket else { return }
                 self.finish(cmd, out)
@@ -1568,8 +1678,14 @@ public final class ClientSession {
         work.async { [weak self] in
             // Stopped while this waited on the queue: post nothing.
             guard let self, self.generation == ticket else { return }
+            if self.onManualHandoff != nil, backend.mode != .dryRun, backend.mode != .guide, !command.isShow,
+               let manual = ManualHandoff.inspect(entry.ref) {
+                DispatchQueue.main.async { if self.generation == ticket { self.handoff(manual) } }
+                return
+            }
+            guard self.generation == ticket else { return }
             let out = backend.executeElement(command, node: entry.ref, expected: entry.snapshot, mapping: mapping,
-                                             axOnly: opened != nil || cmd.ax_only == true, confirmed: cmd.confirmed == true, opened: opened)
+                                             axOnly: opened != nil || cmd.ax_only == true, confirmed: self.onManualHandoff == nil && cmd.confirmed == true, opened: opened)
             DispatchQueue.main.async {
                 guard self.generation == ticket else { return }
                 if out.ok, case .draw(let d) = command, let area = out.area {
@@ -1613,6 +1729,10 @@ public final class ClientSession {
 
     func finish(_ cmd: WireCommand, _ out: ExecOutcome) {
         guard inFlight?.cmd_id == cmd.cmd_id else { return }  // NACKed meanwhile
+        if onManualHandoff != nil, out.error == "secure_field" {
+            handoff(.credentials, commandID: cmd.cmd_id)
+            return
+        }
         inFlight = nil
         busy = !queue.isEmpty
         lastRanCmd = cmd.cmd_id
@@ -1672,6 +1792,7 @@ public final class ClientSession {
 
     /// Cancel pending work, release held input, tell the brain.
     func halt(nack scope: NackScope?) {
+        if scope == .escape { cancelVoiceTurn() }
         let interruptPlan = scope == .userInput && config.interruptsOnInput && planning && !takeoverPending
         planning = false
         overlay?.model.cancelPreview()  // nothing previewed runs after a stop

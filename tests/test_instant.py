@@ -609,3 +609,15 @@ def test_open_refusals_stay_instant_and_never_call_planner(
 
     asyncio.run(run())
     assert net.calls == []
+
+
+@pytest.mark.parametrize("request_text", ["코레일 열어 줘.", "KTX 승차권 예매 페이지를 열어 주세요", "Korail 사이트 열어"])
+def test_korail_search_only(request_text):
+    intent = instant.match(request_text, platform="macos")
+    assert intent is not None
+    assert instant.plan(intent, 800, 600) == ['open "https://www.korail.com/ticket"']
+
+
+@pytest.mark.parametrize("request_text", ["코레일 예매해줘", "코레일 열어 줘 그리고 결제해", "KTX 서울 부산 조회해 줘"])
+def test_korail_itinerary_needs_planning(request_text):
+    assert instant.match(request_text, platform="macos") is None

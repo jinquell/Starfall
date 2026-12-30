@@ -153,8 +153,18 @@ def without_name(text: str) -> str | None:
     return text[m.end() :] if m else None
 
 
+_KO_STOP = {
+    "작업을중단해주세요", "작업중단", "작업중단해줘", "작업을중단해줘", "작업중단해주세요",
+    "중단", "중단해", "중단해줘", "중단해주세요", "멈춰주세요", "중지해주세요", "그만해주세요",
+    "취소해주세요", "그만해줘", "멈춰줘", "취소해줘",
+}
+
+
 def is_stop(text: str) -> bool:
-    s = _norm(clean_transcript(text))
+    text = clean_transcript(text)
+    s = _norm(without_name(text) or text)
+    if unicodedata.normalize("NFC", s.replace(" ", "")) in _KO_STOP:
+        return True
     s = _TRAIL.sub("", _LEAD.sub("", s)).strip()
     if s in _STOP_WORDS:
         return True

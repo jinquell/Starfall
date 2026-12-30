@@ -135,3 +135,32 @@ def test_prompt_tells_the_planner_to_look_first():
 
 def test_app_turns():
     assert session().brain(planning=False).cfg.max_turns == 6 < APP_TURNS
+
+
+@pytest.mark.parametrize("kind", ["payment", "credentials", "signature"])
+@pytest.mark.parametrize("provider", ["chatgpt:", "openai:local-test"])
+def test_manual_handoff_never_authorizes_even_if_approval_is_available(kind, provider):
+    from freefall.commands import parse_line
+
+    s = session(provider)
+    s.capabilities.add("manual.handoff")
+    s.confirmations = False
+    s.request = AsyncMock(return_value=True)
+    gate = WireGate(s, None)
+    for i in range(2):
+        s.cmd_id = f"test_{i}"
+        cmd = parse_line('type "FAKE_ONLY"')
+        verdict = Verdict("confirm", f"always asks: {kind}: FAKE_ONLY", force=True)
+        result = asyncio.run(gate.finalize(cmd, verdict))
+        assert result.action == "deny" and result.reason == f"manual:{kind}"
+        assert s.emit.await_args.kwargs["outcome"] == "block"
+        assert s.emit.await_args.kwargs["reason"] == f"manual:{kind}"
+    s.request.assert_not_awaited()
+    assert "FAKE_ONLY" not in str(s.emit.await_args_list)
+
+
+@pytest.mark.parametrize("name", ["로그인 아이디", "아이디", "회원번호", "사용자 ID", "Username"])
+def test_identifiable_login_id_is_direct_entry(name):
+    from freefall.safety.gate import always_ask_category
+
+    assert always_ask_category(name) == "credentials"

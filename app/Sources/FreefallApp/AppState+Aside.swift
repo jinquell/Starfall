@@ -15,11 +15,13 @@ struct Aside {
         let words = (bare ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
         if stops.contains(plain(words)) { return (.stop, words) }
         if plain(words).isEmpty || needsName && bare == nil { return (.ignore, "") }
-        if soon { return (.addTo, words) }
-        return (corrections.contains { plain(words).hasPrefix($0) } ? .instead : .next, words)
+        // An explicit correction overrides the continuation window, even after the first click.
+        let normalized = plain(words)
+        if corrections.contains(where: { normalized.hasPrefix($0) }) { return (.instead, words) }
+        return (soon ? .addTo : .next, words)
     }
 
-    private static let stops: Set<String> = ["그만", "그만해", "그만해줘", "그만둬", "멈춰", "멈춰줘", "멈춰라", "정지", "정지해", "중지", "중지해",
+    private static let stops: Set<String> = ["작업을중단해주세요", "작업중단", "작업중단해줘", "작업을중단해줘", "작업중단해주세요", "중단", "중단해", "중단해줘", "중단해주세요", "그만", "그만해", "그만해줘", "그만둬", "멈춰", "멈춰줘", "멈춰주세요", "중지해주세요", "그만해주세요", "취소해주세요", "멈춰라", "정지", "정지해", "중지", "중지해",
                                              "취소", "취소해", "취소해줘", "스톱", "스탑", "stop", "stopit", "cancel", "nevermind"]
     private static let corrections = ["아니", "잠깐", "그거말고", "그게아니", "그말고", "취소하고", "멈추고", "그만하고", "no,", "wait", "instead", "actually"]
 
@@ -108,6 +110,7 @@ extension AppState {
         case .stop: stop(); return
         case .addTo where sentAt != nil && !workActed: replaceRequest([lastRequest, words].filter { !$0.isEmpty }.joined(separator: " ")); return
         case .instead where sentAt != nil:
+            nextRequest = nil  // the correction supersedes queued instructions
             replaceRequest(words + (lastRequest.isEmpty ? "" : "\n" + String(format: sfText("(Said while \"%@\" was being worked on. Do not repeat what is already done.)"), lastRequest)))
             return
         case .addTo, .instead, .next:  // what is already being done is finished first
@@ -136,7 +139,7 @@ extension AppState {
     private func sendInConversation(_ text: String) {
         lastRequest = text
         (sentAt, workActed) = (audioClock(), false)
-        ask(text)
+        ask(text, preservingDraft: true)
         guard !claudeWidget || claudeTicket != nil else { endConversation(); return }  // it said why
         listenAside()
     }

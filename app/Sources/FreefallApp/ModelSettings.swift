@@ -62,6 +62,8 @@ struct ModelSettings: View {
             // Back from a browser, Ollama or Terminal: see what is there now.
             if !Self.ready(shown, state) { state.lookForModels() }
         }
+        .onChange(of: state.modelSettingsRequest) { _, _ in opened = nil }
+        .onChange(of: Self.inUse(state)) { _, _ in opened = nil }
         .onChange(of: shown) { _, _ in draft = KeychainDraft() }
         .onChange(of: state.localModels) { before, now in  // the setup the user opened is done
             if before.isEmpty, !now.isEmpty, opened == .provider("Local") { Self.use(.provider("Local"), state) }

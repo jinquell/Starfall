@@ -4,6 +4,7 @@ import Combine
 import FreefallClient
 import FreefallCore
 import Security
+import LocalAuthentication
 
 /// One executed line and its six clocks (ms), for the popover and History.
 struct Step: Identifiable, Codable, Equatable {
@@ -137,6 +138,15 @@ final class AppState: ObservableObject {
     static var memoryDirectory = MemoryStore.defaultDirectory
     static let shared = AppState(memory: MemoryStore(directory: memoryDirectory))
 
+    // In-memory navigation survives hiding the cached settings window.
+    @Published var settingsPane: SettingsView.Pane? = .general
+    @Published var modelSettingsRequest = 0
+
+    func focusModelSettings() {
+        settingsPane = .models
+        modelSettingsRequest &+= 1
+    }
+
     @Published var mode: InputMode {
         didSet {
             defaults.set(mode.rawValue, forKey: "mode")
@@ -192,17 +202,17 @@ final class AppState: ObservableObject {
     @Published var showWidget = UserDefaults.standard.object(forKey: "starfall.showWidget") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showWidget, forKey: "starfall.showWidget") }
     }
-    @Published var claudeWidget = UserDefaults.standard.bool(forKey: "starfall.claudeWidget") {
+    @Published var claudeWidget: Bool {
         didSet {
             if claudeWidget != oldValue {
                 if claudeTicket != nil || listening || conversation { stop() }
-                UserDefaults.standard.set(claudeWidget, forKey: "starfall.claudeWidget")
+                defaults.set(claudeWidget, forKey: "starfall.claudeWidget")
             }
         }
     }
     /// "haiku", "sonnet" or "opus"; "" leaves it to the Claude plan.
-    @Published var claudeModel = UserDefaults.standard.string(forKey: "starfall.claudeModel") ?? "" {
-        didSet { UserDefaults.standard.set(claudeModel, forKey: "starfall.claudeModel") }
+    @Published var claudeModel: String {
+        didSet { defaults.set(claudeModel, forKey: "starfall.claudeModel") }
     }
     /// A pulled Ollama model that can see the screen, for the widget's menu.
     @Published var localModel: String?
@@ -218,6 +228,7 @@ final class AppState: ObservableObject {
     }
 
     private func prepareClaude() -> String? {
+        guard manualStep == nil else { return nil }
         guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return nil }  // Anthropic may be new
         guard claudeTicket == nil, effectiveMode == .background, forcedMode == nil,
               status == .connected, session != nil, !live else {
@@ -503,6 +514,92 @@ final class AppState: ObservableObject {
     var quietSessions = false
     var pendingText: [PendingText] = []
     var forcedMode: InputMode?
+    @Published private(set) var manualStep: ManualHandoff?
+    private static let pauseKey = "starfall.manualPause"
+
+    private func pauseForUser(_ step: ManualHandoff) {
+        Self.markPause(step.kind, at: pauseFile)
+        defaults.set(step.kind.rawValue, forKey: Self.pauseKey)
+        manualStep = step
+        connectionAttempt = UUID()
+        reconnectWork?.cancel()
+        reconnectWork = nil
+        reconnectAttempt = 0
+        pendingText.removeAll()
+        wantsLive = false
+        stopVoiceInput()
+        forgetWork()
+        session = nil
+        status = .off
+        subtitle = nil
+        // A handoff closes the transport. No terminal task event will follow.
+        // Record a fixed reason, never the AX label, field contents or screen.
+        if let sessionID = brainSession {
+            let prefix = TaskBook.run(session: sessionID, task: "")
+            var changed = false
+            for i in tasks.indices where tasks[i].run?.hasPrefix(prefix) == true &&
+                ["active", "queued", "waiting"].contains(tasks[i].state) {
+                tasks[i].state = "stopped"
+                tasks[i].ended = Date()
+                tasks[i].notes.append(step.kind.pauseReason)
+                changed = true
+            }
+            if changed && defaults === UserDefaults.standard && !quietSessions {
+                HistoryStore.save(tasks, session: sessionID)
+            }
+        }
+    }
+
+    private let pauseFile: URL?
+    private static func markPause(_ kind: ManualHandoff.Kind, at url: URL?) {
+        guard let url else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try Data(kind.rawValue.utf8).write(to: url, options: .atomic)
+        } catch { NSLog("Starfall: pause marker unavailable, retaining preferences lock") }
+    }
+
+    private var unlock: LAContext?
+    #if DEBUG
+    var mockAuthentication: ((@escaping (Bool) -> Void) -> Void)?
+    #endif
+    func requestManualRelease(_ id: UUID, safe: @escaping () -> Bool, completed: @escaping (Bool) -> Void) {
+        guard unlock == nil, manualStep?.id == id, safe() else { completed(false); return }
+        let context = LAContext()
+        context.touchIDAuthenticationAllowableReuseDuration = 0
+        unlock = context
+        let start = ContinuousClock.now
+        let finish: (Bool) -> Void = { [weak self] verified in
+            guard let self, self.unlock === context else { return }
+            self.unlock = nil
+            context.invalidate()
+            guard verified, start.duration(to: .now) < .seconds(30),
+                  self.manualStep?.id == id, safe() else { completed(false); return }
+            if let file = self.pauseFile {
+                do { try FileManager.default.removeItem(at: file) }
+                catch let error as CocoaError where error.code == .fileNoSuchFile { }
+                catch { completed(false); return }
+            }
+            self.defaults.removeObject(forKey: Self.pauseKey)
+            self.manualStep = nil
+            if !self.quietSessions { self.connect() }
+            completed(true)
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(30))
+            finish(false)
+        }
+        #if DEBUG
+        if let mockAuthentication, defaults !== UserDefaults.standard { mockAuthentication(finish); return }
+        #endif
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { finish(false); return }
+        context.evaluatePolicy(.deviceOwnerAuthentication,
+            localizedReason: "Starfall 보호를 해제하고 새 지시 입력을 엽니다. 이전 작업은 재개하지 않습니다.") { ok, _ in
+            Task { @MainActor in finish(ok) }
+        }
+    }
+
     var session: ClientSession?
     let mic: any MicrophoneStreaming
     var audioSeq: UInt32 = 0
@@ -527,8 +624,23 @@ final class AppState: ObservableObject {
     /// `store`: where settings persist (default: `AppState.store`, read once here).
     init(store: UserDefaults = AppState.store, memory: MemoryStore = MemoryStore(),
          loginItem: LaunchAtLogin = LaunchAtLogin(), microphones: AudioInputListing = CoreAudioInputs(),
-         mic: any MicrophoneStreaming = MicStreamer()) {
+         mic: any MicrophoneStreaming = MicStreamer(), testPauseFile: URL? = nil) {
         self.defaults = store
+        let file = store === UserDefaults.standard
+            ? SettingsCopy.file.deletingLastPathComponent().appendingPathComponent("manual-pause") : testPauseFile
+        pauseFile = file
+        var saved = store.object(forKey: Self.pauseKey).map { $0 as? String ?? "credentials" }
+        if let file {
+            do { saved = try String(contentsOf: file, encoding: .utf8) }
+            catch let error as CocoaError where error.code == .fileReadNoSuchFile { }
+            catch { saved = "credentials" }
+        }
+        if let saved {
+            let kind = ManualHandoff.Kind(rawValue: saved) ?? .credentials
+            manualStep = ManualHandoff(kind)
+            Self.markPause(kind, at: file)
+            store.set(kind.rawValue, forKey: Self.pauseKey)
+        }
         self.memory = memory
         self.loginItem = loginItem
         self.microphones = microphones
@@ -546,7 +658,10 @@ final class AppState: ObservableObject {
         } else {
             companion = CompanionSettings.load(from: d)
         }
-        mode = InputMode(rawValue: d.string(forKey: "mode") ?? "") ?? .background
+        claudeWidget = d.bool(forKey: "starfall.claudeWidget")
+        claudeModel = d.string(forKey: "starfall.claudeModel") ?? ""
+        let savedMode = InputMode(rawValue: d.string(forKey: "mode") ?? "") ?? .background
+        mode = savedMode == .drive && !d.bool(forKey: "driveConsent") ? .background : savedMode
         brainURL = d.string(forKey: "brainURL") ?? Freefall.defaultBrainURL
         if let saved = d.string(forKey: "provider") {
             provider = saved
@@ -825,6 +940,7 @@ final class AppState: ObservableObject {
 
     /// Start the local brain if needed (and allowed), then open the session.
     func connect() {
+        guard manualStep == nil else { return }
         endConversation()
         reconnectWork?.cancel()  // a connect now replaces a scheduled retry
         reconnectWork = nil
@@ -916,6 +1032,7 @@ final class AppState: ObservableObject {
 
     /// A key or the model changed: restart the brain we started so it picks them up.
     func brainSettingsChanged() {
+        guard manualStep == nil else { return }
         // Before the consent (a brain left from the first look), never connect:
         // connect() would ask for the disclosure, and accepting it would start
         // a capturing session before the permissions page. Stop the brain; the
@@ -966,6 +1083,9 @@ final class AppState: ObservableObject {
     }
 
     func failPending(_ why: String) {
+        if !firstLook, demo != .running, draft.isEmpty, let last = pendingText.last(where: { !$0.replay }) {
+            draft = last.text
+        }
         pendingText.removeAll()
         if firstLook {
             firstLookState = .failed(why)
@@ -979,6 +1099,7 @@ final class AppState: ObservableObject {
     }
 
     func openSession(at url: URL) {
+        guard manualStep == nil else { return }
         session?.close()
         session = nil
         var cfg = SessionConfig()
@@ -1036,6 +1157,10 @@ final class AppState: ObservableObject {
     /// What the app does with a session's events. Separate from opening it,
     /// so tests can drive a session that never connects anywhere.
     func wire(_ s: ClientSession) {
+        s.onManualHandoff = { [weak self, weak s] step in
+            guard let self, let s, self.session === s else { return }
+            self.pauseForUser(step)
+        }
         s.events.connected = { [weak self, weak s] created in
             guard let self, let s, self.session === s else { return }
             self.status = .connected
@@ -1084,12 +1209,12 @@ final class AppState: ObservableObject {
             // Only a connection that was up, or a retry, recovers by itself:
             // a session refused before it opened (Drive without Input
             // Monitoring) would only fail again.
-            self.clearClaude()
-            self.endConversation()
+            // A held push-to-talk key must not feed the replacement session.
+            if self.live { self.endLive(notify: false) }
+            self.stopVoiceInput()
             let lost = self.status == .connected || self.reconnectAttempt > 0
             self.status = .unreachable(why)
             self.failPending(why)
-            if self.live { self.endLive(notify: false) }
             if lost { self.recover(after: why) }
         }
         s.events.liveState = { [weak self, weak s] l in
@@ -1097,7 +1222,10 @@ final class AppState: ObservableObject {
             self.liveDetail = l.error ?? l.provider.map { "\($0.split(separator: ":").last ?? "") · \(Int((l.fps ?? 1).rounded())) fps" }
             if !l.on && self.live { self.endLive(notify: false) }
         }
-        s.endConversation = { [weak self] in self?.stopVoiceInput() }
+        s.endConversation = { [weak self, weak s] in
+            guard let self, let s, self.session === s else { return }
+            self.stopVoiceInput()
+        }
         s.events.liveTranscript = { [weak self, weak s] t in
             if let self, let s, self.session === s, let id = self.claudeTicket {
                 if t.role == "stopped:" + id {  // the user said stop
@@ -1153,7 +1281,10 @@ final class AppState: ObservableObject {
         // The companion shows the brain's resting Listening only while the
         // mic is open; the stall stop (`checkMicrophoneAudio`) closes it too.
         s.microphoneOpen = { [weak self] in self.map { $0.listening || $0.live } ?? false }
-        s.events.task = { [weak self] t in self?.taskUpdated(t) }
+        s.events.task = { [weak self, weak s] t in
+            guard let self, let s, self.session === s, self.manualStep == nil else { return }
+            self.taskUpdated(t)
+        }
         s.events.commandDone = { [weak self] c, out in
             if c.line.hasPrefix("type ") { self?.insertFinished(ok: out.ok, dryRun: c.mode == InputMode.dryRun.rawValue) }
             self?.commandDone(c, out)
@@ -1178,16 +1309,42 @@ final class AppState: ObservableObject {
         s.events.log = { NSLog("Starfall: %@", $0) }
     }
 
+    func submitDraft(marked: Bool) {
+        guard !marked, manualStep == nil, overlay.model.confirm == nil, !live,
+              !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard conversation else {
+            if !listening { ask(draft) }
+            return
+        }
+        // A voice endpoint and Return are serialized on the main queue.
+        // Claim this turn before stopping the tap, which may flush trailing PCM.
+        guard initialListening, status == .connected, disclosureAccepted, session != nil else { return }
+        let text = draft
+        submittedTurn = true
+        endAudioCapture()
+        mic.stop()
+        listening = false
+        hearing = false
+        overlay.model.setMicLevel(0)
+        session?.discardTalk()
+        subtitle = nil
+        ask(text)
+        guard draft.isEmpty else { endConversation(); return }
+        workBegan()
+        lastRequest = text
+    }
+
     /// `replay`: History's "Replay in Dry-run". The title may have been written
     /// by the model or the Live model, so the brain starts it as a model task
     /// (origin "model") and it never becomes a remembered task or preference.
-    func ask(_ text: String, replay: Bool = false) {
+    func ask(_ text: String, replay: Bool = false, preservingDraft: Bool = false) {
+        guard manualStep == nil else { return }
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         if claudeWidget && !replay && forcedMode == nil {
             guard let id = prepareClaude() else { return }
             session?.queueClaude(t, ticket: id, model: claudeModel)
-            draft = ""
+            if !preservingDraft && !replay { draft = "" }
             return
         }
         // Name a missing permission now, instead of sending a request no frame can follow.
@@ -1202,7 +1359,7 @@ final class AppState: ObservableObject {
             pendingText.append(PendingText(text: t, replay: replay))
             if status != .connecting { connect() }
         }
-        draft = ""
+        if !preservingDraft && !replay { draft = "" }
     }
 
     // MARK: - First-run dry run
@@ -1480,6 +1637,7 @@ final class AppState: ObservableObject {
     /// Live on: the mic streams continuously to the live model, which watches
     /// the screen and acts through the same safety gate and modes.
     func setLive(_ on: Bool) {
+        guard manualStep == nil else { return }
         if on == live { return }
         if !on { wantsLive = false; endLive(notify: true); return }
         // Live streams the mic to its model: refused while the voice stays on
@@ -1524,6 +1682,14 @@ final class AppState: ObservableObject {
 
     /// Push to talk: hold ⌃Space. In Live mode the mic is already open.
     @Published private(set) var conversation = false
+    // This latch lasts through replies, automatic listening and corrections.
+    @Published private(set) var submittedTurn = false
+    // Visual feedback only. This never sends, truncates or confirms a turn.
+    @Published private(set) var settlingSpeech = false
+    var initialListening: Bool {
+        conversation && !submittedTurn && listening && !live && manualStep == nil &&
+        overlay.model.confirm == nil && claudeTicket == nil
+    }
     private var detector = TurnDetector()
     /// Speech, not just sound, is reaching the open microphone.
     @Published private(set) var hearing = false
@@ -1549,10 +1715,13 @@ final class AppState: ObservableObject {
     }
 
     func beginConversation() {
+        guard manualStep == nil else { return }
         guard !listening, !live, !conversation, status == .connected, voiceKeptLocal else {
             subtitle = Caption(title: "대화", text: sfText(voiceKeptLocal ? "Checking the connection. Press again in a moment." : "Choose speech recognition on this Mac in Settings > Voice."), point: nil)
             return
         }
+        settlingSpeech = false
+        submittedTurn = false
         conversation = true
         toldAboutName = false
         startListening(automatic: true)
@@ -1592,6 +1761,8 @@ final class AppState: ObservableObject {
         (asideReading, sentAt, nextRequest, lastRequest) = (false, nil, nil, "")
         guard conversation else { return }
         conversation = false
+        settlingSpeech = false
+        submittedTurn = false
         resumeTurn?.cancel()
         resumeTurn = nil
         if listening {
@@ -1613,7 +1784,10 @@ final class AppState: ObservableObject {
             hearing = true
             session?.beginTalk()
             data = lead
-        case .append: break
+        case .append:
+            if !settlingSpeech && initialListening && draft.isEmpty && detector.settledRequest {
+                settlingSpeech = true
+            }
         case .submit:
             stopListening(submitTurn: true)
             return
@@ -1675,6 +1849,7 @@ final class AppState: ObservableObject {
     }
 
     func startListening(automatic: Bool = false) {
+        guard manualStep == nil else { return }
         guard automatic == conversation else { return }
         if claudeWidget && (!voiceKeptLocal || effectiveMode != .background || claudeTicket != nil || status != .connected || forcedMode != nil) {
             subtitle = Caption(title: "Claude", text: sfText("Claude voice needs local speech and background mode."), point: nil)
@@ -1710,6 +1885,7 @@ final class AppState: ObservableObject {
     func stopListening(submitTurn: Bool = false) {
         if conversation && !submitTurn { endConversation(); return }
         guard listening, !live else { return }
+        if conversation { submittedTurn = true }
         mic.stop()
         endAudioCapture()
         listening = false
@@ -1803,6 +1979,7 @@ final class AppState: ObservableObject {
     /// current mode (Dry run only shows it). The popover closes first so
     /// focus goes back to that app.
     func insertAnswer(after delay: TimeInterval = 0.35) {
+        guard manualStep == nil else { return }
         guard let answer else { return }
         guard let session, status == .connected else {
             answerNote = "Not connected to the brain."
@@ -1878,6 +2055,13 @@ final class AppState: ObservableObject {
         demoProgress(t)
     }
 
+    static func actionLabel(_ line: String, ok: Bool, simulated: Bool) -> String? {
+        guard let verb = line.split(separator: " ").first,
+              let name = ["open": "열기", "click": "클릭", "press": "버튼 누르기", "type": "텍스트 입력",
+                          "key": "키 입력", "scroll": "스크롤", "drag": "드래그"][String(verb)] else { return nil }
+        return (simulated ? "모의 실행 · " : "") + name + (ok ? " 완료" : " 실패")
+    }
+
     func commandDone(_ c: WireCommand, _ out: ExecOutcome) {
         workActed = true
         if out.ok {
@@ -1892,6 +2076,10 @@ final class AppState: ObservableObject {
             if let point = actionPoint, let old = subtitle, old.title == "내 요청", old.point != point {
                 subtitle = Caption(title: old.title, text: old.text, point: point)
             }
+        }
+        if captionTask != nil, !listening, !answered, overlay.model.confirm == nil,
+           let label = Self.actionLabel(c.line, ok: out.ok, simulated: c.mode == InputMode.dryRun.rawValue) {
+            subtitle = Caption(title: "진행", text: label, point: out.cursor)
         }
         var s = Step(id: c.cmd_id, line: c.line, text: Step.words(for: c.line), status: out.ok ? .done : .failed, ok: out.ok, via: out.via)
         if let w = confirmStarted.removeValue(forKey: c.cmd_id) { s.waitedMs = Date().timeIntervalSince(w) * 1000 }

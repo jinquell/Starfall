@@ -545,3 +545,20 @@
 "(Said while \"%@\" was being worked on. Do not repeat what is already done.)" = "(\"%@\" 작업 도중에 한 말입니다. 이미 끝난 부분은 되풀이하지 마세요.)";
 "Taken as the next thing to do: %@" = "이어서 할 일로 받았습니다: %@";
 "Click to stop" = "클릭하여 중지";
+"Open widget" = "위젯 열기";
+"Widget" = "위젯";
+"Pointer" = "포인터";
+"Right-click to open the widget menu." = "오른쪽 클릭으로 위젯 메뉴를 여세요.";
+"Click Starfall in the Dock or right-click its menu bar icon to reopen the widget." = "Dock에서 Starfall을 클릭하거나 메뉴 막대의 Starfall 아이콘을 오른쪽 클릭해 위젯을 다시 열 수 있습니다.";
+
+"Speak or type" = "말하거나 입력";
+
+"Current model" = "현재 모델";
+"Open Safety" = "안전 설정 열기";
+"End the current conversation before switching models." = "모델을 바꾸려면 진행 중인 대화를 먼저 종료하세요.";
+"Drive is off. Turn on Allow Drive mode in Settings → Safety." = "직접 조작이 꺼져 있습니다. 설정 → 안전에서 ‘직접 조작 모드 허용’을 켜세요.";
+"Claude Code needs Background. Choose a different model for Drive." = "Claude Code는 백그라운드에서만 작동합니다. 직접 조작하려면 다른 모델을 선택하세요.";
+"Demo cannot click. Choose a working model in Settings → Models." = "데모는 클릭하지 않습니다. 설정 → 모델에서 사용 가능한 모델을 선택하세요.";
+"Finish the practice session before using Drive." = "연습을 마친 뒤 직접 조작을 사용하세요.";
+"Starfall could not detect takeover. Check Accessibility and Input Monitoring in System Settings, then retry." = "사용자 개입을 감지할 수 없습니다. 시스템 설정에서 손쉬운 사용과 입력 모니터링 권한을 확인한 뒤 다시 시도하세요.";
+"Type here" = "입력하세요";

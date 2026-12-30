@@ -209,6 +209,7 @@ def test_recoverable_table_and_prompts():
     # The terminal runner has no open command: its prompt is unchanged.
     assert "cmd+space opens Spotlight" in system_prompt(platform="macos")
     app = system_prompt(platform="macos", app_client=True)
+    assert "www.korail.com/ticket" in app and "Never claim a booking" in app
     assert "Spotlight (cmd+space)" in app and "cmd+tab switches apps" not in app
     for platform in ("windows", "linux"):
         assert system_prompt(platform=platform, app_client=True) == system_prompt(platform=platform)
@@ -446,3 +447,35 @@ def test_an_opened_apps_name_never_changes_the_shared_app_or_the_excluded_apps(m
     opened = [r for r in results if r.command.verb == "open"]
     assert len(opened) == 1 and opened[0].error is None
     assert opened[0].opened_app == ("Other" if mode == "drive" else None)
+
+
+def test_ordinary_rail_redirect_scope():
+    from freefall.brain.loop import ordinary_rail_redirect
+    from freefall.commands import parse_line
+
+    stale = parse_line('open "https://korail.com/tour/train/search"')
+    assert ordinary_rail_redirect("코레일 서울 부산 승차권 조회", stale)
+    for task in ("코레일 테마열차", "KTX 관광", "코레일 https://korail.com/tour/train/search", "unrelated"):
+        assert not ordinary_rail_redirect(task, stale)
+    for line in ('open "https://www.korail.com/ticket"', 'open "https://other.example/tour/train/search"', 'wait 1'):
+        assert not ordinary_rail_redirect("KTX", parse_line(line))
+
+
+def test_rail_stale_plan_discards_following_click(monkeypatch):
+    as_brain_host(monkeypatch, "macos")
+    seen = []
+    planner(monkeypatch, [['open "https://korail.com/tour/train/search"', 'click 100 100'], ['done "checked"']], seen)
+
+    async def run():
+        async with client("background", platform="macos") as (ws, s):
+            s.cfg.provider = "openrouter:test/planner"
+            await send(ws, "input.text.append", text="코레일 서울 부산 일반 승차권을 조회해 줘")
+            first = (await until(ws, "computer.commands"))["cmds"][0]
+            assert first["line"] == 'open "https://www.korail.com/ticket"'
+            await ack(ws, first)
+            last = (await until(ws, "computer.commands"))["cmds"][0]
+            assert last["line"] == 'done "checked"' and len(seen) == 2
+            await ack(ws, last)
+            await until(ws, "task.updated", state="done")
+
+    asyncio.run(run())

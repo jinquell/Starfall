@@ -221,6 +221,13 @@ def match(
             "시계": "Clock",
         }
         korean = re.sub(r"\s+", "", text.strip().rstrip(".!?。"))
+        # Only open the public search form. A request with itinerary details,
+        # a reservation or a payment must never collapse to an open command.
+        if re.fullmatch(
+            r"(?:코레일|korail|ktx)(?:홈페이지|사이트|열차조회|승차권예매|예매)?(?:화면|페이지|창)?"
+            r"(?:을|를)?열어(?:줘|주세요|줄래)?", korean, re.I
+        ):
+            return Intent("open", text="https://www.korail.com/ticket")
         launch = re.fullmatch(r"([가-힣]+?)(?:앱)?(?:을|를)?(?:열어|켜|실행해)(?:줘|주세요|줄래)?", korean)
         if launch and launch[1] in names:
             return Intent("open", text=names[launch[1]])

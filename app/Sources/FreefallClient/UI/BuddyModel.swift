@@ -177,6 +177,10 @@ public final class BuddyModel: ObservableObject {
     /// Local log lines (approvals and ignored approvals, with their source).
     public var onLog: ((String) -> Void)?
 
+    public static func acceptsManualDecision(since start: Double) -> Bool {
+        approvalRefusal(sinceShown: now - start, injected: liveInjectedReason()) == nil
+    }
+
     static func liveInjectedReason() -> String? {
         if let e = (NSApp as NSApplication?)?.currentEvent, InjectedInput.isOurs(e.cgEvent) {
             return "the event was posted by Freefall"

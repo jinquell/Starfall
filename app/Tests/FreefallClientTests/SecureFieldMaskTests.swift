@@ -102,6 +102,15 @@ import Testing
         guard case .failed = Read<Int>(.success, nil) else { Issue.record("success with no value cannot be trusted"); return }
     }
 
+    @Test func privateEntryWithholdsTheEntireFrame() {
+        for focus in [SecureFieldMask.FocusedField.noBounds, .secure(CGRect(x: 3, y: 5, width: 100, height: 30))] {
+            let (m, _) = mask { _ in focus }
+            var steps = 0
+            let result = m.verdict(.app(42), onSecure: { steps += 1 })
+            #expect(result == .hold(.noBounds) && steps == 1)
+        }
+    }
+
     @Test func aPasswordFieldWithBoundsIsMasked() {
         #expect(Self.classify() == .secure(Self.secureField))
         #expect(Self.classify(role: .value("AXSecureTextField"), subrole: .absent) == .secure(Self.secureField))

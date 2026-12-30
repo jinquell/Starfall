@@ -11,6 +11,14 @@ enum InterfaceLanguage: String, CaseIterable {
         return preferred.first?.lowercased().hasPrefix("ko") == true ? "ko" : "en"
     }
     static let bundles: [String: Bundle] = Dictionary(uniqueKeysWithValues: ["en", "ko"].compactMap { code in
+        #if DEBUG
+        // SwiftPM test hosts lack the signed app's localization resources.
+        if ProcessInfo.processInfo.environment["STARFALL_SETTINGS_PREVIEW"] != nil {
+            let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
+            if let bundle = Bundle(url: resources.appendingPathComponent(code + ".lproj")) { return (code, bundle) }
+        }
+        #endif
         guard let path = Bundle.main.path(forResource: code, ofType: "lproj"),
               let bundle = Bundle(path: path) else { return nil }
         return (code, bundle)

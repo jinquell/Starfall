@@ -1805,7 +1805,7 @@ _CREDENTIAL_NAMES = (
     r"\bauth(?:entication|orization)? code|\b(?:\d|four|six|eight)[- ]digit code|"
     r"(?:api|secret|private|access) (?:key|token)|seed phrase|recovery phrase|mnemonic|"
     r"парол|\bлогин|\bвойти\b|\bвход\b|كلمة المرور|كلمة السر|تسجيل الدخول|पासवर्ड|लॉग इन|लॉगिन|साइन इन|"
-    r"密码|密碼|登录|登入|パスワード|ログイン|サインイン|暗証|비밀번호|로그인|암호(?!화)"
+    r"密码|密碼|登录|登入|パスワード|ログイン|サインイン|暗証|비밀번호|로그인|아이디(?!어)|회원번호|사용자\s*id|인증번호|암호(?!화)"
 )
 _SIGNATURE_NAMES = (
     r"signatur|\be-?sign|\bsign(?:ing|ed)?\b(?!\s*-?\s*(?:in|up|out|on|off)\b)|"
@@ -1863,7 +1863,7 @@ _PAYMENT_NAMES = (
     r"\bbhugtaa?n\b|\bkhar(?:i|ee)d(?:o|iye|ein|en|na)\b|\bkhar(?:i|ee)d (?:lo|lijiye|len|lein|do|dijiye|dein)\b|"
     # Not putting a list in order ("Alphabetical order karo").
     rf"{SORTED_ORDER}\border (?:place )?(?:karo|kardo|karein|karen|kijiye|kar (?:do|dijiye|dein|den))\b|"
-    r"支付|付款|购买|購買|下单|購入|支払|注文|결제|구매|주문|"
+    r"支付|付款|购买|購買|下单|購入|支払|注文|결제|구매|주문|예매|발권|예약(?:하기|확정|신청|$)|"
     # Buy, Place order and Checkout in the other languages of the offline
     # check: de, fr, es/pt, it, nl, pl, tr, id, sv, fi, cs, hu, vi, ru, ar,
     # hi, zh, ja.
@@ -2052,7 +2052,11 @@ def _named(el: dict, kind: str) -> tuple[list[str], tuple[re.Pattern, ...]]:
     if kind == "text":
         return element_names(el), (_NAV_NOUNS, _CREDENTIALS_MASK)
     if kind == "nav":
-        return element_names(el), (_NAV_NOUNS,)
+        names = element_names(el)
+        if element_role(el) in {"link", "menuitem", "menu item"}:
+            # Only standalone help labels. Never mask a purchase or reservation action.
+            names = [n for n in names if not re.fullmatch(r"(?:승차권\s*)?예매\s*(?:안내|방법)", n.strip())]
+        return names, (_NAV_NOUNS,)
     return element_names(el), ()
 
 

@@ -255,6 +255,7 @@ def test_a_windows_or_linux_login_whose_only_credential_cue_is_the_password_fiel
 
 # ---------------------------------------------------------- B. money buttons
 MONEY = [
+    "예매하기", "예약", "예약확정", "승차권 발권",
     "Renew",
     "Renew now",
     "Renew subscription",
@@ -295,6 +296,7 @@ MONEY = [
     "Get",
 ]
 NOT_MONEY = [
+    "열차 조회", "예약 내역",
     "Get started",
     "Get help",
     "Get directions",
@@ -392,3 +394,14 @@ def test_tab_on_windows_and_linux_still_asks_in_any_area(platform):
     asked = []
     v = verdict(gate(platform, asked=asked, answer=False), line(r'type "a\tb"'), targets=[row(area)])
     assert v.action == "deny" and len(asked) == 1
+
+
+def test_korean_booking_help_links_are_not_reservation_buttons():
+    from freefall.safety.gate import always_ask_target
+
+    for name in ("예매 안내", "승차권 예매 방법"):
+        assert not always_ask_target({"role": "AXLink", "label": name})
+        assert always_ask_target({"role": "AXButton", "label": name}).startswith("payment:")
+        assert always_ask_target({"role": "AXLink", "label": name, "title": "예약하기"}).startswith("payment:")
+    for name in ("승차권 예매", "예약", "예약하기", "예매 안내 및 결제", "발권", "최종 결제"):
+        assert always_ask_target({"role": "AXLink", "label": name}).startswith("payment:")
