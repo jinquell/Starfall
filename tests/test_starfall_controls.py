@@ -1,7 +1,10 @@
 import asyncio
 import json
 
+import pytest
+
 from freefall import instant
+from freefall.instant import InstantError
 from freefall.server.session import Session
 from freefall.elements import ElementStore
 
@@ -120,6 +123,17 @@ def test_verified_calculation():
         update("47 + 36")
         steps.extend([(None, ["47 +"]), (None, ["0"]), ([3, 4, 2, 5, 6], ["47 + 36"]), ([1], ["47 + 36", "83"])])
         assert await calculate(brain, "계산기에서 47+36 계산해줘") == "47 + 36 = 83"
+        assert not steps
+        # A Calculator that just opened drops the first Escape.
+        update("8 +")
+        steps.extend([(None, ["8 +"]), (None, ["0"]), ([3, 4, 2, 5, 6], ["47 + 36"]), ([1], ["47 + 36", "83"])])
+        assert await calculate(brain, "계산기에서 47+36 계산해줘") == "47 + 36 = 83"
+        assert not steps
+        # One that never clears stops, without pressing any digit.
+        update("8 +")
+        steps.extend([(None, ["8 +"])] * 5)
+        with pytest.raises(InstantError, match="초기화를"):
+            await calculate(brain, "계산기에서 47+36 계산해줘")
         assert not steps
 
     asyncio.run(run())

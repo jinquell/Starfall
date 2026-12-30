@@ -75,9 +75,9 @@ async def calculate(brain, request):
     operator = next(k for k, v in OPS.items() if v == op)
     store = brain.elements
 
-    async def wait(check, stage):
+    async def wait(check, stage, seconds=4):
         try:
-            async with asyncio.timeout(4):
+            async with asyncio.timeout(seconds):
                 table = store.latest
                 while True:
                     buttons, values = controls(table)
@@ -104,7 +104,9 @@ async def calculate(brain, request):
     # use Calculator's Escape shortcut through the normal background key gate.
     # The only nonempty AX values in this scope are Apple's Calculator display.
     # macOS can clear the right operand first, then the pending operator.
-    for _ in range(2):
+    # A Calculator that has only just opened can drop the key, so an unchanged
+    # display gets it again: one Escape too many leaves the display at 0.
+    for left in reversed(range(5)):
         if len(values) != 1 or values == ["0"]:
             break
         if not re.fullmatch(r"[0-9+×÷().%−/-]+", values[0]) or brain.interrupted.is_set():
@@ -114,18 +116,21 @@ async def calculate(brain, request):
         if last.get("error") or last.get("verdict") == "deny":
             raise InstantError("계산기 초기화가 중단됐어요.")
         previous = values[0]
-        table, keys, values = await wait(
-            lambda v, previous=previous: (
-                v == ["0"]
-                or (
-                    len(v) == 1
-                    and len(v[0]) < len(previous)
-                    and previous.startswith(v[0])
-                    and v[0].endswith(("+", "-", "×", "÷"))
-                )
-            ),
-            "초기화를",
-        )
+
+        def cleared(v, previous=previous):
+            return v == ["0"] or (
+                len(v) == 1
+                and len(v[0]) < len(previous)
+                and previous.startswith(v[0])
+                and v[0].endswith(("+", "-", "×", "÷"))
+            )
+
+        try:
+            table, keys, values = await wait(cleared, "초기화를", 1)
+        except InstantError:
+            if not left:
+                raise
+            table, keys, values = await wait(bool, "표시창을")
     if values != ["0"] and not (len(values) == 2 and all(re.fullmatch(r"[0-9+×÷().%−/-]+", v) for v in values)):
         raise InstantError("계산기 표시창의 상태를 확인할 수 없어요.")
     await press(table, keys, [*a, operator, *b])
