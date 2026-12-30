@@ -106,10 +106,13 @@ final class MemoryDefaults: UserDefaults {
             #expect(fresh.settings.talk == SystemShortcuts.fallbackTalk)
             #expect(!fresh.moved)
             #expect(d.data(forKey: CompanionSettings.defaultsKey) == nil)  // still the default, not a saved choice
-            // The second launch too: ⌃Space came back here and only switched the input source.
+
+            // Regression: a second launch with still-unsaved defaults must keep
+            // ⌃⇧Space instead of reverting to ⌃Space.
             let second = CompanionSettings.load(from: d, symbolicHotKeys: nil, keyboardSources: 2)
             #expect(second.settings.talk == SystemShortcuts.fallbackTalk)
             #expect(!second.moved)
+            #expect(d.data(forKey: CompanionSettings.defaultsKey) == nil)
         }
     }
 

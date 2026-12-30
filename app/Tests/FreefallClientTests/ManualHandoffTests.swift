@@ -11,7 +11,7 @@ import FreefallCore
         let s = ClientSession(config: config)
         var count = 0
         var logs: [String] = []
-        s.events.log = { logs.append($0) }
+        s.events.log = { logs.append($0.text) }
         s.onManualHandoff = { [weak s] step in
             count += 1
             #expect(step.kind == .payment)

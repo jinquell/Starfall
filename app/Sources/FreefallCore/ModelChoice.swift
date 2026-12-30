@@ -43,7 +43,7 @@ public enum ModelChoice {
         let why = p.scripted ? demoNotice : "\(p.name) needs a key before it can work."
         if chatgpt.usable {
             return Offer(provider: ChatGPTPlan.providerName, title: "Use my ChatGPT plan",
-                         note: why + " You are signed in with ChatGPT, so Freefall can use that plan with no API key.")
+                         note: why + " You are signed in with ChatGPT, so Starfall can use that plan with no API key.")
         }
         if let ready = BrainLaunch.providers.first(where: { q in q.keyAccount.map(keySaved) ?? false }) {
             return Offer(provider: ready.name, title: "Use \(ready.name)",
@@ -58,17 +58,18 @@ public enum ModelChoice {
     /// model. Any other selection is the user's own choice and is kept.
     // MARK: - The benchmark's best for the first provider that works
 
-    /// The one default: the OpenRouter provider on its benchmark best overall
-    /// (model_picks.json), the same as the brain's `Config.provider`.
+    /// The one default: OpenRouter on GPT-6.1 Terra (`openrouter:openai/gpt-6.1-terra`),
+    /// the same as the brain's `Config.provider`.
     public static let defaultProvider = "OpenRouter"
     public static var defaultModel: String { preselectedModel(provider: defaultProvider) }
     public static var defaultSpec: String { BrainLaunch.spec(provider: defaultProvider, model: defaultModel) }
 
-    /// The model a provider starts on when the user connects it: its
-    /// benchmark best overall when that passed every safety check, else the
-    /// provider's usual default.
+    /// The model a provider starts on when the user connects it: its shipped
+    /// default when it has not failed a safety check, else its safe benchmark
+    /// best overall.
     public static func preselectedModel(provider name: String, picks: ModelPicks = .shared) -> String {
         let p = BrainLaunch.provider(named: name)
+        if !picks.unsafe(p.defaultModel) { return p.defaultModel }
         return picks.defaultModel(vendor: p.vendor, fallback: p.defaultModel)
     }
 

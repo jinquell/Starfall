@@ -7,7 +7,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14 이상">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.3.1"><img src="https://img.shields.io/badge/based%20on-Freefall%200.3.1-6b5bff" alt="Freefall 0.3.1 기반"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.5.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.5.0-6b5bff" alt="Freefall 0.5.0 기반"></a>
 </p>
 
 <p align="center"><b>이미 구독한 AI로, 말하면 바로 움직이는 Mac 비서입니다.</b></p>
@@ -18,7 +18,7 @@
 
 <img align="right" src="assets/starfall-icon.png" width="108" alt="Starfall 앱 아이콘">
 
-**Starfall**은 음성이나 글로 Mac 앱을 조작하는 무료 오픈소스 베타입니다. 오픈소스 화면·음성 에이전트 [Freefall](https://github.com/walidboulanouar/freefall) 0.3.1을 바탕으로 만들었습니다. 위젯에 “맥 단축키 목록을 찾아 줘”라고 말하면 Apple 공식 안내 페이지를 찾아 브라우저에 열고, 결과를 화면 아래 자막으로 알려 줍니다. 클릭이 필요한 작업에서는 별도의 작업 포인터가 누르는 위치를 보여 줍니다.
+**Starfall**은 음성이나 글로 Mac 앱을 조작하는 무료 오픈소스 베타입니다. 오픈소스 화면·음성 에이전트 [Freefall](https://github.com/walidboulanouar/freefall) 0.5.0을 바탕으로 만들었습니다. 위젯에 “맥 단축키 목록을 찾아 줘”라고 말하면 Apple 공식 안내 페이지를 찾아 브라우저에 열고, 결과를 화면 아래 자막으로 알려 줍니다. 클릭이 필요한 작업에서는 별도의 작업 포인터가 누르는 위치를 보여 줍니다.
 
 ### 목표
 
@@ -202,6 +202,6 @@ Swift 빌드 결과는 실행 파일입니다. Python까지 넣은 전체 앱과
 
 ## 출처와 라이선스
 
-Starfall은 [Freefall 0.3.1](https://github.com/walidboulanouar/freefall/tree/v0.3.1)을 바탕으로 한 독립 프로젝트이며, Freefall의 공식 버전이 아닙니다. 원본의 저작권과 [MIT 라이선스](LICENSE)를 유지합니다. 설정 호환성을 위해 일부 모듈과 빌드 대상에 원래 이름이 남아 있습니다. 원본 설명은 [README-Freefall.md](README-Freefall.md)에, 원본 홈페이지는 [docs](docs/README.md)에 보관합니다.
+Starfall은 [Freefall 0.5.0](https://github.com/walidboulanouar/freefall/tree/v0.5.0)을 바탕으로 한 독립 프로젝트이며, Freefall의 공식 버전이 아닙니다. 원본의 저작권과 [MIT 라이선스](LICENSE)를 유지합니다. 설정 호환성을 위해 일부 모듈과 빌드 대상에 원래 이름이 남아 있습니다. 원본 설명은 [README-Freefall.md](README-Freefall.md)에, 원본 홈페이지는 [docs](docs/README.md)에 보관합니다.
 
 Starfall은 OpenAI, Anthropic, Google과 관련이 없는 개인 프로젝트이며, 이 회사들의 보증이나 후원을 받지 않습니다. ChatGPT, Claude, Gemini 등의 이름은 각 회사의 상표이고, 어떤 서비스에 연결되는지 알리는 데만 씁니다.

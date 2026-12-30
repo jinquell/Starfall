@@ -84,7 +84,7 @@ import FreefallCore
         state.localModels = ["holo-3", "llava"]
         M.use(.provider("Local"), state)
         #expect(state.provider == "Local" && state.model == "holo-3")
-        #expect(M.suggested(BrainLaunch.provider(named: "OpenAI")).contains("gpt-6-luna"))
+        #expect(M.suggested(BrainLaunch.provider(named: "OpenAI")).contains("gpt-6.1-terra"))
     }
 
     @Test func modelSettingsSheet() throws {

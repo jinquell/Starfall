@@ -199,7 +199,20 @@ struct SettingsView: View {
                 statusDot
                 TextField("", text: $state.brainURL).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 240)
                     .accessibilityLabel(sfText("Address"))
-                if case .unreachable = state.status { Button(sfText("Retry")) { state.connect() } }
+                if state.offersRetry { Button(sfText("Retry")) { state.connect() } }
+            }
+        }
+        if let remote = state.remoteBrainNote, state.brainNote?.hasPrefix(remote) != true {
+            Label(sfMessage(remote), systemImage: "network").font(T.callout).foregroundStyle(P.ink)
+        }
+        if let host = state.lanHostAwaitingAllow {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(format: sfText("Plain ws:// to %@ is unencrypted: anyone on your network could see your screen frames."), host))
+                    .font(T.callout).foregroundStyle(P.ink2)
+                Button(String(format: sfText("Allow plain ws:// to %@"), host)) {
+                    state.allowedLANBrainHost = host
+                    state.connect()
+                }
             }
         }
         if let note = state.brainNote {
@@ -308,8 +321,8 @@ struct SettingsView: View {
                 }
                 Text(sfMessage(state.sendingText) + ".").font(T.callout).foregroundStyle(P.ink2)
                 Text(state.captureMode == .screen
-                     ? sfText("Every window on the display you are using streams to the model while Starfall runs, plus your voice and the text of the app you are using.")
-                     : sfText("Only that app's windows are sent; everything else is blacked out, and Starfall reads and acts in that app only."))
+                     ? sfText("Starfall sees your whole screen, not just one page or window, so it can work across apps. It also reads the text and controls of the app you ask it to use, even when another window covers it, and your voice.")
+                     : sfText("Only that app's windows are sent; everything else is blacked out, and Starfall reads and acts in that app only.") + " " + sfText(Disclosure.privateModeMultiAppNote))
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.memoryEnabled {
                     Text(sfText(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent))
@@ -592,11 +605,16 @@ struct SettingsView: View {
             }
             Picker(sfText("App"), selection: $noteApp) {
                 Text(sfText("Choose a running app")).tag("")
-                ForEach(appNotes.choices, id: \.self) { Text($0).tag($0) }
+                ForEach(AppNotesModel.noteChoices(running: appNotes.choices,
+                                                  saved: appNotes.answer.appNames,
+                                                  selected: noteApp), id: \.self) { Text($0).tag($0) }
             }
             TextField(sfText("Note"), text: $noteText, prompt: Text(sfText("One line, up to 200 characters")))
             Button(sfText("Add note")) {
-                appNotes.add(app: noteApp, note: noteText) { ok in if ok { noteText = "" } }
+                let app = noteApp, note = noteText
+                appNotes.add(app: app, note: note) { ok in
+                    if ok, noteApp == app, noteText == note { noteText = "" }
+                }
             }
             .disabled(appNotes.working || noteApp.isEmpty || noteText.trimmingCharacters(in: .whitespaces).isEmpty)
             if let why = appNotes.error { Text(why).font(T.callout).foregroundStyle(P.cutawayText) }

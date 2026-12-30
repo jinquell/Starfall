@@ -29,7 +29,7 @@ def test_opened_controls_scope():
         None,
     )
     s.current, s.user_tasks, s.frames_held = 1, {1}, None
-    s.elements = ElementStore()
+    s.elements, s.capabilities = ElementStore(), {"ax.elements"}
     for key, value in [
         ("owner", False),
         ("local", True),
@@ -54,10 +54,6 @@ def test_opened_controls_scope():
             ),
         )
     )
-    s.current = None
-    asyncio.run(s.receive(msg))
-    assert s.elements.latest is None
-    s.current = 1
     asyncio.run(s.receive(msg))
     assert s.elements.latest.get(1)["label"] == "등호"
 

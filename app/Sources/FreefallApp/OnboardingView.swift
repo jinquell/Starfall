@@ -21,8 +21,7 @@ struct OnboardingView: View {
     @StateObject var mic = MicrophonePermission()
     @StateObject var speech: SpeechModels
     @ViewState var flow: OnboardingFlow
-    @ViewState var keyDraft = KeychainDraft()
-    @ViewState var keyCheck: KeyCheckPhase = .idle
+    @ViewState var keyForm: OnboardingKeyForm
     @ViewState var manualOpen: Bool?
     /// The assistant whose setup is open on the first page.
     @ViewState var opened: ModelSettings.AI?
@@ -32,6 +31,12 @@ struct OnboardingView: View {
     @ViewState var guideTask: Task<Void, Never>?
     @ViewState var launchAtLogin = false
     @ViewState var launchNote: String?
+    /// The permission whose button was clicked last: its row says what to do
+    /// if Freefall is not in the list, and its grant brings setup back.
+    @ViewState var awaiting: OnboardingPermission?
+    /// A macOS alert was already open when this row's button was clicked: it
+    /// was brought forward, and the row says to answer it first (PermissionAsk).
+    @ViewState var answerAlertFirst: OnboardingPermission?
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.onboardingStatic) var isStatic
     @ScaledMetric(relativeTo: .largeTitle) var titleSize: CGFloat = 22
@@ -51,14 +56,14 @@ struct OnboardingView: View {
         _flow = State(initialValue: flow)
         _guide = State(initialValue: guide)
         _speech = StateObject(wrappedValue: SpeechModels(preview: speechPreview))
-        _keyCheck = State(initialValue: keyCheck)
+        _keyForm = State(initialValue: OnboardingKeyForm(phase: keyCheck))
         _manualOpen = State(initialValue: manualOpen)
         self.previewGrants = previewGrants
         self.finish = finish
     }
 
     var facts: OnboardingFlow.Facts {
-        OnboardingFlow.Facts(consentCovered: state.disclosureAccepted, permissionsGranted: grantedCount == 3)
+        OnboardingFlow.Facts(consentCovered: state.disclosureAccepted, permissionsGranted: allNeededGranted)
     }
 
     var body: some View {
@@ -90,6 +95,22 @@ struct OnboardingView: View {
             mic.refresh()
             perms.refresh()
         }
+        // The switch the user went to System Settings for is on: setup comes
+        // back to the front by itself (they got lost there before).
+        .onChange(of: grants) { before, after in
+            guard !isStatic, PermissionReturn.bringBack(awaiting: awaiting, before: before, after: after,
+                                                         freefallActive: NSApp.isActive) else { return }
+            awaiting = nil
+            Self.bringFront()
+        }
+    }
+
+    /// The setup window above System Settings, and Freefall active.
+    static func bringFront() {
+        guard let w = NSApp.windows.first(where: { $0.identifier == AppWindows.onboardingID }) else { return }
+        w.orderFrontRegardless()
+        w.makeKey()
+        NSApp.activate()  // macOS 14 cooperative activation; the window is in front either way
     }
 
     /// A first run resumes here after a relaunch (Run onboarding again starts over).
@@ -234,7 +255,7 @@ struct OnboardingView: View {
 
     var footerNote: String? {
         switch flow.step {
-        case .permissions: return String(format: sfText("%d of 3 allowed"), grantedCount)
+        case .permissions: return String(format: sfText("%d of %d allowed"), grantedCount, neededCount)
         case .practice where !flow.canFinish(facts): return sfText("Agree to what is sent first")
         default: return nil
         }
@@ -249,7 +270,11 @@ struct OnboardingView: View {
         case .agent: return Copy(title: "Choose the AI Starfall uses", subtitle: "You can change it later in Settings.")
         case .share: return Copy(title: "What is sent, and to whom", subtitle: "Nothing is sent until you agree.")
         case .permissions:
-            return grantedCount == 3
+            if neededCount > 3 {
+                return allNeededGranted ? Copy(title: "All permissions are on", subtitle: "")
+                    : Copy(title: "Starfall needs these permissions", subtitle: "")
+            }
+            return allNeededGranted
                 ? Copy(title: "All three permissions are on", subtitle: "")
                 : Copy(title: "Starfall needs three permissions", subtitle: "")
         case .voice: return Copy(title: "Talking to Starfall", subtitle: "")
@@ -291,7 +316,8 @@ struct OnboardingView: View {
             }
             if state.captureMode == .app {
                 privateAppRow
-                Text(sfMessage(state.sendingText) + ".").font(.callout).foregroundStyle(OB.ink2)
+                Text(sfMessage(state.sendingText) + ". " + sfText(Disclosure.privateModeMultiAppNote))
+                    .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(sfText(Disclosure.privateModeHint) + " " + sfText("Turn it on here or later in Settings > Privacy."))
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
@@ -323,8 +349,20 @@ struct OnboardingView: View {
     var axGranted: Bool { previewGrants?[0] ?? perms.accessibility }
     var screenGranted: Bool { previewGrants?[1] ?? perms.screen }
     var micGranted: Bool { previewGrants?[2] ?? (mic.status == .authorized) }
-    var grants: [Bool] { [axGranted, screenGranted, micGranted] }
-    var grantedCount: Int { grants.filter { $0 }.count }
+    /// Read on every render: the permissions model publishes each second (an
+    /// assignment publishes even when the value is the same), so the page
+    /// picks up a switch turned on in System Settings.
+    var listenGranted: Bool {
+        if let g = previewGrants { return g.count > 3 ? g[3] : !g.contains(false) }
+        return CGPreflightListenEventAccess()
+    }
+    var grants: [Bool] { [axGranted, screenGranted, micGranted, listenGranted] }
+    /// Input Monitoring counts once Drive is allowed or Live is on.
+    var driveOrLive: Bool { state.driveConsent || state.live }
+    var needed: [OnboardingPermission] { OnboardingPermission.needed(driveOrLive: driveOrLive) }
+    var neededCount: Int { needed.count }
+    var grantedCount: Int { needed.filter { grants[$0.rawValue] }.count }
+    var allNeededGranted: Bool { OnboardingPermission.allNeededGranted(grants, driveOrLive: driveOrLive) }
 
     struct PermissionInfo {
         let name, why, pane: String
@@ -337,12 +375,17 @@ struct OnboardingView: View {
                        why: "See your screen, so it knows where to click.", pane: "Privacy_ScreenCapture"),
         PermissionInfo(name: "Microphone",
                        why: "Hear you when you talk to it.", pane: "Privacy_Microphone"),
+        PermissionInfo(name: "Input Monitoring",
+                       why: "Drive and Live only: notice when you touch the mouse or keyboard, so Starfall stops at once.",
+                       pane: "Privacy_ListenEvent"),
     ]
 
     @ViewBuilder var permissionsStep: some View {
-        let focus = PermissionFocus.rows(grants)
+        // Input Monitoring shows only when the chosen mode needs it.
+        let shown = OnboardingPermission.allCases.filter { needed.contains($0) || $0 != .inputMonitoring }.map(\.rawValue)
+        let focus = PermissionFocus.rows(grants, optional: Set(OnboardingPermission.allCases.filter { !needed.contains($0) }.map(\.rawValue)))
         VStack(spacing: 0) {
-            ForEach(0..<3, id: \.self) { i in
+            ForEach(shown, id: \.self) { i in
                 if i > 0 { OBLine() }
                 if focus[i] == .done {
                     permissionDone(Self.permissionInfo[i])
@@ -351,7 +394,7 @@ struct OnboardingView: View {
                 }
             }
         }
-        if grantedCount < 3 {
+        if !allNeededGranted {
             Text(sfText("Not now? Continue, and turn them on later in Settings > Privacy. If macOS asks to quit and reopen, setup comes back here."))
                 .font(.callout).foregroundStyle(OB.ink2).padding(.top, 16).fixedSize(horizontal: false, vertical: true)
         }
@@ -371,8 +414,10 @@ struct OnboardingView: View {
 
     func permissionRow(_ i: Int, current: Bool) -> some View {
         let p = Self.permissionInfo[i]
-        let isMic = i == 2
+        let isMic = i == OnboardingPermission.microphone.rawValue
+        let isListen = i == OnboardingPermission.inputMonitoring.rawValue
         let button = isMic && mic.status == .notDetermined ? "Allow" : "Open Settings"
+        let settingsHint = i == 0 ? ControlPermission.settingsHint() : "Opens this page in System Settings. Turn on Starfall there."
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(sfText(p.name)).font(.system(.body, weight: .medium)).foregroundStyle(OB.ink)
@@ -381,20 +426,49 @@ struct OnboardingView: View {
                 if i == 0, let note = ControlPermission.note() {
                     Text(sfText(note)).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                 }
+                if current, let perm = OnboardingPermission(rawValue: i) {
+                    // What macOS shows next, before the click: no surprise alert, password sheet or relaunch.
+                    Text(sfText(PermissionPrompt.steps(perm))).font(.callout).foregroundStyle(OB.ink)
+                        .fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+                    if answerAlertFirst == perm {
+                        Label(sfText(PermissionPrompt.answerOpenAlert), systemImage: "exclamationmark.bubble.fill")
+                            .font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if awaiting == perm, !isMic {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(sfText(PermissionPrompt.notListed)).font(.callout).foregroundStyle(OB.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button(sfText("Show in Finder")) {
+                                NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                            }
+                            .buttonStyle(OBTextButton(accent: true))
+                            .obControl("Show Starfall in Finder", hint: "Opens Finder with Starfall selected, to drag it into the list")
+                        }
+                    }
+                }
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
             Button(sfText(button)) {
+                let perm = OnboardingPermission(rawValue: i)
+                awaiting = perm
+                answerAlertFirst = nil
+                let done: @MainActor (PermissionAsk.Outcome) -> Void = { if $0 == .answerOpenAlertFirst { answerAlertFirst = perm } }
                 if isMic {
                     Task { await mic.resolve { PermissionsModel.open(p.pane) } }
+                } else if isListen {
+                    // macOS lists Freefall under Input Monitoring only once it asked;
+                    // its alert opens the page (PermissionAsk), never both at once.
+                    PermissionsModel.ask(p.pane, allowed: CGPreflightListenEventAccess(),
+                                         request: { _ = UserInputTap.ensureListenAccess() }, done: done)
                 } else {
-                    PermissionsModel.open(p.pane)
+                    PermissionsModel.open(p.pane, done: done)
                 }
             }
             .buttonStyle(current ? AnyButtonStyle(OBPrimaryButton()) : AnyButtonStyle(OBSecondaryButton()))
             .disabled(isMic && mic.requesting)
             .obControl("\(sfText(p.name)): " + sfText(button),
-                       hint: button == "Allow" ? "macOS asks you once" : "Opens this page in System Settings. Turn on Starfall there.")
+                       hint: button == "Allow" ? "macOS asks you once" : settingsHint)
         }
         .padding(.vertical, 14)
     }
@@ -437,7 +511,7 @@ struct OnboardingView: View {
                 Text(sfText("Mode")).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
                 OBSegments(label: "Mode", options: [(InputMode.background, "Acts for you"),
                                                     (.guide, "Points, you click")],
-                           selection: $state.mode)
+                           selection: state.modePick)
             }
             VStack(alignment: .leading, spacing: 6) {
                 safetyRow(text: "Press Esc twice to stop everything, any time.",

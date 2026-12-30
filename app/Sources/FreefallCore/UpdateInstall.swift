@@ -75,11 +75,11 @@ public enum UpdateInstall {
         case refuse(String)
     }
 
-    public static let adhocNote = "This build is not notarized. Freefall checked the signed update manifest and the "
+    public static let adhocNote = "This build is not notarized. Starfall checked the signed update manifest and the "
         + "download's SHA-256 instead. After the restart, macOS will ask you to allow Screen Recording, "
         + "Accessibility and Microphone again."
 
-    public static let runningBroken = "Your installed Freefall's signature does not verify; reinstall from the releases page."
+    public static let runningBroken = "Your installed Starfall's signature does not verify; reinstall from the releases page."
 
     /// The rule: a running Developer ID build accepts only the same team ID,
     /// and the signed manifest must name that team too. A running ad-hoc build
@@ -102,6 +102,58 @@ public enum UpdateInstall {
             return .accept(note: nil)
         }
         return .accept(note: adhocNote)
+    }
+
+    // MARK: - Install location
+
+    /// Why the running Freefall.app cannot be swapped in place. Checked before
+    /// the download (about 140 MB), before staging and before the swap, so an
+    /// app that can never be replaced fails at once and downloads nothing.
+    public enum LocationProblem: Equatable, Sendable {
+        /// Gatekeeper runs a quarantined app from a random read-only copy.
+        case translocated
+        /// Running from a read-only volume, such as the mounted Freefall DMG.
+        case readOnlyVolume
+        /// The folder that holds Freefall.app (its path) is not writable by this user.
+        case folderNotWritable(String)
+
+        public var message: String {
+            switch self {
+            case .translocated:
+                return "macOS is running Starfall from a temporary copy. Move Starfall to Applications, open it "
+                    + "from there, then check again."
+            case .readOnlyVolume:
+                return "Starfall is running from a read-only disk, such as its disk image. Move Starfall to "
+                    + "Applications, open it from there, then check again."
+            case .folderNotWritable(let folder):
+                let next = folder == "/Applications"
+                    ? "Ask an administrator to install the update, or download it from the releases page."
+                    : "Move Starfall to Applications, open it from there, then check again."
+                return "Starfall cannot replace itself because you cannot change the folder \(folder). \(next)"
+            }
+        }
+    }
+
+    /// The real read-only probe: the volume flag of the folder holding the app.
+    /// A writable external disk is fine; only a read-only one is refused.
+    public static func volumeIsReadOnly(_ folder: URL) -> Bool {
+        (try? folder.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true
+    }
+
+    /// nil when `runningApp` can be replaced in place. The swap
+    /// (FileManager.replaceItemAt) renames the bundle inside its folder, so
+    /// the folder, not the bundle, must be writable. Tests inject both probes.
+    public static func locationProblem(
+        runningApp: URL,
+        volumeIsReadOnly readOnly: (URL) -> Bool = UpdateInstall.volumeIsReadOnly,
+        folderIsWritable writable: (String) -> Bool = { FileManager.default.isWritableFile(atPath: $0) }
+    ) -> LocationProblem? {
+        let app = runningApp.standardizedFileURL
+        if app.path.contains("/AppTranslocation/") { return .translocated }
+        let folder = app.deletingLastPathComponent()
+        if readOnly(folder) { return .readOnlyVolume }
+        if !writable(folder.path) { return .folderNotWritable(folder.path) }
+        return nil
     }
 
     // MARK: - Disk images
@@ -224,6 +276,10 @@ public final class UpdateInstaller {
     /// app as .Freefall-update.app, detach, then check the copy: same bundle
     /// id, the version the manifest promised, a signature we trust.
     public func stage(dmg: URL, runningApp: URL, expectedVersion: String, manifestTeamID: String?) throws -> Staged {
+        // Nothing is created or mounted for an app that can never be replaced.
+        if let problem = UpdateInstall.locationProblem(runningApp: runningApp) {
+            throw UpdateInstall.Failure(problem.message)
+        }
         try prepareProfile()
         let mount = updatesDir.appendingPathComponent("mount-\(UUID().uuidString.prefix(8))")
         try fm.createDirectory(at: mount, withIntermediateDirectories: true)
@@ -250,7 +306,7 @@ public final class UpdateInstaller {
             throw f
         } catch {
             try? fm.removeItem(at: staged)
-            throw UpdateInstall.Failure("Could not copy the new version next to Freefall: \(error.localizedDescription)")
+            throw UpdateInstall.Failure("Could not copy the new version next to Starfall: \(error.localizedDescription)")
         }
         do {
             try check(staged: staged, runningApp: runningApp, expectedVersion: expectedVersion,
@@ -269,7 +325,7 @@ public final class UpdateInstaller {
     func check(staged: URL, runningApp: URL, expectedVersion: String, manifestTeamID: String?) throws {
         let new = Self.bundleInfo(staged), old = Self.bundleInfo(runningApp)
         guard let id = new.id, id == old.id else {
-            throw UpdateInstall.Failure("The downloaded app is not Freefall (\(new.id ?? "no bundle id")), so it was not installed.")
+            throw UpdateInstall.Failure("The downloaded app is not Starfall (\(new.id ?? "no bundle id")), so it was not installed.")
         }
         guard new.version == expectedVersion else {
             throw UpdateInstall.Failure("The downloaded app is version \(new.version ?? "?"), not \(expectedVersion), so it was not installed.")
@@ -310,6 +366,9 @@ public final class UpdateInstaller {
     /// record the state the new build reads on launch.
     @discardableResult
     public func install(_ staged: Staged, runningApp: URL) throws -> UpdateInstall.State {
+        if let problem = UpdateInstall.locationProblem(runningApp: runningApp) {
+            throw UpdateInstall.Failure(problem.message)
+        }
         try prepareProfile()
         let fromVersion = Self.bundleInfo(runningApp).version ?? "?"
         // Check again right before the swap: the staged copy sat on disk.
@@ -323,7 +382,7 @@ public final class UpdateInstaller {
             _ = try fm.replaceItemAt(runningApp, withItemAt: staged.app, backupItemName: backupName,
                                      options: [.withoutDeletingBackupItem])
         } catch {
-            throw UpdateInstall.Failure("Could not replace Freefall (\(error.localizedDescription)). Nothing was changed.")
+            throw UpdateInstall.Failure("Could not replace Starfall (\(error.localizedDescription)). Nothing was changed.")
         }
         if fm.fileExists(atPath: backup.path) { try fm.moveItem(at: backup, to: previousApp) }
         let state = UpdateInstall.State(fromVersion: fromVersion, toVersion: staged.version, appPath: runningApp.path,

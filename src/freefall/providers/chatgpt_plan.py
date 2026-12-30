@@ -33,6 +33,7 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -297,6 +298,13 @@ class _Callback(BaseHTTPRequestHandler):
         pass
 
 
+class _LoopbackServer(HTTPServer):
+    def server_bind(self):
+        # HTTPServer looks its own name up, which can open macOS's Local Network prompt.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def _wait_for_callback(server: HTTPServer, deadline: float) -> dict[str, str]:
     while server.result is None:
         left = deadline - time.monotonic()
@@ -325,7 +333,7 @@ def login(another: bool = False, show=open_page) -> dict[str, Any]:
         save(data)
     known = None if another else active(data)
     state, nonce, verifier = (secrets.token_urlsafe(48) for _ in range(3))
-    server = HTTPServer(("127.0.0.1", 0), _Callback)
+    server = _LoopbackServer(("127.0.0.1", 0), _Callback)
     server.state, server.result = state, None
     with contextlib.closing(server.socket):
         redirect = f"http://127.0.0.1:{server.server_address[1]}{CALLBACK}"
@@ -451,7 +459,7 @@ class ChatGPTPlanProvider(OpenAIResponses):
 
     def http(self):
         # Kept open between turns, so a turn does not wait for a new connection.
-        return contextlib.nullcontext(pooled(API))
+        return pooled(API)
 
     async def key(self) -> str:
         return await asyncio.to_thread(access_token)
@@ -460,8 +468,7 @@ class ChatGPTPlanProvider(OpenAIResponses):
         rec = signed_in() or {}
         client_id = rec.get("client_id", "")
         if client_id not in _models:
-            async with self.http() as http:
-                r = await http.get(f"{API}/models", headers={"Authorization": f"Bearer {await self.key()}"})
+            r = await self.http().get(f"{API}/models", headers={"Authorization": f"Bearer {await self.key()}"})
             if not r.is_success:
                 raise self.refused(r.status_code, await r.aread())
             listed = [slug for slug, _ in listed_models(r.json())]

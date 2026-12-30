@@ -55,6 +55,8 @@ def heard(**data):
         None,
     )
     s.caption_epoch = s.caption_at = 0
+    s.drive_open = s.live = None
+    s._live_starting = False
     s.telemetry = s.frame_guard = None
 
     async def note(kind, *a, **k):
@@ -109,5 +111,17 @@ def test_an_unattended_brain_keeps_apples_speech_on():
 def test_korean_stop_words_with_an_ending_stop_too():
     from freefall.audio.utterance import is_stop
 
-    assert all(is_stop(w) for w in ("스타폴, 작업을 중단해 주세요.", "작업을 중단해주세요.", "멈춰 주세요", "그만해.", "멈춰 줘", "중지", "취소해", "스톱"))
+    assert all(
+        is_stop(w)
+        for w in (
+            "스타폴, 작업을 중단해 주세요.",
+            "작업을 중단해주세요.",
+            "멈춰 주세요",
+            "그만해.",
+            "멈춰 줘",
+            "중지",
+            "취소해",
+            "스톱",
+        )
+    )
     assert not any(is_stop(w) for w in ("중지 버튼 눌러 줘", "예약 취소해 줘", "그만 보고 메모장 열어 줘"))

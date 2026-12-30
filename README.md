@@ -8,7 +8,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.3.1"><img src="https://img.shields.io/badge/based%20on-Freefall%200.3.1-6b5bff" alt="Based on Freefall 0.3.1"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.5.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.5.0-6b5bff" alt="Based on Freefall 0.5.0"></a>
 </p>
 
 <p align="center"><b>A Mac assistant that acts the moment you ask, on the AI plan you already pay for.</b></p>
@@ -19,7 +19,7 @@
 
 <img align="right" src="assets/starfall-icon.png" width="108" alt="Starfall app icon">
 
-**Starfall** is a free, open source beta that controls Mac apps from what you say or type. It is based on [Freefall](https://github.com/walidboulanouar/freefall) 0.3.1, an open source screen and voice agent. Tell the widget "find Apple's list of Mac keyboard shortcuts": it looks for the page, opens it in your browser and says so in a caption at the bottom of the screen. When a task needs clicks, a separate pointer shows where they go.
+**Starfall** is a free, open source beta that controls Mac apps from what you say or type. It is based on [Freefall](https://github.com/walidboulanouar/freefall) 0.5.0, an open source screen and voice agent. Tell the widget "find Apple's list of Mac keyboard shortcuts": it looks for the page, opens it in your browser and says so in a caption at the bottom of the screen. When a task needs clicks, a separate pointer shows where they go.
 
 ### Goal
 
@@ -203,6 +203,6 @@ The command grammar, MCP connection and terminal commands are the same as in Fre
 
 ## Credits and license
 
-Starfall is an independent project based on [Freefall 0.3.1](https://github.com/walidboulanouar/freefall/tree/v0.3.1), not an official version of Freefall. It keeps the original copyright and the [MIT license](LICENSE). Some modules and build targets keep their original names so that settings stay compatible. The original README is in [README-Freefall.md](README-Freefall.md), and the original website is in [docs](docs/README.md).
+Starfall is an independent project based on [Freefall 0.5.0](https://github.com/walidboulanouar/freefall/tree/v0.5.0), not an official version of Freefall. It keeps the original copyright and the [MIT license](LICENSE). Some modules and build targets keep their original names so that settings stay compatible. The original README is in [README-Freefall.md](README-Freefall.md), and the original website is in [docs](docs/README.md).
 
 Starfall is a personal project with no connection to OpenAI, Anthropic or Google, and is not endorsed or sponsored by them. ChatGPT, Claude, Gemini and other names are trademarks of their owners, used only to say which service the app connects to.
