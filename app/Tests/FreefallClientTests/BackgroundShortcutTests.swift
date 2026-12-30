@@ -1,0 +1,46 @@
+import Foundation
+import Testing
+@testable import FreefallClient
+@testable import FreefallCore
+
+/// A Command shortcut for an app that is not in front goes through its menu:
+/// TextEdit dropped a posted cmd+n and the line still said it was pressed.
+@Suite struct BackgroundShortcutTests {
+    func executor(front: pid_t = 7, web: Bool = false, item: Bool = true, presses: Bool = true) -> (Executor, RecordingPoster, () -> Int) {
+        let poster = RecordingPoster()
+        let e = Executor(mode: .background, poster: poster)
+        e.resolveOpen = { _ in .app(path: "/tmp/FixtureApp.app") }
+        e.performOpen = { _, _ in nil }
+        e.runningPID = { _ in 42 }
+        e.typesIntoSecureField = { false }
+        e.frontmostPID = { front }
+        e.webContentApp = { _ in web }
+        e.drawsWebPages = { _ in false }
+        e.shortcutItem = { pid, keys in item && pid == 42 && keys == ["cmd", "n"] ? AXNode.application(pid: 42) : nil }
+        var count = 0
+        e.pressMenuItem = { _ in count += 1; return presses }
+        _ = e.execute(.open(target: "FixtureApp"), mapping: nil)
+        return (e, poster, { count })
+    }
+
+    @Test func aShortcutChoosesTheMenuItemAndPostsNothing() {
+        let (e, poster, count) = executor()
+        let out = e.execute(.press(keys: ["cmd", "n"]), mapping: nil)
+        #expect(out.ok && out.via == "ax-menu" && count() == 1)
+        #expect(poster.log.isEmpty)
+    }
+
+    @Test func anItemThatDoesNotConfirmIsReportedAndNotSentTwice() {
+        let (e, poster, count) = executor(presses: false)
+        let out = e.execute(.press(keys: ["cmd", "n"]), mapping: nil)
+        #expect(out.observed["confirm"] == Executor.unconfirmed && count() == 1)
+        #expect(poster.log.isEmpty)
+    }
+
+    @Test func theKeysArePostedInFrontOnAPageOrWithoutAnItem() {
+        for (e, poster, count) in [executor(front: 42), executor(web: true), executor(item: false)] {
+            _ = e.execute(.press(keys: ["cmd", "n"]), mapping: nil)
+            #expect(count() == 0 && !poster.log.isEmpty)
+        }
+    }
+}

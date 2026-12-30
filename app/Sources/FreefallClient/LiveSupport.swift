@@ -331,24 +331,45 @@ public enum AXSearch {
         AXUIElementSetMessagingTimeout(root.element, 0.2)
         guard let bar = root.node(kAXMenuBarAttribute) else { return (a.localizedName, []) }
         var out: [AXElementInfo] = []
+        eachShortcut(bar, until: end) { item, combo in
+            let title = item.title
+            if !title.isEmpty { out.append(AXElementInfo(role: "AXMenuItem", title: title, value: combo, x: 0, y: 0, w: 1, h: 1)) }
+            return out.count < limit
+        }
+        return (a.localizedName, out)
+    }
+
+    /// The menu item these keys (`Executor.chordKeys`) stand for in the app's own menus, when it can be chosen now.
+    static func menuItem(pid: pid_t, chord: Set<String>, within: TimeInterval = 0.5) -> AXNode? {
+        let root = AXNode.application(pid: pid)
+        AXUIElementSetMessagingTimeout(root.element, 0.2)
+        guard let bar = root.node(kAXMenuBarAttribute) else { return nil }
+        var found: AXNode?
+        eachShortcut(bar, until: Date().addingTimeInterval(within)) { item, combo in
+            if Executor.chordKeys(combo.components(separatedBy: "+")) == chord { found = item }
+            return found == nil
+        }
+        return found.flatMap { $0.enabled ? $0 : nil }
+    }
+
+    /// Each menu item that has a key, until `visit` returns false.
+    private static func eachShortcut(_ bar: AXNode, until end: Date, _ visit: (AXNode, String) -> Bool) {
         // Breadth first: every menu's own items before any submenu's.
         var queue = bar.children.dropFirst().flatMap(\.children)  // without the Apple menu
         var at = 0
-        while at < queue.count, at < 60, out.count < limit, Date() < end {
+        while at < queue.count, at < 60, Date() < end {
             let menu = queue[at]
             at += 1
             for item in menu.children {
-                guard out.count < limit, Date() < end else { break }
+                guard Date() < end else { return }
                 let mods = (item.attr(kAXMenuItemCmdModifiersAttribute) as? NSNumber)?.intValue ?? 8
                 let char = item.string(kAXMenuItemCmdCharAttribute) ?? ""
                 let code = (item.attr(kAXMenuItemCmdVirtualKeyAttribute) as? NSNumber)?.intValue
                 if let combo = shortcut(char: char, code: code, modifiers: mods) {
-                    let title = item.title
-                    if !title.isEmpty { out.append(AXElementInfo(role: "AXMenuItem", title: title, value: combo, x: 0, y: 0, w: 1, h: 1)) }
+                    if !visit(item, combo) { return }
                 } else if at <= 16 { queue += item.children }  // a submenu
             }
         }
-        return (a.localizedName, out)
     }
 
     /// A menu item's key as `press` takes it, or nil. `modifiers` as in

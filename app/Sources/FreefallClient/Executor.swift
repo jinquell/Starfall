@@ -992,6 +992,8 @@ public final class Executor {
             }
         case .press(let keys) where keys.count == 1 && !web:  // pages listen for the key itself
             if let out = axPress(keys[0], app: app, planned: planned) { return out }
+        case .press(let keys) where held.isEmpty && Self.chordKeys(keys).contains("cmd") && !webContentApp(pid) && !drawsWebPages(pid):
+            if let out = pressShortcut(keys, pid: pid, planned: planned) { return out }
         case .scroll(_, _, let dx, let dy) where held.isEmpty:
             // A scroll posted to the process moves nothing (public #2673).
             if let p = cursor {
@@ -1594,6 +1596,26 @@ public final class Executor {
             return i + 1 < roles.count && roles[i + 1] == "AXMenu" ? i : nil
         }
         return nil
+    }
+
+    /// The app's own menu item for a shortcut. Replaceable in tests.
+    var shortcutItem: (pid_t, Set<String>) -> AXNode? = { AXSearch.menuItem(pid: $0, chord: $1) }
+
+    /// An app that is not in front drops a posted Command shortcut without an
+    /// error (cmd+n in TextEdit opened nothing): choose its menu item instead.
+    /// Nil when no item has these keys; the keys are then posted as before.
+    func pressShortcut(_ keys: [String], pid: pid_t, planned: [OSEvent]) -> ExecOutcome? {
+        guard frontmostPID() != pid, let item = shortcutItem(pid, Self.chordKeys(keys)) else { return nil }
+        let copy = copyProbe(.press(keys: keys), keysPID: pid)
+        let t = clock.now()
+        var observed = item.summary
+        // An item that opens a dialog can answer late: never post the keys too.
+        if !pressMenuItem(item) {
+            observed["confirm"] = Self.unconfirmed
+            observed["detail"] = "the menu item for these keys did not confirm the press"
+        }
+        observed.merge(copiedText(copy)) { a, _ in a }
+        return ExecOutcome(ok: true, via: "ax-menu", postedAt: t, observed: observed, planned: planned)
     }
 
     /// Presses a menu item. Replaceable in tests.
