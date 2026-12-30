@@ -72,6 +72,7 @@ from ..decide import base as dq
 from ..decide import failure as decider_failure
 from ..decide.base import Decider
 from ..decide.local import BACKS_OUT
+from ..decide.structured import StructuredDecider
 from ..instant import is_browser
 from .. import named_press
 from ..open_links import SCHEME
@@ -12278,13 +12279,14 @@ class Brain:
             self.print(f"step_done p={table_proof.PROOF_P:.2f} (the address field shows results for the search)")
             self._log("done_check_table", ok=True, by="search")
             return table_proof.PROOF_P
-        answers = await self._decide(
-            [dq.step_done()],
-            text=f"Task: {self.task}\nExpected effect: {summary}"
+        text = (
+            f"Task: {self.task}\nExpected effect: {summary}"
             + dq.lines_that_ran_text(self.confirmed)
-            + await self._app_state(frame),
-            images=[frame],
+            + await self._app_state(frame)
         )
+        answers = await self._decide([dq.step_done()], text=text, images=[frame])
+        if answers and answers[0].probability is None and answers[0].backend == "local":
+            answers = await self._plan_done_check(text, frame) or answers
         wait = self._decide_blip
         if answers is None and wait is not None and retry_until is not None:
             wait = min(DONE_RETRY_MAX_WAIT_S, wait) if wait >= 0 else BLIP_WAIT_S  # NaN: not >= 0
@@ -12304,6 +12306,23 @@ class Brain:
         p = answers[0].probability
         self.print(f"step_done p={p:.2f} ({answers[0].backend}, {answers[0].latency_ms:.0f} ms)")
         return p
+
+    async def _plan_done_check(self, text: str, frame: Frame) -> list | None:
+        """step_done from the ChatGPT plan's own model. A plan comes without a
+        key for a decision model, and the offline checker never looks at the
+        screen, so every finished task ended as not finished. Asked only about
+        a written done: one short request to the company that already gets
+        this screen."""
+        # shortcut: ChatGPT plans only, add local models once one is measured to judge a screenshot well.
+        if not getattr(self.provider, "name", "").startswith("chatgpt:"):
+            return None
+        try:
+            async with asyncio.timeout(DECIDE_TIMEOUT_S):
+                return await StructuredDecider(self.provider).decide([dq.step_done()], text=text, images=[frame])
+        except Exception as exc:  # noqa: BLE001 - no verdict: the task ends as not verified, as before
+            self.print(f"done check by the plan failed: {safe_error(exc, 160)}")
+            self._log("decision_error", questions=["step_done"], error_type=type(exc).__name__, error=safe_error(exc))
+            return None
 
     def _interrupted_reasons(self) -> list[str]:
         """Why the pending interrupt was raised. A flag set without a reason

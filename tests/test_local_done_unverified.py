@@ -9,6 +9,9 @@ done but not confirmed (`unverified`) and says why.
 """
 
 import asyncio
+import json
+
+import pytest
 
 from freefall.decide.base import Question
 from freefall.decide.local import LocalDecider
@@ -33,3 +36,28 @@ def test_a_local_only_done_is_reported_as_unverified_with_the_reason():
     assert result.error in result.summary
     # No retry: the action may have worked, so it is not repeated.
     assert len(provider.calls) == 1 and len(clicks(backend)) == 1
+
+
+@pytest.mark.parametrize("p, status", [(0.95, "done"), (None, "unverified")])
+def test_a_chatgpt_plan_judges_its_own_done(p, status):
+    """A plan has no key for a decision model: its own model looks at the screen once."""
+    brain, provider, backend, _ = make(
+        'click 10 10\ndone "opened the video"\n', decider=LocalDecider(), dry_run=False, app_response_timeout_s=0.01
+    )
+    _screen_moves_after_each_action(brain)
+    provider.name = "chatgpt:default"
+    plan, asked = provider.stream, []
+
+    async def stream(messages, *, images=(), **kw):
+        if "Evaluate each question" not in messages[0].content:
+            async for chunk in plan(messages, images=images, **kw):
+                yield chunk
+            return
+        asked.append(len(images))
+        row = {"name": "step_done", "type": "predicate", "probability": p}
+        yield json.dumps({"answers": [row]}) if p else "I cannot tell"
+
+    provider.stream = stream
+    result = asyncio.run(brain.run("open the video with the most views"))
+    assert (result.status, result.verified_p) == (status, p)
+    assert asked == [1] and len(clicks(backend)) == 1
