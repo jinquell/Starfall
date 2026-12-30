@@ -166,8 +166,9 @@ def test_release_fills_the_cask_version_and_sha256():
         fill(cask.replace('  version "0.0.0"\n', ""), "1.2.3", "ab" * 32)
 
 
-def test_the_real_cask_can_be_filled():
-    cask = ROOT / "packaging" / "homebrew" / "freefall.rb"
+@pytest.mark.parametrize("path", ["packaging/homebrew/freefall.rb", "Casks/starfall.rb"])
+def test_the_real_cask_can_be_filled(path):
+    cask = ROOT / path
     if not cask.is_file():
         pytest.skip("no Homebrew cask in this tree")
     out = load_script("fill_cask").fill(cask.read_text(), "1.2.3", "cd" * 32)
