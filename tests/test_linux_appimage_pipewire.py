@@ -99,7 +99,7 @@ def test_the_brain_alone_does_not_need_libpipewire(appdir):
 
 def test_custom_brain_skips_default_brain_startup(appdir, monkeypatch):
     monkeypatch.setenv("FREEFALL_OWNER_TOKEN", "stale")
-    monkeypatch.setenv("FREEFALL_OWNER_BRAIN", "ws://127.0.0.1:8765/v1/session")
+    monkeypatch.setenv("FREEFALL_OWNER_BRAIN", "ws://127.0.0.1:8785/v1/session")
     args = ("--text", "--brain", "--brain", "ws://127.0.0.1:8877/v1/session", "--fake")
     done = run(appdir, *args, pipewire=True)
     assert done.returncode == 0, done.stderr
@@ -112,8 +112,8 @@ def test_custom_brain_skips_default_brain_startup(appdir, monkeypatch):
     "args",
     [
         ("--text", "--brain"),
-        ("--brain", "ws://127.0.0.1:8765/v1/session"),
-        ("--brain", "ws://127.0.0.1:8877/v1/session", "--brain", "ws://127.0.0.1:8765/v1/session"),
+        ("--brain", "ws://127.0.0.1:8785/v1/session"),
+        ("--brain", "ws://127.0.0.1:8877/v1/session", "--brain", "ws://127.0.0.1:8785/v1/session"),
     ],
 )
 def test_default_brain_still_starts_when_no_custom_endpoint_was_selected(appdir, args):

@@ -470,7 +470,7 @@ def test_serve_explains_a_busy_port_on_any_platform(monkeypatch, capsys):
 
 
 def test_a_port_held_by_another_program_says_so_and_never_listening(monkeypatch, tmp_path, capsys):
-    """#1048: Docker Desktop held 8765, and the brain printed "listening" before it failed."""
+    """#1048: Docker Desktop held 8785, and the brain printed "listening" before it failed."""
     import socket
 
     import freefall.server as server

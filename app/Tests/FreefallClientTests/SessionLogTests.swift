@@ -5,7 +5,7 @@ import Testing
 
 /// What the unified log can show of a session line.
 @Suite struct SessionLogTests {
-    let url = URL(string: "ws://127.0.0.1:8765/v1/session?token=sekrit-token-value")!
+    let url = URL(string: "ws://127.0.0.1:8785/v1/session?token=sekrit-token-value")!
 
     @Test func userContentIsNeverPublic() {
         let content = "open ~/Documents/payslip.pdf and paste hunter2"

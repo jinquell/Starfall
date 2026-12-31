@@ -21,7 +21,7 @@ ACT_S = 120  # Starfall may first wait for the user's answer, up to 60 s, and tw
 
 async def request(op, **data):
     async with asyncio.timeout(ACT_S if op in ("starfall_act", "starfall_steps", "starfall_observe") else 40):
-        reader, writer = await asyncio.open_unix_connection(socket_path(8765), limit=16 << 20)
+        reader, writer = await asyncio.open_unix_connection(socket_path(8785), limit=16 << 20)
         try:
             writer.write(json.dumps(dict(op=op, **data)).encode() + b"\n")
             await writer.drain()

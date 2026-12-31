@@ -10,7 +10,7 @@ use freefall_client_core::consent;
 use freefall_client_core::disclosure;
 use freefall_client_core::protocol::SessionCreated;
 
-const REMOTE_BRAIN: &str = "ws://gpu-box.lan:8765/v1/session";
+const REMOTE_BRAIN: &str = "ws://gpu-box.lan:8785/v1/session";
 
 fn created() -> SessionCreated {
     serde_json::from_str(
@@ -49,7 +49,7 @@ fn a_local_yes_is_asked_again_for_a_remote_brain() {
         )
     };
     let asked = Rc::new(RefCell::new(0));
-    let here = disclosure::recipients_for(&created(), &none, "ws://127.0.0.1:8765/v1/session");
+    let here = disclosure::recipients_for(&created(), &none, "ws://127.0.0.1:8785/v1/session");
     assert!(here.is_empty());
     gate(Some("\n"), asked.clone())
         .check(&here, &mut |_| {}, &mut || {})

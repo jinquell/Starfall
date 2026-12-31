@@ -1,7 +1,7 @@
 //! Consent before the first frame of a real run, as the Mac app's disclosure
 //! screen (`Disclosure.Consent`): the user sees who receives the screen, text
 //! and audio, and says yes before anything is captured. The answer is kept
-//! per set of recipients in `~/.freefall/client-consent.json`: a run whose
+//! per set of recipients in `~/.starfall/client-consent.json`: a run whose
 //! recipients were all accepted before goes ahead, a new one (another model,
 //! a hosted safety check) asks again. Everything staying on this computer
 //! still needs the first yes.
@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-/// The file the accepted recipients live in, under `~/.freefall`.
+/// The file the accepted recipients live in, under `~/.starfall`.
 pub const FILE: &str = "client-consent.json";
 
 /// Shows the question and reads the answer; None when no one can answer.
@@ -65,7 +65,7 @@ impl Gate {
         self
     }
 
-    /// The gate of a real run in a terminal: `~/.freefall/client-consent.json`,
+    /// The gate of a real run in a terminal: `~/.starfall/client-consent.json`,
     /// the question on stderr and the answer from stdin.
     pub fn terminal(yes: bool) -> Self {
         Gate::new(default_path(), yes, Box::new(ask_terminal))
@@ -159,7 +159,7 @@ fn output_sharing(sharing: &Option<String>, output: &mut dyn FnMut(String)) {
     }
 }
 
-/// `~/.freefall/client-consent.json`: the user's home, USERPROFILE first on
+/// `~/.starfall/client-consent.json`: the user's home, USERPROFILE first on
 /// Windows (a HOME set by Git Bash or MSYS may point elsewhere), HOME first
 /// everywhere else.
 pub fn default_path() -> Option<PathBuf> {
@@ -171,7 +171,7 @@ pub fn default_path() -> Option<PathBuf> {
     let home = order
         .iter()
         .find_map(|name| std::env::var_os(name).filter(|h| !h.is_empty()))?;
-    Some(Path::new(&home).join(".freefall").join(FILE))
+    Some(Path::new(&home).join(".starfall").join(FILE))
 }
 
 fn create_private_dir(dir: &Path) -> std::io::Result<()> {
@@ -256,7 +256,7 @@ mod tests {
     #[test]
     fn enter_accepts_once_per_recipient_set_and_a_new_company_asks_again() {
         let d = dir("sets");
-        let path = d.join(".freefall").join(FILE);
+        let path = d.join(".starfall").join(FILE);
         let mut out = Vec::new();
         let (mut g, asked) = gate(&path, false, &[Some("\n"), Some("")]);
         g.check(&names(&["Anthropic"]), &mut |l| out.push(l), &mut || {})
@@ -290,7 +290,7 @@ mod tests {
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = std::fs::metadata(path.parent().unwrap()).unwrap().permissions().mode();
-            assert_eq!(mode & 0o077, 0, "~/.freefall stays private");
+            assert_eq!(mode & 0o077, 0, "~/.starfall stays private");
         }
         std::fs::remove_dir_all(&d).unwrap();
     }

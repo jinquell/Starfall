@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 HOME = Path.home()
-HISTORY = HOME / "Library" / "Application Support" / "Freefall" / "history.json"  # the Recent list
-MEMORY = HOME / ".freefall" / "memory.json"  # remembered tasks and preferences
+HISTORY = HOME / "Library" / "Application Support" / "Starfall" / "history.json"  # the Recent list
+MEMORY = HOME / ".starfall" / "memory.json"  # remembered tasks and preferences
 
 
 def entries(path: Path, key: str | None = None) -> int | None:

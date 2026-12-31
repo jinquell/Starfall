@@ -1036,12 +1036,12 @@ def cmd_doctor(args) -> int:
     selection = (None, None) if sys.platform == "win32" else app_selection()
     for line in selected_key_report(cfg, *selection):
         print_report(line, rest="  ")
-    brain_up = _port_open("127.0.0.1", 8765)
+    brain_up = _port_open("127.0.0.1", 8785)
     if sys.platform == "win32":
         how = "start with freefall serve"
     else:
         how = "Freefall.app starts one by itself; by hand: freefall serve"
-    print_report("Brain on 127.0.0.1:8765: " + ("running" if brain_up else f"not running ({how})"), rest="  ")
+    print_report("Brain on 127.0.0.1:8785: " + ("running" if brain_up else f"not running ({how})"), rest="  ")
     failed_pings = []
     if args.ping:
         print("\nPing (tiny text requests, provider charges may apply):")
@@ -1960,7 +1960,7 @@ def build_parser() -> argparse.ArgumentParser:
         "(FREEFALL_ALLOW_REMOTE_WS=1 in the environment does the same as this flag). Freefall's own clients do "
         "not send the token yet, so reach a remote brain through an SSH tunnel to its loopback port",
     )
-    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--port", type=int, default=8785)
     for key in ("provider", "decider", "stt", "config"):
         serve.add_argument("--" + key)
     serve.add_argument(
@@ -1988,7 +1988,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     speech.set_defaults(func=cmd_speech_model)
     mcp = sub.add_parser("mcp", help="expose local brain tools over stdio or HTTP")
-    mcp.add_argument("--http", metavar="127.0.0.1:8766")
+    mcp.add_argument("--http", metavar="127.0.0.1:8786")
     mcp.set_defaults(func=cmd_mcp)
     from .update import add_parser as add_update_parser
 

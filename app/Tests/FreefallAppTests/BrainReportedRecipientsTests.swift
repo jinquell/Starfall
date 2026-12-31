@@ -164,7 +164,7 @@ struct BrainReportedRecipientsTests {
             == "Starfall is sharing your whole screen, voice and app text with OpenAI and \(Self.byBrain)")
 
         // A brain on another computer receives the frames, whatever it keeps there.
-        let remote = voice(screenLocal: true, brain: "wss://gpu-box.lan:8765/v1/session")
+        let remote = voice(screenLocal: true, brain: "wss://gpu-box.lan:8785/v1/session")
         #expect(remote.menuBarTitle == "Whole screen → OpenAI, \(Self.byBrain)")
         #expect(!remote.sendingText.contains("stay on this Mac"))
     }

@@ -46,7 +46,7 @@ struct InterfaceLanguageTests {
         }
         shown += [Disclosure.memorySent, Disclosure.memoryLocal, Disclosure.appNotesLine(recipient: "OpenAI"),
                   Disclosure.appNotesLine(recipient: nil), DiagnosticReport.contents, BrainLaunch.ownBrainMissingNote,
-                  BrainLaunch.foreignListenerNote(url: "ws://127.0.0.1:8765/v1/session"), BrainLaunch.portsTakenMessage(port: 8765, count: 10)]
+                  BrainLaunch.foreignListenerNote(url: "ws://127.0.0.1:8785/v1/session"), BrainLaunch.portsTakenMessage(port: 8785, count: 10)]
         shown += [try #require(Disclosure.newRecipientsLine(["Anthropic"])), BrainLaunch.notInstalledMessage,
                   BrainLaunch.externalBrainNote(brainURL: "ws://127.0.0.1:1", provider: "OpenRouter", keySaved: true),
                   BrainLaunch.externalBrainNote(brainURL: "ws://127.0.0.1:1", provider: "OpenRouter", keySaved: false)]

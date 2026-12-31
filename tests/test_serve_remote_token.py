@@ -67,7 +67,7 @@ def test_allow_remote_without_a_token_does_not_listen(brain, monkeypatch, host):
 def test_a_token_mcp_http_would_refuse_is_refused_too(brain, monkeypatch, bad):
     monkeypatch.setenv(TOKEN_ENV, bad)
     with pytest.raises(ValueError, match=TOKEN_ENV):
-        server.check_serve_host("0.0.0.0", 8765, allow_remote=True)
+        server.check_serve_host("0.0.0.0", 8785, allow_remote=True)
 
 
 def remote_brain(port):

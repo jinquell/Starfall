@@ -262,7 +262,7 @@ def model_not_found_hint(model_spec: str) -> str:
     vendor = model_spec.partition(":")[0]
     return (
         f' Freefall asked this server for the model "{model_spec}", from the `provider` setting.'
-        " Pick a model the server has: in the app, Settings > Models; in ~/.config/freefall/config.toml,"
+        " Pick a model the server has: in the app, Settings > Models; in ~/.config/starfall/config.toml,"
         f' provider = "{vendor}:<model name>".'
     )
 

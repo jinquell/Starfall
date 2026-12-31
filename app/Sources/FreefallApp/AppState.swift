@@ -972,7 +972,7 @@ final class AppState: ObservableObject {
     }
 
     var brainConfigText: String? {
-        let config = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/freefall/config.toml")
+        let config = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/starfall/config.toml")
         return try? String(contentsOf: config, encoding: .utf8)
     }
 
@@ -2878,7 +2878,7 @@ enum HistoryStore {
     /// Off for `--self-test`: its dry run never reads or joins the user's history.
     static var enabled = true
     static var url: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Freefall")
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Starfall")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("history.json")
     }

@@ -99,7 +99,7 @@ def popen(argv: list[str], env: dict[str, str], log: Path) -> subprocess.Popen:
         )
 
 
-BRAIN_PORT = 8765  # the brain's default port (freefall serve), where the app connects
+BRAIN_PORT = 8785  # the brain's default port (freefall serve), where the app connects
 # Quits the Freefall app the way local_reset.sh does: a polite quit with an
 # 8 s cap, then a hard stop if it is still running.
 QUIT_APP = (

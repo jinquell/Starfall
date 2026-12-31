@@ -14,13 +14,13 @@ import Testing
         DiagnosticReport.Facts(
             appVersion: "0.2.0", macOS: "Version 26.7 (Build 25H1)", macModel: "Mac16,10", mode: "background",
             captureMode: "screen", provider: "OpenAI", model: "gpt-6-luna", modelKey: "saved",
-            brain: "connected at ws://127.0.0.1:8765",
+            brain: "connected at ws://127.0.0.1:8785",
             permissions: .init(screenRecording: false, accessibility: true, microphone: .allowed, screenFramesSeen: true),
             lastTask: .init(state: "stopped", mode: "background", steps: 3, seconds: 4.5), lastProblem: problem)
     }
 
     let log = """
-    brain listening on ws://127.0.0.1:8765
+    brain listening on ws://127.0.0.1:8785
     task 1 done: Opened the invoice from Acme Corp for $4,210 and sent it to Dana
     [  1.204] click 640 300
     [  1.400] type "my secret message to Dana"
@@ -48,7 +48,7 @@ import Testing
     @Test func logLinesKeepErrorsAndDropRequestTextAndScreenContent() {
         let text = DiagnosticReport.text(facts(), logs: [("brain.log", log)], secrets: [key], home: home)
         // kept
-        #expect(text.contains("brain listening on ws://127.0.0.1:8765"))
+        #expect(text.contains("brain listening on ws://127.0.0.1:8785"))
         #expect(text.contains("task 1 done\n"))
         #expect(text.contains("task 2 failed: Model call failed (openai:gpt-6-luna)\n"))  // up to the first ": "
         #expect(text.contains("push to talk: I could not hear that"))
@@ -173,18 +173,18 @@ import Testing
     @Test func theBrainURLLosesItsUserinfoQueryAndFragment() {
         let secret = "q7" + "Zt8vNw3LpR5x"  // made up, built at run time for scanners
         var f = facts()
-        f.brain = "connected at ws://me:\(secret)@192.168.1.5:8765/v1/session?t=\(secret)&mode=x#\(secret)"
+        f.brain = "connected at ws://me:\(secret)@192.168.1.5:8785/v1/session?t=\(secret)&mode=x#\(secret)"
         let text = DiagnosticReport.text(f, logs: [], secrets: [], home: home)
         let line = text.split(separator: "\n").first { $0.hasPrefix("Brain: ") }
-        #expect(line == "Brain: connected at ws://192.168.1.5:8765/v1/session")
+        #expect(line == "Brain: connected at ws://192.168.1.5:8785/v1/session")
         #expect(!text.contains(secret))
     }
 
     @Test func everyURLInTheBrainLineIsCutAndPlainOnesStayAsTheyAre() {
         let cut = DiagnosticReport.withoutURLSecrets(
-            "unreachable (wss://u@[::1]:9001/v1?k=1 then https://a:b@example.com/x?y#z) at ws://127.0.0.1:8765")
-        #expect(cut == "unreachable (wss://[::1]:9001/v1 then https://example.com/x) at ws://127.0.0.1:8765")
-        #expect(DiagnosticReport.withoutURLSecrets("connected at ws://127.0.0.1:8765") == "connected at ws://127.0.0.1:8765")
+            "unreachable (wss://u@[::1]:9001/v1?k=1 then https://a:b@example.com/x?y#z) at ws://127.0.0.1:8785")
+        #expect(cut == "unreachable (wss://[::1]:9001/v1 then https://example.com/x) at ws://127.0.0.1:8785")
+        #expect(DiagnosticReport.withoutURLSecrets("connected at ws://127.0.0.1:8785") == "connected at ws://127.0.0.1:8785")
         #expect(DiagnosticReport.withoutURLSecrets("WS://H:1/?t=2") == "WS://H:1/")
         #expect(DiagnosticReport.withoutURLSecrets("off") == "off")
     }
@@ -195,6 +195,6 @@ import Testing
         #expect(DiagnosticReport.withoutURLSecrets("ws://me:pa?ss@host") == "ws://host")
         #expect(DiagnosticReport.withoutURLSecrets("ws://me:pa#ss@host") == "ws://host")
         #expect(DiagnosticReport.withoutURLSecrets("ws://me:pa/ss@host/path") == "ws://host/path")
-        #expect(DiagnosticReport.withoutURLSecrets("ws://me:pa?ss@host:8765/v1?t=2#f") == "ws://host:8765/v1")
+        #expect(DiagnosticReport.withoutURLSecrets("ws://me:pa?ss@host:8785/v1?t=2#f") == "ws://host:8785/v1")
     }
 }

@@ -45,7 +45,7 @@ rem a program that only holds the port gets nothing (same handshake as the
 rem Mac app). The check below waits for that proof, not for any reply.
 for /f "delims=" %%t in ('call "%MISSING%" -I -B -c "import secrets; print(secrets.token_hex(32))"') do set "FREEFALL_OWNER_TOKEN=%%t"
 if not defined FREEFALL_OWNER_TOKEN goto no_token
-set "FREEFALL_OWNER_BRAIN=ws://127.0.0.1:8765/v1/session"
+set "FREEFALL_OWNER_BRAIN=ws://127.0.0.1:8785/v1/session"
 echo Starting the Freefall brain in its own window...
 rem --only-named-hosted: a key in the environment alone never picks a hosted
 rem safety checker or speech-to-text (as the client's own brain start).

@@ -18,7 +18,7 @@
 //!
 //! A restored window prints one line with the file to delete to pick again.
 //!
-//! The tokens live in `~/.freefall/portal-restore/` (folder 0700, files
+//! The tokens live in `~/.starfall/portal-restore/` (folder 0700, files
 //! 0600). A token is single-use: every `Start` returns a new one, which
 //! replaces it, and a `Start` that returns none removes it. A token the
 //! portal rejects is removed and the run asks again.
@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 /// it (1 is only while the app runs, 0 never).
 pub const PERSIST_UNTIL_REVOKED: u32 = 2;
 
-/// The folder under the Freefall data folder (`~/.freefall`).
+/// The folder under the Freefall data folder (`~/.starfall`).
 pub const DIR: &str = "portal-restore";
 
 /// A longer or odd token is not one a portal gave (they are UUIDs).
@@ -118,7 +118,7 @@ impl Store {
         Store { dir }
     }
 
-    /// `~/.freefall/portal-restore`, next to the consent file. None without a
+    /// `~/.starfall/portal-restore`, next to the consent file. None without a
     /// home folder: then nothing is saved and the portal asks every run.
     pub fn default_location() -> Option<Store> {
         let consent = freefall_client_core::consent::default_path()?;
@@ -402,7 +402,7 @@ mod tests {
 
     #[test]
     fn a_restored_window_names_the_file_to_delete() {
-        let store = Store::at(PathBuf::from("/h/.freefall").join(DIR));
+        let store = Store::at(PathBuf::from("/h/.starfall").join(DIR));
         let key = Key::new(false, Some("gedit"));
         let line = restored_line(&key, &store).unwrap();
         assert!(line.contains("--private gedit"), "{line}");

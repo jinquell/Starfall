@@ -209,7 +209,7 @@ private func watchState(_ mic: FakeMic, speechModel: String? = nil) -> AppState 
     var now: TimeInterval = 100
     state.audioClock = { now }
     state.autoStartBrain = true
-    state.brainURL = "ws://127.0.0.1:8765/v1/session"
+    state.brainURL = "ws://127.0.0.1:8785/v1/session"
     state.ensureBrain = { _, done in done(.failed("The brain could not start.")) }
 
     state.setLive(true)
@@ -947,7 +947,7 @@ import ScreenCaptureKit
     state.session = nil
     state.status = .off
     state.autoStartBrain = true
-    state.brainURL = "ws://127.0.0.1:8765/v1/session"
+    state.brainURL = "ws://127.0.0.1:8785/v1/session"
     var connects = 0
     state.ensureBrain = { _, _ in connects += 1 }
 
@@ -965,7 +965,7 @@ import ScreenCaptureKit
 @MainActor @Test func aNewConnectionDiscardsTheUnfinishedTalk() {
     let state = watchState(FakeMic())
     state.autoStartBrain = true
-    state.brainURL = "ws://127.0.0.1:8765/v1/session"
+    state.brainURL = "ws://127.0.0.1:8785/v1/session"
     state.ensureBrain = { _, done in done(.failed("Test connection unavailable")) }
     state.startListening()
     #expect(state.listening)

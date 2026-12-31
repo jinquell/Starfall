@@ -135,13 +135,13 @@ import Testing
     }
 
     @Test func theNextFreePortIsTheFirstFreeOneAfterTheURLsPort() {
-        #expect(BrainProcess.nextFreePort(after: 8765, count: 10) { _ in true } == 8766)
-        #expect(BrainProcess.nextFreePort(after: 8765, count: 10) { $0 >= 8770 } == 8770)
-        #expect(BrainProcess.nextFreePort(after: 8765, count: 10) { $0 == 8776 } == nil, "never past the tenth")
+        #expect(BrainProcess.nextFreePort(after: 8785, count: 10) { _ in true } == 8786)
+        #expect(BrainProcess.nextFreePort(after: 8785, count: 10) { $0 >= 8790 } == 8790)
+        #expect(BrainProcess.nextFreePort(after: 8785, count: 10) { $0 == 8796 } == nil, "never past the tenth")
         #expect(BrainProcess.nextFreePort(after: 65535, count: 10) { _ in true } == nil)
         #expect(BrainProcess.fallbackPorts == 10)
-        let why = BrainLaunch.portsTakenMessage(port: 8765, count: 10)
-        #expect(why.contains("Port 8765 and the next 10") && why.contains("lsof -nP -iTCP:8765") && why.contains("Settings > Models > Brain"))
+        let why = BrainLaunch.portsTakenMessage(port: 8785, count: 10)
+        #expect(why.contains("Port 8785 and the next 10") && why.contains("lsof -nP -iTCP:8785") && why.contains("Settings > Models > Brain"))
     }
 
     @Test func aPlainListenerOrNothingIsNotAFreefallBrain() {

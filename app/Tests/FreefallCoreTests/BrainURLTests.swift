@@ -5,12 +5,12 @@ import FreefallCore
 /// User info is joined with this so no `user@host` literal reads as an email to the export check.
 private let at = "@"
 
-@Test(arguments: ["", "local-brain", "http://localhost:8765/v1/session", "ws:/v1/session", "ws://localhost:99999"])
+@Test(arguments: ["", "local-brain", "http://localhost:8785/v1/session", "ws:/v1/session", "ws://localhost:99999"])
 func brainURLRejectsInvalidWebSockets(_ value: String) {
     #expect(BrainLaunch.sessionURL(value) == nil)
 }
 
-@Test(arguments: ["ws://127.0.0.1:8765/v1/session", "wss://brain.example/v1/session"])
+@Test(arguments: ["ws://127.0.0.1:8785/v1/session", "wss://brain.example/v1/session"])
 func brainURLAcceptsLocalAndSecureRemoteWebSockets(_ value: String) {
     #expect(BrainLaunch.sessionURL(" \(value) \n")?.absoluteString == value)
 }
@@ -31,21 +31,21 @@ func brainHostKinds(_ host: String, _ kind: BrainLaunch.HostKind) {
     #expect(BrainLaunch.hostKind(host) == kind, "\(host)")
 }
 
-@Test(arguments: ["ws://127.0.0.1:8765/v1/session", "ws://localhost:8765/v1/session", "ws://[::1]:8765/v1/session"])
+@Test(arguments: ["ws://127.0.0.1:8785/v1/session", "ws://localhost:8785/v1/session", "ws://[::1]:8785/v1/session"])
 func plainWebSocketWorksForThisMac(_ value: String) {
     #expect(BrainLaunch.sessionURL(value)?.absoluteString == value)
 }
 
 @Test func plainWebSocketToTheNetworkNeedsTheUsersAllow() {
-    let url = "ws://192.168.1.20:8765/v1/session"
+    let url = "ws://192.168.1.20:8785/v1/session"
     #expect(BrainLaunch.checkSessionURL(url) == .plainLANNotAllowed(host: "192.168.1.20"))
     #expect(BrainLaunch.sessionURL(url, allowedLANHost: "192.168.1.20")?.absoluteString == url)
     // The allow is for one host: another LAN address needs its own.
-    #expect(BrainLaunch.sessionURL("ws://192.168.1.21:8765/v1/session", allowedLANHost: "192.168.1.20") == nil)
+    #expect(BrainLaunch.sessionURL("ws://192.168.1.21:8785/v1/session", allowedLANHost: "192.168.1.20") == nil)
     #expect(BrainLaunch.sessionURL("ws://Studio.local/v1/session", allowedLANHost: "studio.local") != nil)
 }
 
-@Test(arguments: ["ws://brain.example.com/v1/session", "ws://8.8.8.8:8765/v1/session",
+@Test(arguments: ["ws://brain.example.com/v1/session", "ws://8.8.8.8:8785/v1/session",
                   "ws://localhost.example.com/v1/session", "ws://127.0.0.1.nip.io/v1/session"])
 func plainWebSocketToTheInternetIsRefused(_ value: String) {
     #expect(BrainLaunch.checkSessionURL(value) == .plainRemote)
@@ -64,10 +64,10 @@ func plainWebSocketToTheInternetIsRefused(_ value: String) {
 // MARK: 2. A visible note for anything that is not this Mac, without credentials
 
 @Test func remoteNoteNamesTheMachineAndNothingSecret() {
-    #expect(BrainLaunch.remoteNote(URL(string: "ws://127.0.0.1:8765/v1/session")!) == nil)
+    #expect(BrainLaunch.remoteNote(URL(string: "ws://127.0.0.1:8785/v1/session")!) == nil)
     #expect(BrainLaunch.remoteNote(URL(string: "ws://localhost/v1/session")!) == nil)
-    let lan = BrainLaunch.remoteNote(URL(string: "ws://192.168.1.20:8765/v1/session?t=canary-lan-aaaa")!)!
-    #expect(lan.contains("another machine on your network (192.168.1.20:8765)"))
+    let lan = BrainLaunch.remoteNote(URL(string: "ws://192.168.1.20:8785/v1/session?t=canary-lan-aaaa")!)!
+    #expect(lan.contains("another machine on your network (192.168.1.20:8785)"))
     #expect(!lan.contains("canary-lan-aaaa") && !lan.contains("t="))
     let far = BrainLaunch.remoteNote(URL(string: "wss://alice:canary-pw-aaaa\(at)brain.example.com/v1/session?key=sk-abcdefghijkl")!)!
     #expect(far == "Your screen frames go to another machine (brain.example.com).")
@@ -82,7 +82,7 @@ func plainWebSocketToTheInternetIsRefused(_ value: String) {
         #expect(!n.contains(canary), "\(canary) leaked: \(n)")
     }
     // A local brain gets no remote note.
-    #expect(!BrainLaunch.externalBrainNote(brainURL: "ws://127.0.0.1:8765/v1/session", provider: "Demo", keySaved: false)
+    #expect(!BrainLaunch.externalBrainNote(brainURL: "ws://127.0.0.1:8785/v1/session", provider: "Demo", keySaved: false)
         .contains("another machine"))
 }
 

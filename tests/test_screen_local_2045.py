@@ -38,7 +38,7 @@ def cfg(**kw) -> Config:
         ({"decider": "structured:ollama:qwen2.5vl:7b"}, True),
         ({"allowed_providers": ["lmstudio"], "allowed_deciders": ["heuristic"]}, True),
         ({"pointer": "off"}, True),
-        ({"pointer": "dexter:ws://127.0.0.1:8770/ws"}, True),
+        ({"pointer": "dexter:ws://127.0.0.1:8790/ws"}, True),
         ({"provider": "openai:gpt-6-luna"}, False),
         ({"provider": "chatgpt:default"}, False),
         ({"decider": "openai:gpt-6-luna"}, False),  # the safety check gets the newest frame
@@ -63,9 +63,9 @@ def cfg(**kw) -> Config:
         ({"pointer": "dexter:wss://pointer.example.com/ws"}, False),
         ({"pointer": "dexter"}, False),  # no address set: unclear
         ({"pointer": "someone-new"}, False),
-        ({"pointer": "dexter", "dexter_url": "ws://127.0.0.1:8770/ws"}, True),
+        ({"pointer": "dexter", "dexter_url": "ws://127.0.0.1:8790/ws"}, True),
         ({"pointer": "dexter", "dexter_url": "wss://pointer.example.com/ws"}, False),
-        ({"pointer": "dexter:ws://pointer.lan:8770/ws", "dexter_allow_cleartext": True}, False),
+        ({"pointer": "dexter:ws://pointer.lan:8790/ws", "dexter_allow_cleartext": True}, False),
         ({"allowed_providers": ["ollama", "openai:gpt-6-luna"]}, False),  # one remote is enough
         ({"allowed_deciders": ["structured:openrouter"]}, False),
         ({"provider": "lmstudio:qwen", "base_urls": {"lmstudio": "http://192.168.1.9:1234/v1"}}, False),
@@ -149,7 +149,7 @@ def test_an_unexpected_error_reads_as_remote(monkeypatch):
         raise RuntimeError("unreadable")
 
     monkeypatch.setattr(point, "pointer_url", boom)
-    assert screen_stays_local(cfg(pointer="dexter:ws://127.0.0.1:8770/ws")) is False
+    assert screen_stays_local(cfg(pointer="dexter:ws://127.0.0.1:8790/ws")) is False
 
 
 def test_it_only_reports():

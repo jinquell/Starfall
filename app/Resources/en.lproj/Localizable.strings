@@ -410,8 +410,8 @@
 "Starfall reads your screen, your voice and the text of the app you are using on this Mac only, while it is running." = "Starfall reads your screen, your voice and the text of the app you are using on this Mac only, while it is running.";
 "Starfall sends your screen and the text of the app you are using to %@, while it is running. Your voice stays on this Mac." = "Starfall sends your screen and the text of the app you are using to %@, while it is running. Your voice stays on this Mac.";
 "Starfall sends your screen, your voice and the text of the app you are using to %@, while it is running." = "Starfall sends your screen, your voice and the text of the app you are using to %@, while it is running.";
-"Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.freefall." = "Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.freefall.";
-"Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.freefall." = "Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.freefall.";
+"Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.starfall." = "Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.starfall.";
+"Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.starfall." = "Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.starfall.";
 "If your speech setting cannot turn a push to talk into text, Apple's speech recognition does it on this Mac. Nothing is sent for that." = "If your speech setting cannot turn a push to talk into text, Apple's speech recognition does it on this Mac. Nothing is sent for that.";
 "Private mode sends only the windows of one app you pick." = "Private mode sends only the windows of one app you pick.";
 "On this macOS, Accessibility for apps like Starfall is called System & App Protection Override. You can choose only the apps Starfall may control (Ask First or At Any Time) instead of Bypass System Protections." = "On this macOS, Accessibility for apps like Starfall is called System & App Protection Override. You can choose only the apps Starfall may control (Ask First or At Any Time) instead of Bypass System Protections.";
@@ -529,9 +529,9 @@
 "Starfall could not find its brain. In the Starfall folder, run: make app" = "Starfall could not find its brain. In the Starfall folder, run: make app";
 "Starfall's built-in brain is damaged. Download Starfall again and replace the app." = "Starfall's built-in brain is damaged. Download Starfall again and replace the app.";
 "The brain's Python setup is incomplete. In the Starfall folder, run: make app" = "The brain's Python setup is incomplete. In the Starfall folder, run: make app";
-"The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall" = "The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall";
+"The folder ~/.starfall is shared with other users. Run: chmod 700 ~/.starfall" = "The folder ~/.starfall is shared with other users. Run: chmod 700 ~/.starfall";
 "The brain needs Python 3.11 or newer. Run: make app" = "The brain needs Python 3.11 or newer. Run: make app";
-"The brain did not start. See ~/Library/Logs/Freefall/brain.log" = "The brain did not start. See ~/Library/Logs/Freefall/brain.log";
+"The brain did not start. See ~/Library/Logs/Starfall/brain.log" = "The brain did not start. See ~/Library/Logs/Starfall/brain.log";
 "Use Private mode instead" = "Use Private mode instead";
 "Share the whole screen" = "Share the whole screen";
 "Before Starfall starts" = "Before Starfall starts";

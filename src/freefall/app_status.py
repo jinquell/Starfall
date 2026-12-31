@@ -4,7 +4,7 @@
 permissions. After an install done by an AI agent, the grants often end up
 on the terminal while Starfall.app has none, and the app "does not take
 input". The app records its own grants in
-~/Library/Application Support/Freefall/readiness.json (written by
+~/Library/Application Support/Starfall/readiness.json (written by
 FreefallCore/InputReadiness.swift at launch and on each request: no keys, no
 request text). This module reads that file and words the fixes for the app,
 not for the terminal.
@@ -18,7 +18,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-STATUS_FILE = Path("Library/Application Support/Freefall/readiness.json")
+STATUS_FILE = Path("Library/Application Support/Starfall/readiness.json")
 APP_PLACES = (Path("Applications/Starfall.app"), Path("/Applications/Starfall/Starfall.app"))
 SETTINGS = "System Settings > Privacy & Security"
 DEVICE_CONTROL_PAGE = "Device Control and Data Access"

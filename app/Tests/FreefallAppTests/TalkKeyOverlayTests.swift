@@ -107,7 +107,7 @@ func talkKeyWithTheBrainConnectionDownNeverShowsListening(_ down: String) {
     let mic = OrderMic()
     let s = talkState(mic)
     s.autoStartBrain = true
-    s.brainURL = "ws://127.0.0.1:8765/v1/session"
+    s.brainURL = "ws://127.0.0.1:8785/v1/session"
     var connects = 0
     s.ensureBrain = { _, _ in connects += 1 }  // the attempt never finishes
     switch down {

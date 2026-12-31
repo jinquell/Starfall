@@ -1,11 +1,11 @@
 """WebSocket sessions and an owner-only local control channel.
 
 Every request on the control channel must carry a random token made fresh
-for each launch of the brain. POSIX uses a unix socket in ~/.freefall (0700),
+for each launch of the brain. POSIX uses a unix socket in ~/.starfall (0700),
 the socket file itself 0600, with the token in control-<port>.token (0600)
 next to it. Windows has no asyncio unix server, so there the control channel
 is a loopback TCP port; its port and the token go to
-~/.freefall/control-<port>.json, in a folder only the user, SYSTEM and
+~/.starfall/control-<port>.json, in a folder only the user, SYSTEM and
 Administrators can open (see freefall.private_dir).
 """
 
@@ -38,8 +38,8 @@ from .session import Session
 
 
 def socket_path(port):
-    directory = Path.home() / ".freefall"
-    ensure_private_dir(directory, "~/.freefall")
+    directory = Path.home() / ".starfall"
+    ensure_private_dir(directory, "~/.starfall")
     if sys.platform == "win32":
         return directory / f"control-{port}.json"
     return directory / f"control-{port}.sock"
@@ -337,7 +337,7 @@ async def _start_windows_control(hub, path):
 async def _start_unix_control(hub, path):
     """The unix socket at `path`, 0600, and the token file next to it, 0600.
     The token is in place before the socket exists, so a client that finds
-    the socket can read it. Both live in ~/.freefall (0700)."""
+    the socket can read it. Both live in ~/.starfall (0700)."""
     path = Path(path)
     token_path = control_token_path(path)
     _write_private(token_path, hub.control_token + "\n")
@@ -385,7 +385,7 @@ ALLOW_REMOTE_FLAG = "--allow-remote"
 
 
 def bind_address(host: str | None, port: int | None) -> str:
-    """host:port as a person types it: [::1]:8765 for IPv6."""
+    """host:port as a person types it: [::1]:8785 for IPv6."""
     host = host or "0.0.0.0"
     shown = f"[{host}]" if ":" in host and not host.startswith("[") else host
     return f"{shown}:{port}" if port is not None else shown

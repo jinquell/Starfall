@@ -24,7 +24,7 @@ base="$HOME/E2E/base"
 dirs=(
   Desktop Documents Downloads Projects scratch .Trash
   # Freefall's own data (memory, recent tasks): a case must not see the last one's.
-  .freefall
+  .starfall
   "E2E/mail"
   "Library/Mail"
   "Library/Containers/com.apple.mail"
@@ -252,7 +252,7 @@ finder_closed() {
 }
 
 # Freefall's own data at a case start, as on a fresh install: no Recent list
-# (Application Support/Freefall/history.json) and no memory (~/.freefall/
+# (Application Support/Starfall/history.json) and no memory (~/.starfall/
 # memory.json, sent to the model with each request). 26 Dec, a test Mac held a
 # 233 KB history and a memory of earlier cases' tasks. Freefall is quit by
 # now (quit_all) and reads both at its launch. Its settings, brain.json and
@@ -260,7 +260,7 @@ finder_closed() {
 # it places the pill and picks the screen the command box opens on.
 # scripts/e2e/local.py checks all three after the reset.
 freefall_fresh() {
-  rm -f "$HOME/Library/Application Support/Freefall/history.json" "$HOME/.freefall/memory.json"
+  rm -f "$HOME/Library/Application Support/Starfall/history.json" "$HOME/.starfall/memory.json"
   pointer_park
 }
 

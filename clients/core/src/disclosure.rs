@@ -404,12 +404,12 @@ mod tests {
     #[test]
     fn a_brain_on_another_machine_is_a_recipient() {
         assert_eq!(
-            brain_recipient("ws://gpu-box.lan:8765/v1/session").as_deref(),
+            brain_recipient("ws://gpu-box.lan:8785/v1/session").as_deref(),
             Some("the brain at gpu-box.lan")
         );
-        assert_eq!(brain_recipient("ws://127.0.0.1:8765/v1/session"), None);
-        assert_eq!(brain_recipient("ws://[::1]:8765/v1/session"), None);
-        assert_eq!(brain_recipient("ws://localhost:8765/v1/session"), None);
+        assert_eq!(brain_recipient("ws://127.0.0.1:8785/v1/session"), None);
+        assert_eq!(brain_recipient("ws://[::1]:8785/v1/session"), None);
+        assert_eq!(brain_recipient("ws://localhost:8785/v1/session"), None);
     }
 
     const LOCAL_LINE: &str =
@@ -515,12 +515,12 @@ mod tests {
         }
     }
 
-    /// `--brain ws://gpu-box.lan:8765/...`: that brain's Ollama is on its own
+    /// `--brain ws://gpu-box.lan:8785/...`: that brain's Ollama is on its own
     /// loopback, so it reports screen_local true. That speaks of gpu-box.lan,
     /// not of this computer.
     #[test]
     fn a_brain_on_another_machine_is_never_this_computer() {
-        let remote = "ws://gpu-box.lan:8765/v1/session";
+        let remote = "ws://gpu-box.lan:8785/v1/session";
         let c = created("ollama:qwen2.5vl:7b", "local", "off", false);
         assert_eq!(
             line_for(&c, &none, remote),
@@ -543,9 +543,9 @@ mod tests {
         assert_eq!(recipients_for(&fake, &none, remote), ["the brain at gpu-box.lan"]);
         // A brain on this computer keeps its word.
         for here in [
-            "ws://127.0.0.1:8765/v1/session",
-            "ws://[::1]:8765/v1/session",
-            "ws://localhost:8765/v1/session",
+            "ws://127.0.0.1:8785/v1/session",
+            "ws://[::1]:8785/v1/session",
+            "ws://localhost:8785/v1/session",
         ] {
             assert_eq!(line_for(&c, &none, here), LOCAL_LINE, "{here}");
             assert!(recipients_for(&c, &none, here).is_empty(), "{here}");

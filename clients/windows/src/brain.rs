@@ -383,7 +383,7 @@ mod tests {
         let ensured = ensure(&url, exe, START_WAIT).unwrap();
         assert!(ensured.started.is_none() && ensured.owner_token.is_none());
         assert_eq!(ensured.url, url);
-        assert!(ensure("ws://example.com:8765/v1/session", exe, START_WAIT).is_err());
+        assert!(ensure("ws://example.com:8785/v1/session", exe, START_WAIT).is_err());
     }
 
     #[test]

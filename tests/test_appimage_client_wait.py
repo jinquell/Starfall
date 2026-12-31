@@ -44,8 +44,8 @@ def test_client_waits_for_separately_started_brain(launcher, monkeypatch):
     "args",
     [
         ["--yes", "--show-password-managers"],
-        ["--brain", "ws://127.0.0.1:8765/v1/session"],
-        ["--brain", "ws://127.0.0.1:9000/v1/session", "--brain", "ws://127.0.0.1:8765/v1/session"],
+        ["--brain", "ws://127.0.0.1:8785/v1/session"],
+        ["--brain", "ws://127.0.0.1:9000/v1/session", "--brain", "ws://127.0.0.1:8785/v1/session"],
         ["--text", "--brain"],
     ],
 )
@@ -60,7 +60,7 @@ def test_client_waits_when_the_line_still_means_the_default_brain(launcher, monk
 def test_client_timeout_gives_recovery_without_starting_a_brain(launcher):
     result = subprocess.run([launcher, "client", "--fake"], capture_output=True, text=True, timeout=10)
     assert result.returncode == 1
-    assert "127.0.0.1:8765" in result.stderr and "freefall brain" in result.stderr
+    assert "127.0.0.1:8785" in result.stderr and "freefall brain" in result.stderr
     assert not Path("client.args").exists() and not Path("started").exists()
 
 

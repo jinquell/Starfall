@@ -1,7 +1,7 @@
 #!/bin/sh
 # Freefall AppImage entry point.
 #
-#   Freefall.AppImage [client flags]   start the brain on 127.0.0.1:8765 if
+#   Freefall.AppImage [client flags]   start the brain on 127.0.0.1:8785 if
 #                                      none is running, then the client;
 #                                      a custom --brain URL starts only the client
 #   Freefall.AppImage brain [flags]    run only the brain (loopback)
@@ -15,7 +15,7 @@ set -eu
 HERE="$(dirname "$(readlink -f "$0")")"
 PY="$HERE/python/bin/python3"
 CLIENT="$HERE/usr/bin/freefall-linux"
-DEFAULT_BRAIN=ws://127.0.0.1:8765/v1/session
+DEFAULT_BRAIN=ws://127.0.0.1:8785/v1/session
 export PYTHONNOUSERSITE=1
 
 brain() {
@@ -27,11 +27,11 @@ wait_for_brain() {
   until listening; do
     i=$((i + 1))
     if [ -n "$BRAIN" ] && ! kill -0 "$BRAIN" 2>/dev/null; then
-      echo "the brain did not start: it exited before listening on 127.0.0.1:8765" >&2
+      echo "the brain did not start: it exited before listening on 127.0.0.1:8785" >&2
       exit 1
     fi
     if [ "$i" -gt 100 ]; then
-      echo "Timed out waiting for 127.0.0.1:8765. Check the freefall brain output and retry after 'brain listening'." >&2
+      echo "Timed out waiting for 127.0.0.1:8785. Check the freefall brain output and retry after 'brain listening'." >&2
       exit 1
     fi
     sleep 0.1
@@ -61,7 +61,7 @@ wait_for_default_endpoint() {
 }
 
 listening() {
-  "$PY" -I -c 'import socket, sys; s = socket.socket(); s.settimeout(0.3); sys.exit(s.connect_ex(("127.0.0.1", 8765)))'
+  "$PY" -I -c 'import socket, sys; s = socket.socket(); s.settimeout(0.3); sys.exit(s.connect_ex(("127.0.0.1", 8785)))'
 }
 
 # Match the client's last --brain value without mistaking a request or

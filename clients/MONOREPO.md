@@ -51,7 +51,7 @@ backends themselves are described in `clients/README.md`.
 Try a client against a local brain with the fakes:
 
 ```
-make brain        # terminal 1: ws://127.0.0.1:8765/v1/session
+make brain        # terminal 1: ws://127.0.0.1:8785/v1/session
 cargo run --manifest-path clients/Cargo.toml -p freefall-windows -- --fake --text "show me a dry run"
 ```
 

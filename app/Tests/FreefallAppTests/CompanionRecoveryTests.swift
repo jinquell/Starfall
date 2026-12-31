@@ -15,7 +15,7 @@ struct CompanionRecoveryTests {
     func app() -> (AppState, () -> Int, () -> [Double]) {
         let state = onboardingState()
         state.autoStartBrain = true
-        state.brainURL = "ws://127.0.0.1:8765/v1/session"
+        state.brainURL = "ws://127.0.0.1:8785/v1/session"
         var starts = 0
         var delays: [Double] = []
         state.ensureBrain = { _, done in
@@ -114,7 +114,7 @@ struct CompanionRecoveryTests {
         state.autoStartBrain = false
         let s = session(state)
         state.status = .connecting
-        state.brainNote = "Using the brain already running at ws://127.0.0.1:8765/v1/session."
+        state.brainNote = "Using the brain already running at ws://127.0.0.1:8785/v1/session."
         let close = BrainConnection.dropReason(
             code: .policyViolation,
             reason: Data("drive refused: Drive needs the app that started this brain, or drive_allowed = true in its config".utf8),
@@ -132,14 +132,14 @@ struct CompanionRecoveryTests {
         let (state, _, _) = app()
         let s = session(state)
         state.status = .connecting
-        state.brainNote = "Using the brain already running at ws://127.0.0.1:8765/v1/session."
+        state.brainNote = "Using the brain already running at ws://127.0.0.1:8785/v1/session."
         let close = BrainConnection.dropReason(
             code: .policyViolation,
             reason: Data("invalid session.create or missing consent".utf8),
             error: nil)
         #expect(!BrainLaunch.isDriveRefusal(close))
         s.events.disconnected(close)
-        #expect(state.brainNote == "Using the brain already running at ws://127.0.0.1:8765/v1/session.")
+        #expect(state.brainNote == "Using the brain already running at ws://127.0.0.1:8785/v1/session.")
     }
 
     /// Any other refusal says nothing about Input Monitoring.

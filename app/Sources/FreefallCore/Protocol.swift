@@ -973,7 +973,7 @@ public enum Freefall {
     /// Value put in kCGEventSourceUserData on every event Freefall posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.
     public static let eventTag: Int64 = 0x05C7_D1FE
-    public static let defaultBrainURL = "ws://127.0.0.1:8765/v1/session"
+    public static let defaultBrainURL = "ws://127.0.0.1:8785/v1/session"
     /// Starfall speaks back: spoken replies and Live's voice (upstream turned
     /// both off in v0.5.0). Off, the client never claims voice.out and makes
     /// no speaker.

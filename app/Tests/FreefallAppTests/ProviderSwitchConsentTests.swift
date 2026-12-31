@@ -27,7 +27,7 @@ struct ProviderSwitchConsentTests {
         let calls = Calls()
         s.onboarded = true  // consented before, onboarding finished
         s.autoStartBrain = true
-        s.brainURL = "ws://127.0.0.1:8765/v1/session"
+        s.brainURL = "ws://127.0.0.1:8785/v1/session"
         s.provider = "Local"
         s.model = "qwen3-vl:4b-instruct"
         s.consent = Disclosure.Consent(accepted: [])  // agreed that nothing leaves the Mac
@@ -205,12 +205,12 @@ struct ProviderSwitchConsentTests {
         let (s, _) = localUser()
         s.autoStartBrain = false
         s.captureMode = .screen
-        s.openSession(at: URL(string: "ws://127.0.0.1:8765/v1/session")!)
+        s.openSession(at: URL(string: "ws://127.0.0.1:8785/v1/session")!)
         #expect(s.overlay.model.sharingWholeScreen)
         // Switching to Private mode clears the whole-screen indicator.
         s.captureMode = .app
         s.privateApp = "Safari"
-        s.openSession(at: URL(string: "ws://127.0.0.1:8765/v1/session")!)
+        s.openSession(at: URL(string: "ws://127.0.0.1:8785/v1/session")!)
         #expect(!s.overlay.model.sharingWholeScreen)
     }
 }

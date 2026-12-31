@@ -22,7 +22,7 @@ mkdir -p "$HOME"
 echo "$PRETTY_NAME, $(ldd --version | head -n 1)"
 squashfs-root/AppRun brain --provider fake:demo --decider fake --stt fake: >brain.log 2>&1 &
 BRAIN=$!
-# `client` waits for the brain on 127.0.0.1:8765 before it starts.
+# `client` waits for the brain on 127.0.0.1:8785 before it starts.
 status=0
 squashfs-root/AppRun client --fake --text hi --seconds 20 >client.log 2>&1 || status=$?
 kill "$BRAIN" 2>/dev/null || true

@@ -56,10 +56,10 @@ def test_default_host_is_loopback(served, capsys):
     args = build_parser().parse_args(["serve"])
     assert args.host == "127.0.0.1"
     assert run_serve() in (None, 0)
-    assert served == [("127.0.0.1", 8765)]
+    assert served == [("127.0.0.1", 8785)]
     out = capsys.readouterr()
     assert "warning" not in out.err
-    assert "brain listening on ws://127.0.0.1:8765/v1/session" in out.out
+    assert "brain listening on ws://127.0.0.1:8785/v1/session" in out.out
 
 
 @pytest.mark.parametrize(
@@ -95,7 +95,7 @@ def test_non_loopback_hosts_are_refused_without_the_env(served, capsys, host):
 )
 def test_loopback_hosts_listen_without_a_warning(served, capsys, host):
     assert run_serve("--host", host) in (None, 0)
-    assert served == [(host, 8765)]
+    assert served == [(host, 8785)]
     assert "warning" not in capsys.readouterr().err
 
 
@@ -153,19 +153,19 @@ def test_config_files_and_dotenv_cannot_opt_in(served, monkeypatch, tmp_path, ca
 @pytest.mark.parametrize(
     ("host", "shown", "where"),
     [
-        ("0.0.0.0", "0.0.0.0:8765", "every network interface of this machine"),
-        ("::", "[::]:8765", "every network interface of this machine"),
-        ("192.168.1.20", "192.168.1.20:8765", "an address on your local network"),
-        ("fe80::1", "[fe80::1]:8765", "an address on your local network"),
-        ("studio.local", "studio.local:8765", "an address on your local network"),
-        ("203.0.113.10", "203.0.113.10:8765", "an address other machines can reach"),
-        ("brain.example.com", "brain.example.com:8765", "an address other machines can reach"),
+        ("0.0.0.0", "0.0.0.0:8785", "every network interface of this machine"),
+        ("::", "[::]:8785", "every network interface of this machine"),
+        ("192.168.1.20", "192.168.1.20:8785", "an address on your local network"),
+        ("fe80::1", "[fe80::1]:8785", "an address on your local network"),
+        ("studio.local", "studio.local:8785", "an address on your local network"),
+        ("203.0.113.10", "203.0.113.10:8785", "an address other machines can reach"),
+        ("brain.example.com", "brain.example.com:8785", "an address other machines can reach"),
     ],
 )
 def test_opt_in_warns_with_the_address(served, monkeypatch, capsys, host, shown, where):
     monkeypatch.setenv(ENV, "1")
     assert run_serve("--host", host) in (None, 0)
-    assert served == [(host, 8765)]
+    assert served == [(host, 8785)]
     out = capsys.readouterr()
     assert f"warning: {ENV}=1: the brain is listening on {shown}, {where}." in out.err
     assert "Authorization: Bearer" in out.err
@@ -174,7 +174,7 @@ def test_opt_in_warns_with_the_address(served, monkeypatch, capsys, host, shown,
 
 def test_opt_in_gives_no_warning_on_loopback(monkeypatch):
     monkeypatch.setenv(ENV, "1")
-    assert check_serve_host("127.0.0.1", 8765) is None
+    assert check_serve_host("127.0.0.1", 8785) is None
 
 
 # Public #1037: the --allow-remote flag; the env var is its alias.
@@ -183,7 +183,7 @@ def test_opt_in_gives_no_warning_on_loopback(monkeypatch):
 @pytest.mark.parametrize("host", ["127.0.0.1", "::1", "localhost"])
 def test_loopback_needs_no_flag(served, capsys, host):
     assert run_serve("--host", host) in (None, 0)
-    assert served == [(host, 8765)] and served.flags == [False]
+    assert served == [(host, 8785)] and served.flags == [False]
     out = capsys.readouterr()
     assert "warning" not in out.err and "error" not in out.err
 
@@ -199,16 +199,16 @@ def test_non_loopback_is_refused_without_the_flag(served, capsys, host):
 @pytest.mark.parametrize(
     ("host", "shown", "where"),
     [
-        ("0.0.0.0", "0.0.0.0:8765", "every network interface of this machine"),
-        ("::", "[::]:8765", "every network interface of this machine"),
-        ("192.168.1.20", "192.168.1.20:8765", "an address on your local network"),
-        ("203.0.113.10", "203.0.113.10:8765", "an address other machines can reach"),
+        ("0.0.0.0", "0.0.0.0:8785", "every network interface of this machine"),
+        ("::", "[::]:8785", "every network interface of this machine"),
+        ("192.168.1.20", "192.168.1.20:8785", "an address on your local network"),
+        ("203.0.113.10", "203.0.113.10:8785", "an address other machines can reach"),
     ],
 )
 def test_allow_remote_flag_lets_a_non_loopback_host_listen(served, capsys, host, shown, where):
     assert ENV not in os.environ
     assert run_serve("--host", host, "--allow-remote") in (None, 0)
-    assert served == [(host, 8765)] and served.flags == [True]
+    assert served == [(host, 8785)] and served.flags == [True]
     out = capsys.readouterr()
     assert f"warning: --allow-remote: the brain is listening on {shown}, {where}." in out.err
     assert "Authorization: Bearer" in out.err
@@ -217,9 +217,9 @@ def test_allow_remote_flag_lets_a_non_loopback_host_listen(served, capsys, host,
 
 def test_allow_remote_on_loopback_gives_no_warning(served, capsys):
     assert run_serve("--host", "127.0.0.1", "--allow-remote") in (None, 0)
-    assert served == [("127.0.0.1", 8765)]
+    assert served == [("127.0.0.1", 8785)]
     assert "warning" not in capsys.readouterr().err
-    assert check_serve_host("::1", 8765, allow_remote=True) is None
+    assert check_serve_host("::1", 8785, allow_remote=True) is None
 
 
 @pytest.mark.parametrize("opt_in", [["--allow-remote"], []])
@@ -230,25 +230,25 @@ def test_the_opt_in_without_the_token_is_refused(served, monkeypatch, capsys, op
     assert run_serve("--host", "0.0.0.0", *opt_in) == 2
     assert served == []
     err = capsys.readouterr().err
-    assert "error: refusing to listen on 0.0.0.0:8765" in err and TOKEN_ENV in err
+    assert "error: refusing to listen on 0.0.0.0:8785" in err and TOKEN_ENV in err
     assert "Authorization: Bearer" in err
 
 
 def test_env_var_is_an_alias_for_the_flag(served, monkeypatch, capsys):
     monkeypatch.setenv(ENV, "1")
     assert run_serve("--host", "0.0.0.0") in (None, 0)
-    assert served == [("0.0.0.0", 8765)]
+    assert served == [("0.0.0.0", 8785)]
     err = capsys.readouterr().err
-    assert f"warning: {ENV}=1: the brain is listening on 0.0.0.0:8765" in err
+    assert f"warning: {ENV}=1: the brain is listening on 0.0.0.0:8785" in err
     # The same host is refused with neither, and allowed by either alone.
     monkeypatch.delenv(ENV)
     with pytest.raises(ValueError, match="--allow-remote"):
-        check_serve_host("0.0.0.0", 8765)
-    assert "--allow-remote:" in check_serve_host("0.0.0.0", 8765, allow_remote=True)
+        check_serve_host("0.0.0.0", 8785)
+    assert "--allow-remote:" in check_serve_host("0.0.0.0", 8785, allow_remote=True)
     monkeypatch.setenv(ENV, "1")
-    assert f"{ENV}=1:" in check_serve_host("0.0.0.0", 8765)
+    assert f"{ENV}=1:" in check_serve_host("0.0.0.0", 8785)
     # When both are given, the warning names the flag.
-    assert check_serve_host("0.0.0.0", 8765, allow_remote=True).startswith("--allow-remote:")
+    assert check_serve_host("0.0.0.0", 8785, allow_remote=True).startswith("--allow-remote:")
 
 
 def test_serve_itself_takes_the_flag(monkeypatch):

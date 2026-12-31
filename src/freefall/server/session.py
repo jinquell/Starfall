@@ -1505,7 +1505,7 @@ class Session:
         return reply if isinstance(reply, dict) else {}
 
     def claude_log(self, what, since=None, **facts):
-        """One line in the app's local log (~/Library/Logs/Freefall/brain.log)
+        """One line in the app's local log (~/Library/Logs/Starfall/brain.log)
         per step: kinds, counts and times, never what is on the screen, typed
         or asked."""
         if since is not None:

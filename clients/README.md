@@ -81,8 +81,8 @@ missing (`stop: not available: the stop shortcut: ...`, with the portal's
 own words). The sharing line after the yes names the same ones.
 
 `freefall-linux stop` (`Freefall.AppImage stop`, or `freefall stop` with the
-one-line install) creates `~/.freefall/stop` (always as a new file, mode
-0600, so a link put there is refused, never followed; `~/.freefall` is made
+one-line install) creates `~/.starfall/stop` (always as a new file, mode
+0600, so a link put there is refused, never followed; `~/.starfall` is made
 or tightened to 0700). A running client checks for it
 every 100 ms, removes it and stops everything at once, like Esc twice. It
 needs nothing from the desktop, so it works where the stop shortcut can not
@@ -122,7 +122,7 @@ portal to keep the choice until revoked (`persist_mode` 2, on SelectSources
 for a screencast, on SelectDevices for screencast plus remote desktop) and
 sends back the `restore_token` the last Start returned, so after you allow
 it once (KDE: "allow without asking next time") the next run starts without
-the dialog. Tokens are kept in `~/.freefall/portal-restore/` (folder 0700,
+the dialog. Tokens are kept in `~/.starfall/portal-restore/` (folder 0700,
 files 0600), one per session kind and source: full screen has its own, and
 a Private-mode window has one per `--private` name (the file is named by
 the SHA-256 of the whole name), so a window picked for one app is never
@@ -207,7 +207,7 @@ brain at <host>, not this computer". `Freefall.AppImage brain`
 and `freefall-brain` run by hand do not add the flag.
 
 On Linux, if `--brain URL` selects an endpoint other than the default
-`ws://127.0.0.1:8765/v1/session`, the AppImage connects the client directly.
+`ws://127.0.0.1:8785/v1/session`, the AppImage connects the client directly.
 Start the brain at that endpoint separately. The client says that brain is
 not verified, as for any brain this launch did not start.
 
@@ -218,7 +218,7 @@ A real run with `--text` names those hosted services, and the brain itself
 when `--brain` is on another machine, then waits for Enter before its first
 frame (`--yes` accepts without asking; no terminal and no `--yes` sends no
 frame). What is shared and how to stop is printed after the yes. The yes is
-kept per recipient in `~/.freefall/client-consent.json`
+kept per recipient in `~/.starfall/client-consent.json`
 (`%USERPROFILE%\.freefall` on Windows), and a run that names a service not
 accepted yet asks again, as the Mac app's disclosure does. `--fake` runs send
 the fixture frame and do not ask.

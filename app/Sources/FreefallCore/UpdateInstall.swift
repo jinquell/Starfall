@@ -233,7 +233,7 @@ public enum UpdateInstall {
 }
 
 /// Stages, installs and rolls back. `profile` is the app's own folder
-/// (~/Library/Application Support/Freefall, or a test folder): the DMG
+/// (~/Library/Application Support/Starfall, or a test folder): the DMG
 /// mount point, the previous app and the state live there.
 public final class UpdateInstaller {
     public let profile: URL

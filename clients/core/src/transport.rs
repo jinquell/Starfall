@@ -104,7 +104,7 @@ fn connect_loopback(addrs: &[SocketAddr], timeout: Duration) -> Result<(TcpStrea
 }
 
 /// A plain HTTP answer means something else owns the port (Docker Desktop on
-/// 8765 in issue 1048): name that instead of a bare HTTP status.
+/// 8785 in issue 1048): name that instead of a bare HTTP status.
 fn handshake_error<R: tungstenite::handshake::HandshakeRole>(
     addr: SocketAddr,
     error: tungstenite::HandshakeError<R>,
@@ -409,15 +409,15 @@ mod tests {
 
     #[test]
     fn only_loopback_brains() {
-        assert!(loopback_addr("ws://127.0.0.1:8765/v1/session").is_ok());
-        assert!(loopback_addr("ws://[::1]:8765/v1/session").is_ok());
-        assert!(loopback_addr("ws://10.0.0.2:8765/v1/session").is_err());
+        assert!(loopback_addr("ws://127.0.0.1:8785/v1/session").is_ok());
+        assert!(loopback_addr("ws://[::1]:8785/v1/session").is_ok());
+        assert!(loopback_addr("ws://10.0.0.2:8785/v1/session").is_err());
         assert!(loopback_addr("ws://8.8.8.8:80/v1/session").is_err());
-        assert!(loopback_addr("wss://127.0.0.1:8765/v1/session").is_err());
-        assert!(loopback_addr("ws://127.0.0.1:8765/other").is_err());
-        let with_credentials = format!("ws://user{}127.0.0.1:8765/v1/session", '@');
+        assert!(loopback_addr("wss://127.0.0.1:8785/v1/session").is_err());
+        assert!(loopback_addr("ws://127.0.0.1:8785/other").is_err());
+        let with_credentials = format!("ws://user{}127.0.0.1:8785/v1/session", '@');
         assert!(loopback_addr(&with_credentials).is_err());
-        assert!(!loopback_addrs("ws://localhost:8765/v1/session").unwrap().is_empty());
+        assert!(!loopback_addrs("ws://localhost:8785/v1/session").unwrap().is_empty());
     }
 
     #[test]
@@ -447,19 +447,19 @@ mod tests {
         let live = TcpListener::bind("127.0.0.1:0").unwrap();
         live.set_nonblocking(true).unwrap();
         let live_addr = live.local_addr().unwrap();
-        let remote: SocketAddr = "10.0.0.2:8765".parse().unwrap();
+        let remote: SocketAddr = "10.0.0.2:8785".parse().unwrap();
         let err = connect_loopback(&[live_addr, remote], Duration::from_secs(1)).unwrap_err();
         assert!(err.contains("loopback"), "{err}");
         assert!(live.accept().is_err(), "a connection reached the listener");
         // IPv4-mapped loopback is not loopback to std: refused, as before.
-        assert!(loopback_addrs("ws://[::ffff:127.0.0.1]:8765/v1/session").is_err());
+        assert!(loopback_addrs("ws://[::ffff:127.0.0.1]:8785/v1/session").is_err());
         assert!(connect_loopback(&[], Duration::from_secs(1)).is_err());
     }
 
     #[test]
     fn order_loopback_addrs_prefers_ipv4_before_ipv6() {
-        let v6: SocketAddr = "[::1]:8765".parse().unwrap();
-        let v4: SocketAddr = "127.0.0.1:8765".parse().unwrap();
+        let v6: SocketAddr = "[::1]:8785".parse().unwrap();
+        let v4: SocketAddr = "127.0.0.1:8785".parse().unwrap();
         let mut addrs = vec![v6, v4];
         order_loopback_addrs(&mut addrs);
         assert_eq!(addrs, vec![v4, v6]);

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub const SESSION_PATH: &str = "/v1/session";
-pub const DEFAULT_BRAIN_URL: &str = "ws://127.0.0.1:8765/v1/session";
+pub const DEFAULT_BRAIN_URL: &str = "ws://127.0.0.1:8785/v1/session";
 
 pub mod ev {
     // client -> brain

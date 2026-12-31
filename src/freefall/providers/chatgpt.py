@@ -1497,7 +1497,7 @@ class ChatGPTProvider:
 
 
 def create(model: str, config: Any) -> ChatGPTProvider:
-    data_dir = Path(getattr(config, "data_dir", "") or Path.home() / ".freefall").expanduser()
+    data_dir = Path(getattr(config, "data_dir", "") or Path.home() / ".starfall").expanduser()
     return ChatGPTProvider(
         model,
         codex_bin=find_codex(config),

@@ -737,6 +737,7 @@ if let i = argv.firstIndex(of: "--render-onboarding"), i + 1 < argv.count {
     SelfTest.run(outDir: argv[i + 1])
 } else {
     if let id = Bundle.main.bundleIdentifier { SettingsCopy.restore(.standard, domain: id) }  // before anything reads them
+    OwnFolders.adopt(.standard)
     let delegate = AppDelegate()
     app.delegate = delegate
     app.setActivationPolicy(.regular)

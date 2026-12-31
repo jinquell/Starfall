@@ -412,8 +412,8 @@
 "Starfall reads your screen, your voice and the text of the app you are using on this Mac only, while it is running." = "스타폴은 실행 중에 화면, 목소리, 사용 중인 앱의 텍스트를 이 Mac 안에서만 읽습니다.";
 "Starfall sends your screen and the text of the app you are using to %@, while it is running. Your voice stays on this Mac." = "스타폴은 실행 중에 화면과 사용 중인 앱의 텍스트를 다음 회사로 보냅니다: %@. 목소리는 이 Mac에만 있습니다.";
 "Starfall sends your screen, your voice and the text of the app you are using to %@, while it is running." = "스타폴은 실행 중에 화면, 목소리, 사용 중인 앱의 텍스트를 다음 회사로 보냅니다: %@.";
-"Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.freefall." = "기억이 켜져 있어 최근 작업과 말한 환경설정의 짧은 목록도 요청과 함께 보냅니다. 원본은 이 Mac에만 보관합니다.";
-"Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.freefall." = "기억이 켜져 있습니다. 최근 작업과 말한 환경설정은 이 Mac에만 보관합니다.";
+"Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.starfall." = "기억이 켜져 있어 최근 작업과 말한 환경설정의 짧은 목록도 요청과 함께 보냅니다. 원본은 이 Mac에만 보관합니다.";
+"Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.starfall." = "기억이 켜져 있습니다. 최근 작업과 말한 환경설정은 이 Mac에만 보관합니다.";
 "If your speech setting cannot turn a push to talk into text, Apple's speech recognition does it on this Mac. Nothing is sent for that." = "선택한 방식으로 음성을 인식하지 못하면 이 Mac의 Apple 음성 인식을 사용합니다. 이때는 아무것도 보내지 않습니다.";
 "Private mode sends only the windows of one app you pick." = "비공개 모드에서는 고른 앱 하나의 창만 보냅니다.";
 "On this macOS, Accessibility for apps like Starfall is called System & App Protection Override. You can choose only the apps Starfall may control (Ask First or At Any Time) instead of Bypass System Protections." = "이 버전의 macOS에서는 손쉬운 사용 권한을 ‘시스템 및 앱 보호 기능 오버라이드’라고 부릅니다. 모든 보호를 우회하는 대신 스타폴이 조작할 앱만 골라 허용할 수도 있습니다.";
@@ -531,9 +531,9 @@
 "Starfall could not find its brain. In the Starfall folder, run: make app" = "스타폴 엔진을 찾지 못했습니다. 스타폴 폴더에서 다음 명령을 실행해 주세요: make app";
 "Starfall's built-in brain is damaged. Download Starfall again and replace the app." = "스타폴에 들어 있는 엔진이 손상되었습니다. 스타폴을 다시 내려받아 앱을 교체해 주세요.";
 "The brain's Python setup is incomplete. In the Starfall folder, run: make app" = "엔진의 Python 설치가 끝나지 않았습니다. 스타폴 폴더에서 다음 명령을 실행해 주세요: make app";
-"The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall" = "~/.freefall 폴더를 다른 사용자도 열 수 있습니다. 다음 명령을 실행해 주세요: chmod 700 ~/.freefall";
+"The folder ~/.starfall is shared with other users. Run: chmod 700 ~/.starfall" = "~/.starfall 폴더를 다른 사용자도 열 수 있습니다. 다음 명령을 실행해 주세요: chmod 700 ~/.starfall";
 "The brain needs Python 3.11 or newer. Run: make app" = "엔진에는 Python 3.11 이상이 필요합니다. 다음 명령을 실행해 주세요: make app";
-"The brain did not start. See ~/Library/Logs/Freefall/brain.log" = "엔진이 시작되지 않았습니다. 기록을 확인해 주세요: ~/Library/Logs/Freefall/brain.log";
+"The brain did not start. See ~/Library/Logs/Starfall/brain.log" = "엔진이 시작되지 않았습니다. 기록을 확인해 주세요: ~/Library/Logs/Starfall/brain.log";
 "Use Private mode instead" = "비공개 모드로 바꾸기";
 "Share the whole screen" = "전체 화면 공유하기";
 "Before Starfall starts" = "스타폴을 시작하기 전에";

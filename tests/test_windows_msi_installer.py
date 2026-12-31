@@ -286,7 +286,7 @@ def test_the_launcher_stops_when_the_client_fails_and_never_says_ready(tmp_path)
         probes = int(count.read_text().strip()) if count.exists() else 0
         started = here / "bin/started.txt"
         if started.exists():
-            assert started.read_text().split() == ["0" * 64, "ws://127.0.0.1:8765/v1/session"]
+            assert started.read_text().split() == ["0" * 64, "ws://127.0.0.1:8785/v1/session"]
         return done.returncode, done.stdout, probes, started.exists()
 
     connected = "Connected to the Freefall brain"

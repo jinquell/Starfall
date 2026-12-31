@@ -21,9 +21,15 @@ cask "starfall" do
 
   uninstall quit: "local.starfall.desktop"
 
-  # ~/.freefall, ~/.config/freefall and the Freefall folders in ~/Library are
-  # shared with Freefall when both are installed, so they are not removed here.
-  zap trash: "~/Library/Preferences/local.starfall.desktop.plist"
+  # Not ~/.freefall and Freefall's folders in ~/Library: versions before 0.5.0
+  # kept their records there, and Freefall may use them.
+  zap trash: [
+    "~/.config/starfall",
+    "~/.starfall",
+    "~/Library/Application Support/Starfall",
+    "~/Library/Logs/Starfall",
+    "~/Library/Preferences/local.starfall.desktop.plist",
+  ]
 
   caveats <<~EOS
     Starfall is not notarized. The first time you open it, macOS blocks it:

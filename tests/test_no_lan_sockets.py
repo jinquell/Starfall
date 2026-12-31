@@ -173,7 +173,7 @@ def test_the_brain_server_listens_on_loopback_by_default():
         (("224.0.0.251", 5353), True),  # mDNS
         (("<broadcast>", 9), True),
         (("0.0.0.0", 0), True),
-        (("", 8765), True),
+        (("", 8785), True),
     ],
 )
 def test_what_counts_as_off_this_computer(address, off):

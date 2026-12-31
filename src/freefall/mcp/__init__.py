@@ -103,7 +103,7 @@ class Bridge:
         return reader, writer, token
 
     async def call(self, op, **args):
-        path = socket_path(int(os.getenv("FREEFALL_PORT", "8765")))
+        path = socket_path(int(os.getenv("FREEFALL_PORT", "8785")))
         if sys.platform == "win32":
             conn = await self._open_windows(path)
         else:

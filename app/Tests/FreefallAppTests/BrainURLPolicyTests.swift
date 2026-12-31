@@ -20,7 +20,7 @@ private let at = "@"
     let state = onboardingState()
     var starts = 0
     state.ensureBrain = { _, _ in starts += 1 }
-    state.brainURL = "ws://brain.example.com:8765/v1/session?t=\(canary)"
+    state.brainURL = "ws://brain.example.com:8785/v1/session?t=\(canary)"
     state.connect()
     #expect(state.session == nil && starts == 0)
     guard case .unreachable(let why) = state.status else { Issue.record("not refused"); return }
@@ -31,16 +31,16 @@ private let at = "@"
 @MainActor
 @Test func plainWebSocketToTheNetworkWaitsForTheUsersAllow() {
     let state = onboardingState()
-    state.brainURL = "ws://192.168.1.20:8765/v1/session"
+    state.brainURL = "ws://192.168.1.20:8785/v1/session"
     state.connect()
     #expect(state.session == nil)
     #expect(state.lanHostAwaitingAllow == "192.168.1.20")
     #expect(state.remoteBrainNote == nil)  // nothing will be sent yet
     state.allowedLANBrainHost = "192.168.1.20"  // Settings > Brain: Allow plain ws:// to 192.168.1.20
-    #expect(state.brainURLCheck == .ok(URL(string: "ws://192.168.1.20:8765/v1/session")!))
+    #expect(state.brainURLCheck == .ok(URL(string: "ws://192.168.1.20:8785/v1/session")!))
     #expect(state.lanHostAwaitingAllow == nil)
     // A different host is not covered by that allow.
-    state.brainURL = "ws://192.168.1.99:8765/v1/session"
+    state.brainURL = "ws://192.168.1.99:8785/v1/session"
     #expect(state.lanHostAwaitingAllow == "192.168.1.99")
 }
 
@@ -61,9 +61,9 @@ private let at = "@"
     #expect(state.remoteBrainNote == nil)
     state.brainURL = "wss://alice:pw\(at)brain.example.com:9443/v1/session?t=\(canary)"
     #expect(state.remoteBrainNote == "Your screen frames go to another machine (brain.example.com:9443).")
-    state.brainURL = "ws://studio.local:8765/v1/session"
+    state.brainURL = "ws://studio.local:8785/v1/session"
     state.allowedLANBrainHost = "studio.local"
-    #expect(state.remoteBrainNote == "Your screen frames go to another machine on your network (studio.local:8765).")
+    #expect(state.remoteBrainNote == "Your screen frames go to another machine on your network (studio.local:8785).")
 }
 
 @MainActor
@@ -87,8 +87,8 @@ private let at = "@"
     let state = onboardingState()
     state.privateApp = "TextEdit"
     state.captureMode = .app
-    let here = state.sessionConfig(at: URL(string: "ws://127.0.0.1:8765/v1/session")!)
-    for u in ["ws://192.168.1.20:8765/v1/session", "wss://brain.example.com/v1/session?t=\(canary)"] {
+    let here = state.sessionConfig(at: URL(string: "ws://127.0.0.1:8785/v1/session")!)
+    for u in ["ws://192.168.1.20:8785/v1/session", "wss://brain.example.com/v1/session?t=\(canary)"] {
         let there = state.sessionConfig(at: URL(string: u)!)
         #expect(there.isPrivate && there.isPrivate == here.isPrivate)
         #expect(there.captureMode == .app && there.targetApp == "TextEdit")
