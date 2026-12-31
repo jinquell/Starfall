@@ -46,6 +46,7 @@ struct SettingsSky: View {
             .foregroundStyle(.white)
             .frame(width: 220, height: 152, alignment: .leading)
             .offset(x: 40, y: 72)
+            .transaction { $0.animation = nil }  // two headlines over each other cannot be read
         }
         .frame(width: SettingsView.width, height: Self.height)
         .clipped()

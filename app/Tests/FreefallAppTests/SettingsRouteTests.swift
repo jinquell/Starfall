@@ -100,7 +100,10 @@ import Testing
     defer { store.removePersistentDomain(forName: suite) }
     let state = plainState(store)
     #expect(SettingsSky.words(state).title.contains("ChatGPT"))
-    (state.captureMode, state.privateApp) = (.app, "Mail")
+    state.shareOneApp(windowOwners: ["Starfall", "Mail", "Notes"], apps: ["Notes", "Mail"])
+    #expect(state.captureMode == .app && state.privateApp == "Mail")
+    state.shareOneApp(windowOwners: ["Notes"], apps: ["Notes", "Mail"])
+    #expect(state.privateApp == "Mail")  // the one picked before is kept
     let one = SettingsSky.words(state).title
     #expect(one.contains("ChatGPT") && one.contains("Mail"))
     (state.provider, state.model, state.captureMode) = ("Local", "holo", .screen)

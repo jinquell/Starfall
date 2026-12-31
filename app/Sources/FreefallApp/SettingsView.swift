@@ -149,7 +149,9 @@ struct SettingsView: View {
     @ViewBuilder private var screenRows: some View {
         radio(sfText("Whole screen"), CaptureMode.screen, $state.captureMode)
         HStack(spacing: 10) {
-            radio(sfText("One app only"), CaptureMode.app, $state.captureMode)
+            radio(sfText("One app only"), CaptureMode.app, Binding(get: { state.captureMode }, set: { _ in
+                state.shareOneApp(windowOwners: Self.windowOwners())
+            }))
             if state.captureMode == .app {
                 Picker(sfText("App to share"), selection: $state.privateApp) {
                     Text(sfText("Pick an app")).tag("")
@@ -187,6 +189,12 @@ struct SettingsView: View {
             Toggle(sfText("Use recent tasks in the next request"), isOn: $state.companion.memoryEnabled)
             Button(sfText("Clear…")) { clearsMemory = true }.disabled(state.memory.load().isEmpty)
         }
+    }
+
+    /// The apps with a window on screen, front first.
+    private static func windowOwners() -> [String] {
+        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return all.filter { $0[kCGWindowLayer as String] as? Int == 0 }.compactMap { $0[kCGWindowOwnerName as String] as? String }
     }
 
     /// Running apps for the Private mode picker, keeping the saved one listed.
@@ -247,6 +255,13 @@ struct SettingsView: View {
 }
 
 extension AppState {
+    /// One app only. With none picked yet it takes the front one, so the
+    /// choice works at once; the menu beside it changes it.
+    func shareOneApp(windowOwners: [String], apps: [String] = AppState.shareableApps()) {
+        if privateApp.isEmpty, let front = windowOwners.first(where: apps.contains) { privateApp = front }
+        captureMode = .app
+    }
+
     /// Settings' own choice of how to work: picking the mouse and keyboard is
     /// the user's yes to Drive, and picking another takes it back.
     func chooseWork(_ m: InputMode) {
