@@ -5560,9 +5560,11 @@ class Brain:
         before, with no table seq, so the client checks it from the frame
         (a container that opened after the frame refuses the key; nothing
         posts unseen). Without a table (a client that sends none) nothing
-        changes."""
+        changes, unless the frames show the app worked in: its table can be
+        missing for one turn only (Finder in front with no window)."""
         before = plan.get("screen") or ()
-        if getattr(self, "table", None) is None or not self._read_is_new(focus, before):
+        no_table = getattr(self, "table", None) is None and not getattr(self, "shows_app", False)
+        if no_table or not self._read_is_new(focus, before):
             return plan, frame, None, ""
         got = await self._screen_after_read(self.clock.now(), frame)
         if got is None:

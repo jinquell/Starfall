@@ -203,3 +203,16 @@ def test_a_new_picture_is_asked_for_when_a_focus_read_needs_one(shows_app):
     assert asyncio.run(b._screen_after_read(0.0, None)) is None
     asked = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
     assert asked == [dict(app="last")] * shows_app
+
+
+@pytest.mark.parametrize("shows_app", [True, False])
+def test_a_turn_that_began_without_a_table_still_gets_the_screen_of_a_focus_read(shows_app):
+    async def go():
+        b = session().brain(planning=True)
+        table = parse_table(dict(table="e2", frame_seq=7, frame=[10, 10], elements=[]))
+        b.shows_app, b.table, b._screen_after_read = shows_app, None, AsyncMock(return_value=("new frame", table))
+        cmd = SimpleNamespace(verb="type", args={"text": "x"}, raw='type "x"')
+        _, frame, seq, _ = await b._screen_for_read(cmd, dict(role="AXTextArea"), {}, "old frame")
+        return frame, seq
+
+    assert asyncio.run(go()) == (("new frame", 7) if shows_app else ("old frame", None))
