@@ -87,14 +87,14 @@ def test_background_switch_to_brings_the_app_forward(monkeypatch):
     assert c["line"] == 'open "Calendar"' and c["activate"] is True and c["mode"] == "background"
 
 
-def run_open_only(monkeypatch, turns, answer):
+def run_open_only(monkeypatch, turns, answer, capabilities=("drive.ask",)):
     """A Background planner task; `answer(ws, w, c)` answers each line and
     returns False once the task's last line was answered."""
     as_brain_host(monkeypatch, "macos")
     planner(monkeypatch, turns, seen := [])
 
     async def run():
-        async with client("background", **ASKS) as (ws, s):
+        async with client("background", **{**ASKS, "capabilities": list(capabilities)}) as (ws, s):
             s.cfg.app_response_timeout_s = 0.3
             w = started(s, ws)
             await consent(ws)
@@ -139,6 +139,25 @@ def test_an_open_only_planner_task_brings_the_app_forward_once(monkeypatch, come
         assert end["state"] == "stopped"
         errors = [f["data"]["message"] for f in w.frames if f["type"] == "error"]
         assert any("switch to Drive" in m and "Code" in m for m in errors), errors
+
+
+def test_a_question_answered_from_an_opened_app_is_done_with_the_app_behind(monkeypatch):
+    sent = []
+
+    async def answer(ws, w, c):
+        sent.append(c)
+        if c["line"].startswith("open"):
+            await ack(ws, c, observed=OPENED_NOTES)
+            await front(ws, "Code", c)
+            return True
+        await ack(ws, c)
+        return not c["line"].startswith("done")
+
+    turns = [['open "Notes"'], ['answer "It says 1,334."'], ['done "Read the number"']]
+    (w, end, _), _ = run_open_only(monkeypatch, turns, answer, ("drive.ask", "draw"))
+    assert end["state"] == "done"
+    assert not any(c.get("activate") for c in sent), "the app the user works in stays in front"
+    assert not [f for f in w.frames if f["type"] == "error"]
 
 
 def test_a_task_with_other_actions_never_activates(monkeypatch):

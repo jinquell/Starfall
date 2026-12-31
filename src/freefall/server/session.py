@@ -2880,8 +2880,9 @@ class Session:
         app or folder, the last of which ran: (the name it wrote, the app the
         client named, its kind). None otherwise, and wherever the front app
         cannot be checked (checks_front), the task asked for Drive (an open
-        in Drive activates), or nothing acts for real (dry-run, Guide, a
-        local session)."""
+        in Drive activates), nothing acts for real (dry-run, Guide, a local
+        session), or the task was a question: its answer was shown, and the
+        app was opened only to read it."""
         from .dispatch import WireSink
 
         acted = getattr(b, "acted", None)
@@ -2892,6 +2893,8 @@ class Session:
             or b.cfg.dry_run
             or b.cfg.guide
             or getattr(b, "_drive_asked", False)
+            # shortcut: "open Notes and tell me ..." leaves Notes behind too, until a request's two parts are told apart
+            or b._answered
             or not isinstance(b.executor, WireSink)
             or not self.checks_front()
         ):
