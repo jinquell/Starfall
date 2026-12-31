@@ -38,6 +38,10 @@ struct SettingsPage: View {
         .tint(P.canopy)
         .frame(width: 560, height: kind == .advanced ? 600 : 520)
         .onExitCommand { dismiss() }
+        .onAppear {
+            // An open page must not keep Starfall from quitting. Its window exists one turn later.
+            DispatchQueue.main.async { NSApp.windows.filter(\.isSheet).forEach { $0.preventsApplicationTerminationWhenModal = false } }
+        }
     }
 
     @ViewBuilder private var content: some View {
