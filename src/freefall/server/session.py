@@ -16,7 +16,7 @@ from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote as escape_url
 
-from .. import __version__, draw, instant
+from .. import __version__, app_names, draw, instant
 from ..app_notes import AppNotes
 from ..audio import local_speech
 from ..audio.local_speech import APPLE, LocalSpeechError, is_local, voice_stays_local
@@ -1979,6 +1979,7 @@ class Session:
         await self.ring.wait_for(lambda f: f.seq > seq, 2)  # else the turn goes on with the newest one
         if b.menus_due:
             b.menus_due = False
+            b.app_names = await asyncio.to_thread(app_names.installed)
             b.shortcuts = claude_shortcuts(await self.claude_query("@menus"))
 
     @property

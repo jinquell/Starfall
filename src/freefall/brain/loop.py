@@ -35,7 +35,7 @@ from ..act.focus import (
 from ..capture.ring import shows_after
 from ..act.mapping import Mapping
 from ..clock import ActionTiming, SessionClock, timing_header
-from .. import draw
+from .. import app_names, draw
 from ..elements import (
     ACTIONABLE,
     AX_REANCHOR_TURNS,
@@ -1883,6 +1883,11 @@ def names_app(asked: str, app: str) -> bool:
     return a == b or f" {b} ".find(f" {a} ") >= 0
 
 
+# In place of the element list, when the task names another app.
+NOT_LISTED = (
+    'The controls of "{app}", now in front, are not listed: the task names another app. '
+    "Open that one; the next turn lists the controls of the app in front then."
+)
 # Rows the element table must list before an `open` of the app it is read
 # from counts as already done (_already_in_front): an app in front with no
 # window lists next to nothing, and `open` gives it a new window.
@@ -2921,6 +2926,7 @@ class Brain:
         self.browser_lookup = False
         self.shows_app = False  # the frames show the app worked in, also behind others
         self.shortcuts = ""  # the keyboard shortcuts in that app's own menus
+        self.app_names: tuple[frozenset[str], ...] = ()  # the apps on this Mac (app_names.py); (): not known
         self.search_ack_at = None
         # Hints that go to the model but stay out of run logs (the user's memory).
         self.private_hints: list[str] = []
@@ -9137,7 +9143,17 @@ class Brain:
         elements_anchor_turn: int | None = None
         using_diff = False
         reanchoring = False
-        if table is not None:
+        # The first turn of a task that names another app: the list of the one
+        # in front is most of the request and no use to it. The next turn has
+        # the list again, whichever app is in front then.
+        elsewhere = (
+            turn == 1
+            and table is not None
+            and app_names.names_another(self.task, table.app, table.elements.values(), self.app_names)
+        )
+        if elsewhere:
+            self._clear_ax_anchor()
+        elif table is not None:
             current_line_map = table.line_map(self.space, focused=self._focus_row(table), onoff=self.shows_app)
             window_id = self._ax_window_identity(table)
             can_diff = (
@@ -9178,7 +9194,7 @@ class Brain:
             cursor_px=cursor_px,
             hints=[
                 *self.hints,
-                *([self.shortcuts] if self.shortcuts else []),
+                *([NOT_LISTED.format(app=table.app)] if elsewhere else [self.shortcuts] if self.shortcuts else []),
                 *self.state_hints(),
             ],
             dry_run=self.cfg.dry_run,
@@ -9188,7 +9204,7 @@ class Brain:
             elements_anchor_turn=elements_anchor_turn,
             elements_truncated=bool(table and table.truncated),
             elements_app=table.app if table else None,
-            menu_bar=table.menu_bar if table and table.menu_bar else None,
+            menu_bar=table.menu_bar if table and table.menu_bar and not elsewhere else None,
             guide=self.cfg.guide,
             app_notes=self.app_notes.for_app(self.notes_app(), windows=resolve_platform(self.cfg.platform) == "windows")
             if self.app_notes
@@ -9253,7 +9269,7 @@ class Brain:
             width=frame.width,
             height=frame.height,
             space=self.space,
-            elements=table if table else None,
+            elements=table if table and not elsewhere else None,  # a number it was not shown presses nothing
             named=self.cfg.named_press and not self.cfg.guide,
         )
         queue: asyncio.Queue = asyncio.Queue()
