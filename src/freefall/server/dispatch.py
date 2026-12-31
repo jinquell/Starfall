@@ -2210,9 +2210,13 @@ class SessionBrain(Brain):
         return why
 
     async def _screen_after_read(self, read_t, frame):
-        if self.shows_app:  # a still window sends no new picture by itself
+        # A still window sends no new picture by itself. Asked twice: without
+        # one the client refuses the line, and that costs a whole turn.
+        for _ in range(2 if self.shows_app else 0):
             await self.executor.s.emit("starfall.frame.request", app="last")
-        return await super()._screen_after_read(read_t, frame)
+            if (got := await super()._screen_after_read(read_t, frame)) is not None:
+                return got
+        return None if self.shows_app else await super()._screen_after_read(read_t, frame)
 
     # Drive: the app this task's key lines go to. The session's target app
     # when it has one; else the app in front when the task's first turn
