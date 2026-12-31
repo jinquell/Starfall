@@ -1657,6 +1657,25 @@ QUESTION_TASK = re.compile(
     r"(?:what|what's|whats|which|who|whose|where|why|how|when|is|are|does|do|did|explain|describe|tell me|identify)\b",
     re.IGNORECASE,
 )
+# The same in Korean, where the question word may stand anywhere and "tell me"
+# ends the request. Asking for anything besides telling ("... 찾아서 지워 줘",
+# "광고 건너뛰어 줄래?", "메일 보내고 ... 알려 줘") is a request, not a question.
+# shortcut: Korean and English only, add a language when its users see an answer given twice.
+KO_TELL = re.compile(r"(?:알려|가르쳐|(?:말|답|대답|설명)(?:만|을|를)?\s*해)\s*(?:줘|주세요|줄래|주실래요|줄\s*수)")
+KO_ASK = re.compile(r"얼마|무엇|무슨|뭐|뭔|뭘|어디|어느|어떤|어떻|언제|누구|누가|왜|몇|인가요|인지|나요\s*\?")
+KO_ACT = re.compile(
+    r"(?:줘|주세요|줄래|주실래요|줄\s*수|주시겠|하세요|해라|하십시오)|(?<![말리라다있없광])고\s|(?:지워|삭제|보내|닫아|꺼|켜)\s*$"
+)
+
+
+def asks_question(task: str) -> bool:
+    """The task asks a question, in English or Korean."""
+    if QUESTION_TASK.search(task):
+        return True
+    rest, told = KO_TELL.subn(" ", task)
+    return bool(told or KO_ASK.search(rest)) and not KO_ACT.search(rest)
+
+
 # A done summary in which the model says it did not get the task done
 # ("Could not save the draft", "I was unable to find the setting"). Narrow on
 # purpose: a summary that merely contains "can't" or "not" ("so notifications
@@ -10886,7 +10905,7 @@ class Brain:
             # After a refusal the model said, with answer, that the task only
             # asked to show something: the drawing and its answer are the reply.
             return False
-        return not (self._spoke and QUESTION_TASK.search(task))
+        return not (self._spoke and asks_question(task))
 
     def _drawing_answers(self) -> bool:
         """The done turn only drew, and the drawing is the reply the task asks
@@ -10900,11 +10919,7 @@ class Brain:
         if not all(a.split(" ", 1)[0] in draw.DRAW_VERBS | set(draw.DRAW_ALIASES) for a in acts):
             return False
         task = getattr(self, "task", "") or ""
-        return (
-            show_task(task)
-            or (self._draw_refused and self._answered)
-            or bool(self._spoke and QUESTION_TASK.search(task))
-        )
+        return show_task(task) or (self._draw_refused and self._answered) or bool(self._spoke and asks_question(task))
 
     def _skipped_whole_turn(self, result: RunResult) -> bool:
         """True, with the result set to stuck, when the repeat guard skipped

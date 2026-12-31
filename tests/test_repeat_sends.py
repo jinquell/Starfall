@@ -213,6 +213,40 @@ def test_a_box_alone_does_not_do_an_action_task():
     assert "you only drew on the screen" in feedback
 
 
+@pytest.mark.parametrize(
+    "task",
+    [
+        "3 더하기 4는 얼마야? 앱은 열지 말고 답만 해 줘",
+        "지금 계산기 화면에 보이는 숫자가 뭔지 알려 줘",
+        "이 화면이 뭐야",
+        "시스템 설정에서 이 맥의 macOS 버전을 찾아 알려줘. 설정은 바꾸지 마",
+        "이 문장이 무슨 뜻인지 설명해 주세요",
+        "what is 3 plus 4?",
+    ],
+)
+def test_a_written_answer_does_a_question_at_once(task):
+    brain, _, _, _ = _brain(['answer "7"\ndone "7"\n'], step_done=0.9)
+    result = asyncio.run(brain.run(task))
+    assert result.status == "done" and result.turns == 1
+
+
+@pytest.mark.parametrize(
+    "task",
+    [
+        "광고 건너뛰어 줘",
+        "이 광고 좀 건너뛰어 줄래?",
+        "어디 있는지 찾아서 지워 줘",
+        "메일 보내고 몇 통인지 알려 줘",
+        '텍스트 편집기에서 새 문서를 열고 "누구"라고 써 줘',
+        "can you skip the ad?",
+    ],
+)
+def test_a_written_answer_alone_does_not_do_a_request(task):
+    brain, _, _, _ = _brain(['answer "했습니다."\ndone "했습니다."\n'], step_done=0.9, max_turns=2)
+    asyncio.run(brain.run(task))
+    assert "you only drew on the screen" in brain.provider.calls[1]["messages"][1].content
+
+
 def test_a_drawing_is_the_answer_to_a_show_task():
     brain, _, _, _ = _brain(['circle 636 515 37\ndone "The Gmail icon is circled."\n'], step_done=0.9)
     result = asyncio.run(brain.run("Can you show me where the Gmail icon is? Circle it."))
