@@ -1157,7 +1157,7 @@ def task_mode(brain) -> str:
 class SessionBrain(Brain):
     recording: Recording | None = None
     _recoveries = 0
-    opened_any = False  # an `open` ran: keys and pictures go to that app
+    acted_any = False  # a line ran: pictures show the app it went to, as keys do
     menus_due = True  # read the shortcuts of the app before the next turn
     _refused_line = None  # the last action line, when the client refused it
     stops_on_refused_line = False  # _dispatch below stops or recovers on each line
@@ -2063,8 +2063,12 @@ class SessionBrain(Brain):
                 self._recoveries = 0
             self._refused_line = None
             self._not_found = None  # a line ran: a later name not found gets its own recovery turn
-            if cmd.verb == "open":
-                self.opened_any = self.menus_due = True
+            if cmd.verb == "open" or not self.acted_any:
+                self.acted_any = self.menus_due = True
+                if self.shows_app:
+                    # Now, not at the next turn: a new window behind others is
+                    # seen, and the settle does not watch the app in front.
+                    await s.emit("starfall.frame.request", app="last")
             if self.recording is not None and timing.extra.get("verdict") in ("allow", "confirm"):
                 if cmd.args.get("promoted"):
                     self.recording.eligible = False

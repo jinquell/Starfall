@@ -164,3 +164,32 @@ def test_identifiable_login_id_is_direct_entry(name):
     from freefall.safety.gate import always_ask_category
 
     assert always_ask_category(name) == "credentials"
+
+
+@pytest.mark.parametrize(
+    "shows_app, lines, pictures",
+    [
+        (True, ["press cmd+n", "press cmd+b"], 1),  # no open: the app the keys went to all the same
+        (True, ['open "TextEdit"', 'open "Notes"', "press cmd+n"], 2),
+        (False, ['open "TextEdit"', "press cmd+n"], 0),
+    ],
+)
+def test_the_app_a_line_went_to_is_pictured_at_once(monkeypatch, shows_app, lines, pictures):
+    from freefall.brain.loop import Brain
+    from freefall.commands import parse_line
+
+    async def ran(self, cmd, timing, *_):
+        timing.extra["verdict"] = "allow"
+
+    async def go():
+        s = session()
+        s.cmd_id = "c_1"
+        b = s.brain(planning=True)
+        b.shows_app, b.report, b._start_cmd = shows_app, AsyncMock(), AsyncMock(return_value=None)
+        for line in lines:
+            cmd = parse_line(line)
+            await b._dispatch(cmd, SimpleNamespace(extra={}), None)
+        return [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
+
+    monkeypatch.setattr(Brain, "_dispatch", ran)
+    assert asyncio.run(go()) == [dict(app="last")] * pictures

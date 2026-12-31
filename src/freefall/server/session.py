@@ -1975,7 +1975,7 @@ class Session:
         await self.label("Thinking")
         before = self.ring.newest()
         seq = before.seq if before else -1
-        await self.emit("starfall.frame.request", app="last" if b.opened_any else "front")
+        await self.emit("starfall.frame.request", app="last" if b.acted_any else "front")
         await self.ring.wait_for(lambda f: f.seq > seq, 2)  # else the turn goes on with the newest one
         if b.menus_due:
             b.menus_due = False
