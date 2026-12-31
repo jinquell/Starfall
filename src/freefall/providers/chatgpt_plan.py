@@ -61,7 +61,7 @@ REFRESH_EARLY_S = 300
 # "default": good at reading screens and quick; else the account's first model.
 PREFERRED_MODEL = "gpt-6.1-terra"
 
-SIGN_IN_HINT = "Open Settings > Models and choose Continue with ChatGPT."
+SIGN_IN_HINT = "Open Settings > AI and choose Continue with ChatGPT."
 # The refresh token is of no more use: only a new sign-in helps.
 DEAD_TOKEN = {
     "invalid_grant",

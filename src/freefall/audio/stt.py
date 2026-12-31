@@ -339,7 +339,7 @@ class LocalWhisper(OpenAITranscription):
                 "No local Whisper server. See Settings.",
                 f"No local Whisper server answers at {where} ({type(exc).__name__}). Start it as in "
                 "the README section Voice that stays on your Mac, pick a speech model on this Mac, or turn off Voice stays on this Mac "
-                "in Settings > Voice.",
+                "in Settings > Advanced > Voice.",
             ) from exc
         self.last_ms = (time.perf_counter() - t0) * 1000
         if resp.is_redirect or 300 <= resp.status_code < 400:

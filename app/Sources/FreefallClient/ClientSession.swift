@@ -45,7 +45,7 @@ public struct SessionConfig {
     /// Guide never acts, so the user's own clicks (following the pointer)
     /// never stop it.
     public var interruptsOnInput: Bool { interruptOnUserInput ?? (mode != .background && mode != .guide) }
-    /// How much pointer motion counts as a takeover (Settings > Safety).
+    /// How much pointer motion counts as a takeover (Settings > Advanced).
     /// Applies in Drive and Dry-run; Background keeps Standard.
     public var pointerTolerance: PointerTolerance = .standard
     public var takeoverTolerance: PointerTolerance { pointerTolerance.effective(for: mode) }
@@ -55,14 +55,14 @@ public struct SessionConfig {
     /// streams none, so its overlay never shows Listening: Live sees the
     /// screen there but hears nothing (public #1182).
     public var sendsMicrophone = true
-    /// Spoken `say` lines (Settings > Voice). nil = silent (freefall-client default).
+    /// Spoken `say` lines (Settings > Advanced > Voice). nil = silent (freefall-client default).
     public var speech: SpeechSettings?
     /// The OpenAI key for the optional cloud voice, read only when it is picked.
     public var speechKey: () -> String? = { nil }
     /// Push to talk's last speech path (OnDeviceSpeech.swift): nil = none
     /// (freefall-client). The app passes Apple's on-device recognizer.
     public var onDeviceSpeech: OnDeviceRecognizer?
-    /// Writes the words down while they are spoken (Settings > Voice > Apple); nil = the brain does it.
+    /// Writes the words down while they are spoken (Settings > Advanced > Voice > Apple); nil = the brain does it.
     public var liveSpeech: LiveSpeech?
     /// The language Apple's on-device speech listens for.
     public var speechLocale: Locale = .current
@@ -75,7 +75,7 @@ public struct SessionConfig {
     /// Demo model (which never looks at the frame), so the test proves the
     /// brain and the session without recording anything.
     public var blankFrames = false
-    /// The model sees its own drawings in the frames (Settings > Drawings,
+    /// The model sees its own drawings in the frames (Settings > Advanced,
     /// on by default). Full-screen capture only: Private mode frames never
     /// hold the drawing layer.
     public var drawingsVisible = true
@@ -109,6 +109,8 @@ public struct SessionEvents {
     public var task: (TaskUpdated) -> Void = { _ in }
     public var clock: (ClockReport) -> Void = { _ in }
     public var say: (String) -> Void = { _ in }
+    /// Shows a written answer in the app's own card; nil draws the overlay's.
+    public var answer: ((String) -> Void)?
     public var error: (ErrorEvent) -> Void = { _ in }
     public var commandDone: (WireCommand, ExecOutcome) -> Void = { _, _ in }
     public var safety: (SafetyEvent, Bool) -> Void = { _, _ in }  // (event, finished)
@@ -462,7 +464,7 @@ public final class ClientSession {
     /// Whether the main thread moved the pill (`moveOwnPill`).
     final class PillMove: @unchecked Sendable { var value = false }
 
-    /// Swap the voice (Settings > Voice changed): stops the old one first.
+    /// Swap the voice (Settings > Advanced > Voice changed): stops the old one first.
     /// Makes no speaker, and reads no key, while `Freefall.voiceOutput` is off.
     public func setSpeech(_ settings: SpeechSettings?, key: () -> String?) {
         speaker?.stop()
@@ -2507,6 +2509,12 @@ public final class ClientSession {
                 store.erase(touching: place.rect)
             }
             events.guide(GuideMark(kind: "erase", label: spec.id))
+            done(ExecOutcome(ok: true, via: "overlay", postedAt: clock.now()))
+            return
+        }
+        if spec.shape == .answer, let show = events.answer {
+            show(spec.text ?? "")
+            events.guide(GuideMark(kind: spec.shape.rawValue, label: spec.text))
             done(ExecOutcome(ok: true, via: "overlay", postedAt: clock.now()))
             return
         }

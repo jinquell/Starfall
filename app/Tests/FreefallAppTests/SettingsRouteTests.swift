@@ -1,6 +1,7 @@
 import AppKit
+@testable import FreefallClient
 import FreefallCore
-import ScreenCaptureKit
+import SwiftUI
 import Testing
 @testable import FreefallApp
 
@@ -15,22 +16,22 @@ import Testing
     state.lookForModels = {}
     state.quietSessions = true
     #expect(state.mode == .background && !state.driveConsent)
-    #expect(state.driveNotice?.contains(sfText("Safety")) == true)
+    #expect(state.driveNotice?.contains(sfText("Move my mouse and keyboard")) == true)
     state.driveConsent = true
     state.mode = .drive
     #expect(state.effectiveMode == .drive)
     state.driveConsent = false
     #expect(state.mode == .background)
     state.provider = "Demo"
-    #expect(state.driveNotice?.contains(sfText("Models")) == true)
+    #expect(state.driveNotice?.contains(sfText("Demo cannot click. Choose a working model in Settings.")) == true)
     var visits = 0
     let rows = AssistantMenu.rows(state) {
-        #expect(state.settingsPane == .models)
+        #expect(state.settingsPage == .models)
         visits += 1
     }
     let more = try #require(rows.last)
-    for pane in [SettingsView.Pane.general, .safety, .models] {
-        state.settingsPane = pane
+    for pane in [SettingsPage.Kind?.none, .advanced, .models] {
+        state.settingsPage = pane
         more.pick()
     }
     #expect(visits == 3 && state.modelSettingsRequest == 3)
@@ -49,71 +50,100 @@ import Testing
     }
 }
 
+@MainActor private func plainState(_ store: UserDefaults) -> AppState {
+    let state = AppState(store: store, memory: MemoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)))
+    state.quietSessions = true
+    state.lookForModels = {}
+    state.keyIsSaved = { _ in false }
+    state.claudeWidget = false
+    state.agentAccounts = [.codex: .signedIn, .claude: .signedIn]
+    state.chatgptSignIn = .chatgpt
+    (state.provider, state.model) = (ChatGPTPlan.providerName, "default")
+    return state
+}
+
+/// Picking the mouse and keyboard is the yes to Drive; picking the other takes it back.
+@MainActor @Test func theWorkChoiceIsTheDriveConsent() throws {
+    let suite = UUID().uuidString
+    let store = try #require(UserDefaults(suiteName: suite))
+    defer { store.removePersistentDomain(forName: suite) }
+    let state = plainState(store)
+    #expect(state.mode == .background && !state.driveConsent)
+    state.chooseWork(.drive)
+    #expect(state.effectiveMode == .drive && state.driveConsent && state.modeChosen)
+    state.chooseWork(.background)
+    #expect(state.mode == .background && !state.driveConsent && state.modeChosen)
+}
+
+/// Settings names what stops Starfall, and nothing it has not looked up yet.
+@MainActor @Test func settingsShowsOnlyRealProblems() throws {
+    let suite = UUID().uuidString
+    let store = try #require(UserDefaults(suiteName: suite))
+    defer { store.removePersistentDomain(forName: suite) }
+    let state = plainState(store)
+    func fixes(_ refused: Bool = false) -> [SettingsView.Problem.Fix] {
+        SettingsView.problems(state, permissions: nil, microphoneRefused: refused).map(\.fix)
+    }
+    #expect(fixes().isEmpty && fixes(true) == [.page("Privacy_Microphone")])
+    state.chatgptSignIn = .signedOut
+    #expect(fixes() == [.setUpAI])
+    state.agentAccounts = [:]
+    #expect(fixes().isEmpty)
+    state.status = .unreachable("stopped")
+    #expect(fixes() == [.retry])
+}
+
+/// The headline over the drawing says who gets what.
+@MainActor @Test func theDrawingNamesWhatIsSent() throws {
+    let suite = UUID().uuidString
+    let store = try #require(UserDefaults(suiteName: suite))
+    defer { store.removePersistentDomain(forName: suite) }
+    let state = plainState(store)
+    #expect(SettingsSky.words(state).title.contains("ChatGPT"))
+    (state.captureMode, state.privateApp) = (.app, "Mail")
+    let one = SettingsSky.words(state).title
+    #expect(one.contains("ChatGPT") && one.contains("Mail"))
+    (state.provider, state.model, state.captureMode) = ("Local", "holo", .screen)
+    #expect(SettingsSky.words(state).title == sfText("Your screen\nstays on this Mac"))
+}
+
+/// Draws every page to STARFALL_SETTINGS_PREVIEW, in STARFALL_PREVIEW_LANG and both looks.
 @MainActor @Test func settingsWindowPreview() async throws {
-    guard #available(macOS 14.4, *),
-          let folder = ProcessInfo.processInfo.environment["STARFALL_SETTINGS_PREVIEW"] else { return }
+    let env = ProcessInfo.processInfo.environment
+    guard let folder = env["STARFALL_SETTINGS_PREVIEW"] else { return }
+    let lang = env["STARFALL_PREVIEW_LANG"] ?? "ko"
     let defaults = UserDefaults.standard
     let old = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
     var args = old
-    args[InterfaceLanguage.key] = "ko"
+    args[InterfaceLanguage.key] = lang
     defaults.setVolatileDomain(args, forName: UserDefaults.argumentDomain)
     defer { defaults.setVolatileDomain(old, forName: UserDefaults.argumentDomain) }
     let suite = UUID().uuidString
     let store = try #require(UserDefaults(suiteName: suite))
     defer { store.removePersistentDomain(forName: suite) }
-    store.set("Local", forKey: "provider")
-    store.set("ko", forKey: InterfaceLanguage.key)
-    let state = AppState(store: store, memory: MemoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(suite)))
-    state.quietSessions = true
-    state.lookForModels = {}
-    state.keyIsSaved = { _ in false }
-    state.localModels = ["Vision 4B", "Vision 8B"]
-    state.model = "Vision 4B"
-    var window: NSWindow?
-    defer { window?.orderOut(nil) }
-    let rows = AssistantMenu.rows(state) {
-        if window == nil {
-            window = AppWindows.make("settings", state: state)
-            window?.isReleasedWhenClosed = false
-            window?.appearance = NSAppearance(named: .aqua)
-            window?.ignoresMouseEvents = true
-            window?.center()
-        }
-        window?.orderFrontRegardless()
+    store.set(lang, forKey: InterfaceLanguage.key)
+    let state = plainState(store)
+    func draw(_ name: String, _ view: some View, dark: Bool = false) async throws {
+        let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+        let window = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.contentView = host
+        window.setContentSize(host.fittingSize)
+        try await Task.sleep(for: .milliseconds(500))
+        window.setContentSize(host.fittingSize)
+        let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try #require(rep.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: folder + "/\(lang)-\(name).png"))
     }
-    let more = try #require(rows.last)
-    more.pick()
-    let w = try #require(window)
-    for name in ["models", "general", "safety", "reopen", "repeat"] {
-        switch name {
-        case "general": state.settingsPane = .general
-        case "safety": state.settingsPane = .safety
-        case "reopen": w.close(); state.model = "Vision 8B"; more.pick()
-        case "repeat": state.settingsPane = .general; try await Task.sleep(for: .milliseconds(430)); more.pick()
-        default: break
-        }
-        try await Task.sleep(for: .milliseconds(730))
-        #expect(w.isVisible && w === window)
-        #expect(state.settingsPane?.rawValue.lowercased() == (["repeat","reopen"].contains(name) ? "models" : name))
-        #expect(AssistantMenu.currentName(state).contains(state.model))
-        #expect(AssistantMenu.rows(state, settings: {}).filter(\.chosen).map(\.title) == [AssistantMenu.currentName(state)])
-        let windows = try await SCShareableContent.currentProcess.windows
-        let target = try #require(windows.first {
-            $0.windowID == CGWindowID(w.windowNumber) && $0.owningApplication?.processID == getpid()
-        })
-        let cfg = SCStreamConfiguration()
-        cfg.width = Int(w.frame.width * w.backingScaleFactor)
-        cfg.height = Int(w.frame.height * w.backingScaleFactor)
-        cfg.showsCursor = false
-        cfg.ignoreShadowsSingleWindow = true
-        let image = try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: target), configuration: cfg)
-        let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-        try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("Starfall-settings-" + name + ".png"))
+    try await draw("main", SettingsView(state: state))
+    try await draw("main-dark", SettingsView(state: state), dark: true)
+    (state.captureMode, state.privateApp) = (.app, "Safari")
+    state.status = .unreachable("stopped")
+    try await draw("one-app-problem", SettingsView(state: state))
+    for kind in [SettingsPage.Kind.advanced, .models, .voice, .memory, .notes, .keys, .engine, .sending] {
+        try await draw(String(describing: kind), SettingsPage(kind: kind, state: state))
     }
-    #expect(!state.driveConsent)
-    state.claudeModel = "sonnet"
-    state.claudeWidget = true
-    #expect(store.bool(forKey: "starfall.claudeWidget"))
-    #expect(AssistantMenu.currentName(state) == "Claude Sonnet")
-    #expect(state.driveNotice?.contains("Claude") == true)
+    let all = AdvancedSettings(state: state).frame(width: 560, height: 1100)
+    try await draw("advanced-all", all)
 }

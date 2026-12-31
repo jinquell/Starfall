@@ -202,7 +202,7 @@ final class AskLog {
 @Test func theFirstTaskResultSaysHowItEnded() {
     let dry = FirstTask.result(title: "open Calculator", state: "done", dryRun: true, note: nil) ?? ""
     #expect(dry.hasPrefix("Done: \u{201C}open Calculator\u{201D} ran as a dry run"))
-    #expect(dry.contains("clicked nothing") && dry.contains("Settings > Models"), "says why nothing opened, and the way out")
+    #expect(dry.contains("clicked nothing") && dry.contains("Settings > AI"), "says why nothing opened, and the way out")
     #expect(FirstTask.result(title: "open Calculator", state: "done", dryRun: false, note: nil) == "Done: \u{201C}open Calculator\u{201D} finished.")
     #expect(FirstTask.result(title: "open Calculator", state: "stopped", dryRun: false, note: "Stopped by Esc.")
         == "Stopped: \u{201C}open Calculator\u{201D} did not finish. Stopped by Esc.")

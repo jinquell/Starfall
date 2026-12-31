@@ -110,7 +110,7 @@ import FreefallCore
         guard let folder = ProcessInfo.processInfo.environment["SETTINGS_SHEET"] else { return }
         let state = modelState("ai.freefall.app.voice-settings-sheet")
         state.speechModel = LocalSpeechModel.apple.id
-        let host = NSHostingView(rootView: SettingsView(state: state, pane: .voice))
+        let host = NSHostingView(rootView: SettingsPage(kind: .voice, state: state))
         host.frame = NSRect(x: 0, y: 0, width: 700, height: 1000)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

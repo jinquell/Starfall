@@ -16,7 +16,7 @@ public protocol SpeechEngine: AnyObject {
     func stop()
 }
 
-/// What the user picked in Settings > Voice.
+/// What the user picked in Settings > Advanced > Voice.
 public struct SpeechSettings: Equatable, Sendable {
     public enum Engine: String, CaseIterable, Sendable {
         case system  // on-device, default

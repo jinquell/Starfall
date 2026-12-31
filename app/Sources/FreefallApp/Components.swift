@@ -36,11 +36,11 @@ struct Keycap: View {
 extension AppState {
     var driveNotice: String? {
         var notes = [String]()
-        if !driveConsent { notes.append(sfText("Drive is off. Turn on Allow Drive mode in Settings → Safety.")) }
+        if !driveConsent { notes.append(sfText("Drive is off. Choose Move my mouse and keyboard in Settings.")) }
         if claudeWidget {
             notes.append(sfText("Claude Code needs Background. Choose a different model for Drive."))
         } else if BrainLaunch.provider(named: provider).scripted {
-            notes.append(sfText("Demo cannot click. Choose a working model in Settings → Models."))
+            notes.append(sfText("Demo cannot click. Choose a working model in Settings."))
         } else if forcedMode != nil {
             notes.append(sfText("Finish the practice session before using Drive."))
         } else if driveConsent, case .unreachable("Drive requires Input Monitoring") = status {

@@ -374,7 +374,7 @@ public enum Disclosure {
         return plannerName(provider: provider, model: model)
     }
 
-    /// Per-app notes (Settings > Privacy), in "What leaves your Mac" and the notes section.
+    /// Per-app notes (Settings), in "What leaves your Mac" and the notes section.
     public static func appNotesLine(recipient: String?) -> String {
         guard let recipient else {
             return "Notes for one app stay on this Mac: the model you picked runs here."
@@ -382,7 +382,7 @@ public enum Disclosure {
         return "Notes for one app go to \(recipient) with requests while that app is the one Starfall works in or the one in front."
     }
 
-    /// Memory (Settings > Privacy), when the model is remote.
+    /// Memory (Settings), when the model is remote.
     public static let memorySent = "Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.starfall."
     /// Memory with a model on this Mac: nothing leaves it.
     public static let memoryLocal = "Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.starfall."

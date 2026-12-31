@@ -4,7 +4,7 @@ import FreefallCore
 import Testing
 @testable import FreefallApp
 
-/// The external brain URL (Settings > Brain): plain ws only for this Mac or a
+/// The external brain URL (Settings > Advanced > Brain): plain ws only for this Mac or a
 /// LAN host the user allowed, a visible note whenever frames leave this Mac,
 /// Private mode and consent unchanged by the URL, and no credential from the
 /// URL in anything the app shows or logs.
@@ -36,7 +36,7 @@ private let at = "@"
     #expect(state.session == nil)
     #expect(state.lanHostAwaitingAllow == "192.168.1.20")
     #expect(state.remoteBrainNote == nil)  // nothing will be sent yet
-    state.allowedLANBrainHost = "192.168.1.20"  // Settings > Brain: Allow plain ws:// to 192.168.1.20
+    state.allowedLANBrainHost = "192.168.1.20"  // Settings > Advanced > Brain: Allow plain ws:// to 192.168.1.20
     #expect(state.brainURLCheck == .ok(URL(string: "ws://192.168.1.20:8785/v1/session")!))
     #expect(state.lanHostAwaitingAllow == nil)
     // A different host is not covered by that allow.

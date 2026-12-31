@@ -74,7 +74,7 @@ public struct CompanionNotice: Equatable, Sendable {
 
     /// The next step for each model failure, in the words the brain uses
     /// (providers/base.py `next_step`).
-    static let keyStep = "Re-enter the key in Settings > Models."
+    static let keyStep = "Re-enter the key in Settings > AI."
     static let quotaStep = "Wait a minute or pick another model."
     static let slowStep = "Try again, or pick a faster model."
     static let networkStep = "Check your connection or proxy, then try again."
@@ -136,7 +136,7 @@ public struct CompanionNotice: Equatable, Sendable {
         return CompanionNotice(
             short: "Can't reach the brain",
             full: "Freefall could not reach the brain after \(tries) tries" + (why.isEmpty ? "" : " (\(why))")
-                + ". Check Settings > Models > Brain, or ask again to try once more.")
+                + ". Check Settings > Advanced > Brain, or ask again to try once more.")
     }
 
     // MARK: - Live
@@ -154,18 +154,18 @@ public struct CompanionNotice: Equatable, Sendable {
             return CompanionNotice(
                 short: "\(model.name) is picked: Live is off",
                 full: (whisperServer
-                    ? "To use Live, in Settings > Voice choose Cloud for Speech recognition and turn off Voice stays on this Mac."
-                    : "To use Live, choose Cloud instead of \(model.name) in Settings > Voice > Speech recognition.") + why)
+                    ? "To use Live, in Settings > Advanced > Voice choose Cloud for Speech recognition and turn off Voice stays on this Mac."
+                    : "To use Live, choose Cloud instead of \(model.name) in Settings > Advanced > Voice.") + why)
         }
         if whisperServer {
             return CompanionNotice(
                 short: "Voice stays on this Mac: Live is off",
-                full: "To use Live, turn off Voice stays on this Mac in Settings > Voice." + why)
+                full: "To use Live, turn off Voice stays on this Mac in Settings > Advanced > Voice." + why)
         }
         return CompanionNotice(
             short: "The brain keeps voice local: Live is off",
             full: "To use Live, start the brain with a cloud --stt, or set stt in ~/.config/starfall/config.toml. "
-                + "If you just changed Settings > Voice, try again in a moment.")
+                + "If you just changed Settings > Advanced > Voice, try again in a moment.")
     }
 }
 

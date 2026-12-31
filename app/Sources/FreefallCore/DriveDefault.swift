@@ -46,5 +46,5 @@ public enum DriveDefault {
     ]
     public static let useDrive = "Use Drive"
     public static let useBackground = "Use Background instead"
-    public static let switchHint = "Switch any time in Settings; Drive needs Safety > Allow Drive mode."
+    public static let switchHint = "Switch any time in Settings; Drive is Move my mouse and keyboard."
 }

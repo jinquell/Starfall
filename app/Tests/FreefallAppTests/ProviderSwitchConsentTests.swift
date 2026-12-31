@@ -45,7 +45,7 @@ struct ProviderSwitchConsentTests {
         return (s, calls)
     }
 
-    /// What Settings > Models does on a pick.
+    /// What Settings > AI does on a pick.
     func pick(_ name: String, _ s: AppState) {
         s.provider = name
         s.model = ModelChoice.preselectedModel(provider: name)

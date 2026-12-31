@@ -10,7 +10,7 @@ only its own settings, so it never said OpenAI. Now:
 - `serve --only-named-hosted` (the Windows client's bundled brain, which
   keeps the shell's keys) uses a hosted safety check or speech-to-text only
   when the user named one;
-- a brain the app started says "paste it in Settings > Models" for a missing
+- a brain the app started says "paste it in Settings > AI" for a missing
   key: a variable never reaches it.
 """
 
@@ -73,7 +73,7 @@ def test_only_named_hosted_keeps_unnamed_jobs_on_this_computer(env, capsys):
         in out
     )
     assert f"push to talk does not send your voice to {HOSTED_STT}" in out
-    assert "Settings > Voice" not in out  # the Windows client has no Settings window
+    assert "Settings > Advanced > Voice" not in out  # the Windows client has no Settings window
 
 
 def test_only_named_hosted_keeps_what_the_user_named(env):
@@ -170,8 +170,8 @@ def test_session_created_reports_speech_to_text():
 def test_missing_key_points_the_apps_brain_at_settings(monkeypatch):
     monkeypatch.delenv("FREEFALL_APP_KEYS", raising=False)
     by_hand = str(MissingKey("anthropic", "ANTHROPIC_API_KEY"))
-    assert by_hand == "No key for Anthropic. Add it in Settings > Models, or export ANTHROPIC_API_KEY=<your key>."
+    assert by_hand == "No key for Anthropic. Add it in Settings > AI, or export ANTHROPIC_API_KEY=<your key>."
     monkeypatch.setenv("FREEFALL_APP_KEYS", "")  # the app started this brain, with no key saved
     from_app = str(MissingKey("anthropic", "ANTHROPIC_API_KEY"))
-    assert from_app == "No key for Anthropic. Paste it in Settings > Models."
+    assert from_app == "No key for Anthropic. Paste it in Settings > AI."
     assert "ANTHROPIC_API_KEY" not in from_app

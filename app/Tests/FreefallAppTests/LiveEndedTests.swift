@@ -43,7 +43,7 @@ import Testing
 
     @Test func aMissingKeyStillSaysSo() {
         let (state, s) = liveOn()
-        liveState(s, on: false, error: "Live needs a Gemini API key: add one in Settings > Models")
+        liveState(s, on: false, error: "Live needs a Gemini API key: add one in Settings > AI")
         #expect(state.overlay.model.labelText == "Live needs an API key")
     }
 }

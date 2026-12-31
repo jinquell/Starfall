@@ -26,7 +26,7 @@ CONSENT_SCOPE = 2
 CONSENT_FILE = "cli-consent.json"
 
 PRIVATE_MODE_NOTE = (
-    "Single-app Private mode is available in the Freefall app (Settings > Privacy); multi-app tasks need whole screen."
+    "Single-app Private mode is available in the Starfall app (Settings); multi-app tasks need whole screen."
 )
 KEEP_GOING_PROMPT = "Share whole screen & keep going? [y/N] "
 

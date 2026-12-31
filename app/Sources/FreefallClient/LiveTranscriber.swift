@@ -18,7 +18,7 @@ public enum AppleSpeech {
     /// Unknown to macOS before 26, or the language's model is not on this Mac yet.
     public enum State: Equatable, Sendable { case unsupported, missing, ready }
 
-    /// The language to recognize: the one in Settings > Voice, else the Mac's first.
+    /// The language to recognize: the one in Settings > Advanced > Voice, else the Mac's first.
     public static func locale(voiceLanguage: String) -> Locale {
         let id = voiceLanguage.isEmpty ? (Locale.preferredLanguages.first ?? Locale.current.identifier) : voiceLanguage
         return Locale(identifier: id.lowercased() == "ko" ? "ko-KR" : id)

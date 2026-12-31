@@ -249,7 +249,7 @@ def problem(spec: str) -> str | None:
     """Why this model cannot run now and what to do about it, or None."""
     if spec == APPLE:
         return None  # the app's own, nothing to set up here
-    fix = f"Download it in Settings > Voice, or run: freefall speech-model install {spec}"
+    fix = f"Download it in Settings > Advanced > Voice, or run: freefall speech-model install {spec}"
     if not python_supported():
         return UNSUPPORTED
     if not runtime_available():

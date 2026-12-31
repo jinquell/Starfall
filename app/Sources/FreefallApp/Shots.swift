@@ -35,7 +35,7 @@ enum Shots {
                 state.tasks = []
             }
             if name == "popover-live-error" {  // Live turned itself off: no Gemini key (public #119)
-                state.liveError = "Live needs a Gemini API key: add one in Settings > Models (GEMINI_API_KEY), then turn Live on again"
+                state.liveError = "Live needs a Gemini API key: add one in Settings > AI (GEMINI_API_KEY), then turn Live on again"
             }
             if name == "popover-demo" {  // the Demo model with a Codex CLI signed in
                 state.provider = "Demo"

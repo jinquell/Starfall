@@ -234,7 +234,7 @@ public enum FirstTask {
         case "done":
             if dryRun {
                 return "Done: \(name) ran as a dry run. Starfall planned it and clicked nothing, so nothing opened. "
-                    + "The Demo model always runs this way; pick a real model in Settings > Models to get work done."
+                    + "The Demo model always runs this way; pick a real model in Settings > AI to get work done."
             }
             return "Done: \(name) finished."
         case "stopped":

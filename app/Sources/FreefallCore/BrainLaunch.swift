@@ -64,7 +64,7 @@ public enum BrainLaunch {
                  defaultModel: "demo", keyHint: "A scripted model for a first look: no key, no network"),
     ]
 
-    /// Every Keychain account the app can store (Settings > Models > API keys).
+    /// Every Keychain account the app can store (Settings > AI > API keys).
     public static var keyAccounts: [String] { providers.compactMap(\.keyAccount) }
 
     /// The accounts handed to the brain the app starts: the selected
@@ -150,20 +150,20 @@ public enum BrainLaunch {
         let place = localEndpoint(url).map { "port \($0.port)" } ?? "the brain's port"
         return "A Starfall brain this app did not start is using \(place), so Starfall did not connect to it. "
             + "Quit that brain, or to use a brain you started yourself, turn off Start the brain automatically "
-            + "in Settings > Models > Brain."
+            + "in Settings > Advanced > Brain."
     }
 
     /// The brain URL's port and the next `count` are all held by other programs.
     public static func portsTakenMessage(port: Int, count: Int) -> String {
         "Port \(port) and the next \(count) are used by other programs (not a Starfall brain), so Starfall's brain "
             + "could not start. Quit one of them (to see which: lsof -nP -iTCP:\(port) -sTCP:LISTEN), "
-            + "or set another port in Settings > Models > Brain."
+            + "or set another port in Settings > Advanced > Brain."
     }
 
     /// What the app says when auto-start is on but the brain it started is
     /// not there to prove itself; it opens no session then.
     public static let ownBrainMissingNote = "The brain Starfall started is not running, so Starfall did not connect. Retry, "
-        + "or to use a brain you started yourself, turn off Start the brain automatically in Settings > Models > Brain."
+        + "or to use a brain you started yourself, turn off Start the brain automatically in Settings > Advanced > Brain."
 
     /// The brain's 1008 close when it refuses Drive from a client that did not
     /// start it (`server/session.py` `DRIVE_REFUSED`): a brain started by hand
@@ -176,7 +176,7 @@ public enum BrainLaunch {
 
     public static let driveRefusedNote = "This brain was started outside Starfall, so it does not take Drive from the app. "
         + "Background and Dry Run still work. For Drive, quit that brain and turn on Start the brain automatically "
-        + "in Settings > Brain, or set drive_allowed = true in that brain's config and start it again."
+        + "in Settings > Advanced > Brain, or set drive_allowed = true in that brain's config and start it again."
 
     /// Constant-time comparison of two proofs.
     public static func proofsMatch(_ a: String, _ b: String) -> Bool {
@@ -205,7 +205,7 @@ public enum BrainLaunch {
         let p = provider(named: name)
         let url = URLComponents(string: brainURL.trimmingCharacters(in: .whitespacesAndNewlines))?.url
         var note = url.flatMap(remoteNote).map { $0 + " " } ?? ""
-        note += "Using the brain already running at \(url.map(displayURL) ?? "the address in Settings > Brain")."
+        note += "Using the brain already running at \(url.map(displayURL) ?? "the address in Settings > Advanced > Brain")."
         if let account = p.keyAccount, keySaved {
             note += " Your \(p.name) key is saved in Starfall, but this brain was started outside the app and uses its own environment (\(account))."
         }
@@ -367,7 +367,7 @@ public enum BrainLaunch {
         return out
     }
 
-    /// The outcome of checking a brain URL from Settings > Brain.
+    /// The outcome of checking a brain URL from Settings > Advanced > Brain.
     public enum URLCheck: Equatable, Sendable {
         case ok(URL)
         /// Not an absolute ws:// or wss:// URL with a host.
@@ -379,7 +379,7 @@ public enum BrainLaunch {
     }
 
     /// Plain `ws` only to this Mac, or to the one LAN host the user allowed
-    /// in Settings > Brain (`allowedLANHost`, compared case-insensitively).
+    /// in Settings > Advanced > Brain (`allowedLANHost`, compared case-insensitively).
     /// Everything else needs `wss`.
     public static func checkSessionURL(_ value: String, allowedLANHost: String? = nil) -> URLCheck {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -413,10 +413,10 @@ public enum BrainLaunch {
     public static func refusal(_ check: URLCheck) -> String? {
         switch check {
         case .ok: return nil
-        case .invalid: return "Enter a valid ws:// or wss:// address in Settings > Brain."
+        case .invalid: return "Enter a valid ws:// or wss:// address in Settings > Advanced > Brain."
         case .plainLANNotAllowed(let host):
             return "Plain ws:// sends your screen unencrypted. To use the brain at \(host) on your network, "
-                + "allow it in Settings > Brain, or use wss://."
+                + "allow it in Settings > Advanced > Brain, or use wss://."
         case .plainRemote:
             return "Plain ws:// works only for this Mac or a local network address you allow. "
                 + "Use wss:// for a brain on another machine."
@@ -538,7 +538,7 @@ public enum BrainLaunch {
         public static let localSTT = "whisper-local"
         public static let localURL = "http://127.0.0.1:8178/v1"
 
-        /// Shown in Settings > Voice; English names, codes as Whisper takes them.
+        /// Shown in Settings > Advanced > Voice; English names, codes as Whisper takes them.
         public static let languages: [(code: String, name: String)] = [
             ("", "Detect automatically"), ("en", "English"), ("es", "Spanish"), ("fr", "French"),
             ("de", "German"), ("pt", "Portuguese (Brazil)"), ("ar", "Arabic"), ("hi", "Hindi"),
@@ -583,7 +583,7 @@ public enum BrainLaunch {
                                  exists: exists)
     }
 
-    /// Any `freefall-client` subcommand (Settings > Voice runs `speech-model`), with the
+    /// Any `freefall-client` subcommand (Settings > Advanced > Voice runs `speech-model`), with the
     /// same Python as the brain: the one bundled in the app first.
     public static func tool(install: Install?, bundlePath: String, uvCandidates: [String], arguments: [String],
                             exists: (String) -> Bool) throws -> Command {

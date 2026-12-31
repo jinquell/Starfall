@@ -105,7 +105,7 @@ public enum Theme {
         public static let breathPeriod: Double = 3.6
         public static func flightDuration(_ d: CGFloat) -> Double { min(max(Double(d) / 900, 0.55), 1.2) / speed.factor }
 
-        /// How fast the companion glides to a target (Settings > Drawings).
+        /// How fast the companion glides to a target (Settings > Advanced).
         public enum Speed: String, CaseIterable, Sendable {
             case slow, normal, fast
             public var factor: Double { self == .slow ? 0.65 : self == .fast ? 1.6 : 1 }

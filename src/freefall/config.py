@@ -812,7 +812,7 @@ def _app_provider(cfg: Config, app: str, user_named: bool) -> None:
     if user_named and cfg.provider != app:
         cfg.provider_note = (
             f"your config file or environment names planner {cfg.provider}, but the app chose {app} on another "
-            "service, so the app's choice is used (change it in Settings > Models)"
+            "service, so the app's choice is used (change it in Settings > AI)"
         )
     cfg.provider = app
 

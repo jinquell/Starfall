@@ -2,7 +2,7 @@ import FreefallCore
 import FreefallClient
 import SwiftUI
 
-/// Settings > Models: one list of the AIs, and under the chosen one only what
+/// Settings > AI: one list of the AIs, and under the chosen one only what
 /// that AI needs (a sign-in, a key or a model). An AI that is not set up yet
 /// opens its setup and is used as soon as that is done; until then the
 /// present one stays in use.
@@ -45,6 +45,29 @@ struct ModelSettings: View {
             state.model = (name == "Local" ? state.localModels.first : nil) ?? ModelChoice.preselectedModel(provider: name)
             state.brainSettingsChanged()
         }
+    }
+
+    /// The models the AI in use can run, with the one it runs now.
+    static func models(_ state: AppState) -> [(id: String, title: String)] {
+        var all: [(id: String, title: String)]
+        switch inUse(state) {
+        case .claude: all = AssistantMenu.claudeModels.map { ($0.0, $0.0.isEmpty ? sfText("Plan default") : $0.1) }
+        case .provider(ChatGPTPlan.providerName):
+            all = [("default", AssistantMenu.chatgptDefault(state))] + state.chatgptModels.map { ($0.id, $0.name) }
+        case .provider("Local"): all = state.localModels.map { ($0, $0) }
+        case .provider(let name): all = suggested(BrainLaunch.provider(named: name)).map { ($0, $0) }
+        }
+        let now = model(state)
+        if !all.contains(where: { $0.id == now }) { all.append((now, now)) }
+        return all
+    }
+
+    static func model(_ state: AppState) -> String { state.claudeWidget ? state.claudeModel : state.model }
+
+    static func pick(model: String, _ state: AppState) {
+        if state.claudeWidget { state.claudeModel = model }
+        else if state.useChatGPTPlan { state.useChatGPT(model: model) }
+        else { pick(model: model, state.provider, state) }
     }
 
     private var shown: AI { opened ?? Self.inUse(state) }
@@ -180,7 +203,7 @@ struct ModelSettings: View {
             }
         } else {
             let on = Self.inUse(state) == .provider("Local")
-            Picker(sfText("Model"), selection: Binding(get: { on ? state.model : state.localModels[0] }, set: { pick(model: $0, "Local") })) {
+            Picker(sfText("Model"), selection: Binding(get: { on ? state.model : state.localModels[0] }, set: { Self.pick(model: $0, "Local", state) })) {
                 ForEach(state.localModels, id: \.self) { Text($0).tag($0) }
                 if on, !state.localModels.contains(state.model) { Text(state.model).tag(state.model) }
             }
@@ -188,9 +211,9 @@ struct ModelSettings: View {
         }
     }
 
-    private func pick(model: String, _ name: String) {
+    private static func pick(model: String, _ name: String, _ state: AppState) {
         let model = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !model.isEmpty, Self.inUse(state) != .provider(name) || state.model != model else { return }
+        guard !model.isEmpty, inUse(state) != .provider(name) || state.model != model else { return }
         state.claudeWidget = false
         (state.provider, state.model) = (name, model)
         state.brainSettingsChanged()
@@ -217,11 +240,11 @@ struct ModelSettings: View {
                 HStack(spacing: 6) {
                     TextField("", text: $typedModel).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 210)
                         .accessibilityLabel(sfText("Model"))
-                        .onSubmit { pick(model: typedModel, p.name) }
-                    if typedModel != state.model { Button(sfText("Apply")) { pick(model: typedModel, p.name) } }
+                        .onSubmit { Self.pick(model: typedModel, p.name, state) }
+                    if typedModel != state.model { Button(sfText("Apply")) { Self.pick(model: typedModel, p.name, state) } }
                     Menu(sfText("Suggested")) {
                         ForEach(Self.suggested(p), id: \.self) { m in
-                            Button(m) { typedModel = m; pick(model: m, p.name) }
+                            Button(m) { typedModel = m; Self.pick(model: m, p.name, state) }
                         }
                     }
                     .fixedSize()

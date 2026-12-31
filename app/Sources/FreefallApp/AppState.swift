@@ -154,11 +154,11 @@ final class AppState: ObservableObject {
     static let shared = AppState(memory: MemoryStore(directory: memoryDirectory))
 
     // In-memory navigation survives hiding the cached settings window.
-    @Published var settingsPane: SettingsView.Pane? = .general
+    @Published var settingsPage: SettingsPage.Kind?
     @Published var modelSettingsRequest = 0
 
     func focusModelSettings() {
-        settingsPane = .models
+        settingsPage = .models
         modelSettingsRequest &+= 1
     }
 
@@ -182,7 +182,7 @@ final class AppState: ObservableObject {
     }
     @Published var brainURL: String { didSet { defaults.set(brainURL, forKey: "brainURL") } }
     /// The one local-network host the user allowed plain ws:// to, in
-    /// Settings > Brain. A different host in the URL needs its own allow.
+    /// Settings > Advanced > Brain. A different host in the URL needs its own allow.
     @Published var allowedLANBrainHost: String? {
         didSet { defaults.set(allowedLANBrainHost, forKey: "allowedLANBrainHost") }
     }
@@ -305,7 +305,7 @@ final class AppState: ObservableObject {
     @Published var followCursor: Bool { didSet { defaults.set(followCursor, forKey: "followCursor"); overlay.model.followPointer = followCursor } }
     @Published var speed: Double { didSet { defaults.set(speed, forKey: "speed") } }
     @Published var letModelSeeFreefall: Bool { didSet { defaults.set(letModelSeeFreefall, forKey: "seeFreefall") } }
-    /// Settings > Privacy: black out password manager windows in every frame (on by default).
+    /// Settings: black out password manager windows in every frame (on by default).
     @Published var hidePasswordManagers: Bool {
         didSet {
             defaults.set(hidePasswordManagers, forKey: "hidePasswordManagers")
@@ -372,7 +372,7 @@ final class AppState: ObservableObject {
     /// The companies that request named, so another pick in Settings can tell
     /// a new question from the one already asked.
     private var disclosureAskedFor: [String] = []
-    /// Settings > Models shows Retry: the brain did not answer, or nothing
+    /// Settings > AI shows Retry: the brain did not answer, or nothing
     /// runs because the disclosure was closed without an answer (Retry asks again).
     var offersRetry: Bool {
         if case .unreachable = status { return true }
@@ -444,7 +444,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    // Spoken replies (Settings > Voice). Applied to the next session.
+    // Spoken replies (Settings > Advanced > Voice). Applied to the next session.
     @Published var voiceOn: Bool { didSet { defaults.set(voiceOn, forKey: "voiceOn"); speechChanged() } }
     @Published var voiceEngine: SpeechSettings.Engine { didSet { defaults.set(voiceEngine.rawValue, forKey: "voiceEngine"); speechChanged() } }
     @Published var voiceName: String { didSet { defaults.set(voiceName, forKey: "voiceName"); speechChanged() } }
@@ -467,7 +467,7 @@ final class AppState: ObservableObject {
         session?.setSpeech(speechSettings, key: { KeychainStore.read(account: "OPENAI_API_KEY") })
     }
 
-    /// "Play a test reply" (onboarding and Settings > Voice): one fixed line in
+    /// "Play a test reply" (onboarding and Settings > Advanced > Voice): one fixed line in
     /// the picked voice. No microphone, no brain. The cloud voice sends only
     /// this line to OpenAI, and only with its key saved; otherwise it plays on this Mac.
     static let testReplyText = "Hi, I'm Starfall. Hold the talk keys and tell me what to do."
@@ -568,7 +568,7 @@ final class AppState: ObservableObject {
     @Published var chatgptModels: [ChatGPTPlan.Model] = ChatGPTPlan.models(in: UserDefaults.standard.string(forKey: "chatgptModels") ?? "")
     /// Onboarding's "Signed in on this Mac": each agent CLI's own status check (category only).
     @Published var agentAccounts: [AgentCLI: AgentAccount] = [:]
-    /// Which AIs can be used now, for Settings > Models; replaced in tests.
+    /// Which AIs can be used now, for Settings > AI; replaced in tests.
     lazy var lookForModels: () -> Void = { [weak self] in
         guard let self else { return }
         AssistantMenu.refresh(self)
@@ -897,7 +897,7 @@ final class AppState: ObservableObject {
 
     /// Voice flags for the brain we start (a brain someone else runs keeps its own).
     /// The voice is set to stay on this Mac: the Whisper server or a speech
-    /// model downloaded in Settings > Voice. Live, which streams the mic, stays off.
+    /// model downloaded in Settings > Advanced > Voice. Live, which streams the mic, stays off.
     var voiceKeptLocal: Bool { voiceLocal || !speechModel.isEmpty }
     var brainArguments: [String] { BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments }
 
@@ -1079,12 +1079,12 @@ final class AppState: ObservableObject {
         BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: LiveProviders.forApp(liveProvider))
     }
 
-    /// The brain URL as Settings > Brain checks it (plain ws:// rules).
+    /// The brain URL as Settings > Advanced > Brain checks it (plain ws:// rules).
     var brainURLCheck: BrainLaunch.URLCheck {
         BrainLaunch.checkSessionURL(brainURL, allowedLANHost: allowedLANBrainHost)
     }
 
-    /// Always visible in Settings > Brain and the popover while the URL
+    /// Always visible in Settings > Advanced > Brain and the popover while the URL
     /// points away from this Mac: frames go to that machine. No token, key
     /// or query from the URL is in it.
     var remoteBrainNote: String? {
@@ -1098,7 +1098,7 @@ final class AppState: ObservableObject {
         session.flatMap { BrainLaunch.remoteNote($0.config.brainURL) }
     }
 
-    /// The LAN host Settings > Brain may offer to allow for plain ws://.
+    /// The LAN host Settings > Advanced > Brain may offer to allow for plain ws://.
     var lanHostAwaitingAllow: String? {
         if case .plainLANNotAllowed(let host) = brainURLCheck { return host }
         return nil
@@ -1150,7 +1150,7 @@ final class AppState: ObservableObject {
     var missingKey: String? {
         let p = BrainLaunch.provider(named: provider)
         guard let account = p.keyAccount, !KeychainStore.has(account: account) else { return nil }
-        return "\(p.name) needs a key. Paste it in Settings > Models."
+        return "\(p.name) needs a key. Paste it in Settings > AI."
     }
 
     /// The active task of this session. A record left "active" by an
@@ -1226,7 +1226,7 @@ final class AppState: ObservableObject {
         askWiderScopeOnce()
         let check = brainURLCheck
         guard case .ok(let url) = check else {
-            let why = BrainLaunch.refusal(check) ?? "Enter a valid ws:// or wss:// address in Settings > Models > Brain."
+            let why = BrainLaunch.refusal(check) ?? "Enter a valid ws:// or wss:// address in Settings > Advanced > Brain."
             status = .unreachable(why)
             brainNote = why
             failPending(why)
@@ -1236,7 +1236,7 @@ final class AppState: ObservableObject {
         if firstLook, !OnboardingFlow.firstLookAllowed(autoStartBrain: autoStartBrain, brainURL: url.absoluteString,
                                                        sessionOpen: false) {
             status = .off
-            failPending("The first look needs Starfall to start its own brain on this Mac (Settings > Models > Brain).")
+            failPending("The first look needs Starfall to start its own brain on this Mac (Settings > Advanced > Brain).")
             return
         }
         status = .connecting
@@ -1657,6 +1657,7 @@ final class AppState: ObservableObject {
             self?.demoSaid = text
             self?.showAnswer(text)
         }
+        s.events.answer = { [weak s] text in s?.events.say(AnswerBlock.unformatted(text)) }
         s.events.label = { [weak self] l in self?.label = BuddyState(label: l.label) }
         // The companion shows the brain's resting Listening only while the
         // mic is open; the stall stop (`checkMicrophoneAudio`) closes it too.
@@ -2271,7 +2272,7 @@ final class AppState: ObservableObject {
     func beginConversation() {
         guard manualStep == nil else { return }
         guard !listening, !live, !conversation, status == .connected, voiceKeptLocal else {
-            subtitle = Caption(title: "대화", text: sfText(voiceKeptLocal ? "Checking the connection. Press again in a moment." : "Choose speech recognition on this Mac in Settings > Voice."), point: nil)
+            subtitle = Caption(title: "대화", text: sfText(voiceKeptLocal ? "Checking the connection. Press again in a moment." : "Choose speech recognition on this Mac in Settings > Advanced > Voice."), point: nil)
             return
         }
         settlingSpeech = false

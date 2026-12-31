@@ -3,7 +3,7 @@ import Carbon
 import FreefallCore
 import SwiftUI
 
-/// Shows a shortcut and records a new one: press Change, then the keys.
+/// Shows a shortcut and records a new one: click it, then press the keys.
 /// Esc cancels. A shortcut macOS already uses is refused with the reason;
 /// so is one that switches the input source on this Mac.
 struct ShortcutRecorder: View {
@@ -11,6 +11,7 @@ struct ShortcutRecorder: View {
     /// The other Freefall shortcuts: a new one must differ from each.
     var others: [Shortcut?]
     var clearable: Bool
+    var caption = ""  // beside the keys
     var onSet: (Shortcut?) -> Void
 
     /// Turns Starfall's own shortcuts off and on: a registered one never reaches the recorder.
@@ -24,20 +25,24 @@ struct ShortcutRecorder: View {
     @ViewState private var problem: ShortcutRules.Conflict?
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Keycap(text: recording ? (held.isEmpty ? sfText("Press keys") : held + " + …") : current?.display ?? sfText("None"))
-                Button(sfText(recording ? "Cancel" : "Change")) { recording ? stop() : start() }
+                Button { recording ? stop() : start() } label: {
+                    Text(recording ? (held.isEmpty ? sfText("Press keys") : held + " + …") : current?.display ?? sfText("Set keys…"))
+                        .fontWeight(current == nil || recording ? .regular : .semibold)
+                }
+                .help(sfText(recording ? "Cancel" : "Change"))
                 if clearable, current != nil, !recording {
                     Button(sfText("Remove")) {
                         problem = nil
                         onSet(nil)
                     }
                 }
+                if !caption.isEmpty { Text(caption).padding(.leading, 4) }
             }
             if let p = problem ?? current.flatMap({ ShortcutRules.conflict($0, others: others.compactMap { $0 }) }) {
                 Text(sfMessage(p.message)).font(T.caption).foregroundStyle(p.blocking ? P.cutawayText : P.holdText)
-                    .multilineTextAlignment(.trailing).frame(maxWidth: 280, alignment: .trailing)
+                    .frame(maxWidth: 300, alignment: .leading)
             }
         }
         .onDisappear { stop() }

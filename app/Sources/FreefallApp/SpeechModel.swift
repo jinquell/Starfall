@@ -6,7 +6,7 @@ import SwiftUI
 /// The on-device speech models: asks the brain's `speech-model` command to
 /// check, download or remove them, one at a time, and follows its output.
 /// The states live in `SpeechInstall` (FreefallCore), which is tested.
-/// Used by Settings > Voice and by the Voice step of onboarding.
+/// Used by Settings > Advanced > Voice and by the Voice step of onboarding.
 final class SpeechModels: ObservableObject {
     @Published private(set) var flow = SpeechInstall()
     @Published var available = true
@@ -139,7 +139,7 @@ final class SpeechModels: ObservableObject {
     }
 }
 
-/// Settings > Voice: who turns speech into text. One list, like Settings >
+/// Settings > Advanced > Voice: who turns speech into text. One list, like Settings >
 /// Models: the row in use, what is ready, and what can be downloaded.
 struct SpeechRecognitionSection: View {
     @ObservedObject var state: AppState

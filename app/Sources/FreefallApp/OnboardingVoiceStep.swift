@@ -3,7 +3,7 @@ import FreefallCore
 import SwiftUI
 
 /// Step 3, Voice: the talk shortcut, then speech to text. The on-device
-/// models are the installer from Settings > Voice (`SpeechModels`): size,
+/// models are the installer from Settings > Advanced > Voice (`SpeechModels`): size,
 /// installed state, the recommended default, download progress and Cancel.
 /// Nothing downloads until the user picks a model, and nothing is bundled in
 /// the DMG; every file is checked against its SHA-256 by the brain before it
@@ -66,7 +66,7 @@ extension OnboardingView {
             Text(sfText("Speech to text")).font(.system(.headline)).foregroundStyle(OB.ink)
                 .obLabel("Speech to text").accessibilityAddTraits(.isHeader)
             if !speech.available {
-                Text(sfText("On-device speech needs Python 3.12 or 3.13 in this brain. You can still use the cloud, or set it up later in Settings > Voice."))
+                Text(sfText("On-device speech needs Python 3.12 or 3.13 in this brain. You can still use the cloud, or set it up later in Settings > Advanced > Voice."))
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             } else if speech.needsRuntime {
                 Text(sfText("On-device speech is not part of this copy. You can still use the cloud."))
@@ -103,7 +103,7 @@ extension OnboardingView {
 
     var speechNote: String {
         state.speechModel.isEmpty
-            ? "Nothing downloads until you pick a model. You can continue without one and pick it later in Settings > Voice."
+            ? "Nothing downloads until you pick a model. You can continue without one and pick it later in Settings > Advanced > Voice."
             : "Your voice stays on this Mac, so Live mode stays off. The text of what you say still goes to your model."
     }
 

@@ -162,7 +162,7 @@ def next_step(exc: BaseException) -> str | None:
     for e in _chain(exc):
         status = _status(e)
         if status in (401, 403):
-            return "Re-enter the key in Settings > Models (or check the key variable for the command line)."
+            return "Re-enter the key in Settings > AI (or check the key variable for the command line)."
         if status == 429:
             return "Wait a minute or pick another model."
         if status in BLIP_STATUS:

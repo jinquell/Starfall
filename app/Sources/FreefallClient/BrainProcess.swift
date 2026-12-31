@@ -109,7 +109,7 @@ public final class BrainProcess {
     }
 
     /// The brain URL's port is held by another program and our brain listens
-    /// on the next free one: one sentence for Settings > Models > Brain, else nil.
+    /// on the next free one: one sentence for Settings > Advanced > Brain, else nil.
     public var movedNote: String? {
         tokenLock.lock()
         defer { tokenLock.unlock() }

@@ -924,7 +924,7 @@ def test_live_without_a_key_keeps_the_socket_and_says_which_key(monkeypatch):
     off, on = asyncio.run(run())
     assert off["on"] is False
     assert off["error"] == (
-        "Live needs a Gemini API key: add one in Settings > Models (GEMINI_API_KEY), then turn Live on again"
+        "Live needs a Gemini API key: add one in Settings > AI (GEMINI_API_KEY), then turn Live on again"
     )
     assert on["on"] is True
 

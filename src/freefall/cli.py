@@ -569,7 +569,7 @@ def selected_key_report(cfg: Config, app_provider: str | None, app_key_saved: bo
         elif app_key_saved is False:
             lines.append(
                 f"FAIL: Freefall.app uses {app_provider}, but no {account} is saved in the app yet, so every "
-                "request in the app fails. Paste it in Freefall > Settings > Models."
+                "request in the app fails. Paste it in Freefall > Settings > AI."
             )
         else:
             lines.append(f"Freefall.app uses {app_provider}; could not check the Keychain for {account}.")
@@ -708,7 +708,7 @@ def _model_fixes(
             "No model is reachable: no API key in the environment and no local server running. Pick one: "
             "export OPENROUTER_API_KEY=... (one key, many models), start Ollama (ollama serve), or "
             "use your ChatGPT plan: sign in once with python -m freefall.providers.chatgpt_plan login, then --provider chatgpt:. "
-            "Using the app instead? Paste the key in Freefall.app > Settings > Models; the app hands it "
+            "Using the app instead? Paste the key in Freefall.app > Settings > AI; the app hands it "
             "only to the brain it starts, not to this terminal. To try it with no model at all: "
             "freefall run --provider fake:demo --text hi"
         )
@@ -744,7 +744,7 @@ def _model_fixes(
     if app_name and app_account and app_key_saved is False:
         fixes.append(
             f"Freefall.app uses {app_name}, which needs {app_account}, but none is saved in the app, so "
-            f"every request in the app fails. Paste the key in Freefall > Settings > Models, or pick "
+            f"every request in the app fails. Paste the key in Freefall > Settings > AI, or pick "
             "Local there to use Ollama on this Mac with no key."
         )
 
@@ -841,7 +841,7 @@ def voice_check(cfg: Config, probe=None) -> tuple[str, str | None]:
         # Not a problem to fix: typing works, and no audio goes anywhere.
         return (
             "off (your model runs on this computer; pick a speech model here with --stt parakeet:v3 "
-            "or Settings > Voice, or set stt to choose a hosted one)",
+            "or Settings > Advanced > Voice, or set stt to choose a hosted one)",
             None,
         )
     if local_speech.is_local(cfg.stt):
@@ -2147,7 +2147,7 @@ def serve_notes(cfg: Config) -> list[str]:
         if from_app is not None:
             notes.append(
                 f"model {cfg.provider} needs {env}, which is not saved in Freefall.app: tasks will fail "
-                "until you paste it in Settings > Models or pick another model"
+                "until you paste it in Settings > AI or pick another model"
             )
         elif sys.platform == "win32":
             notes.append(

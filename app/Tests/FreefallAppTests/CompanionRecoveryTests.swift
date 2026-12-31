@@ -184,7 +184,7 @@ struct CompanionRecoveryTests {
             done()
         }
         state.model = "qwen3-vl:8b-instruct"
-        state.brainSettingsChanged()  // what Settings > Models does on a pick
+        state.brainSettingsChanged()  // what Settings > AI does on a pick
         #expect(stopped && brainStarts == 1 && starts() == 0 && state.reconnectAttempt == 0)
         #expect(state.overlay.model.labelText != CompanionNotice.reconnecting(reason: "", attempt: 1, of: 5).short)
         #expect(state.answer == "84 × 36 = 3024" && !state.answerIsProblem, "the answer card stays")

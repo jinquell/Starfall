@@ -141,7 +141,7 @@ import Testing
         #expect(BrainProcess.nextFreePort(after: 65535, count: 10) { _ in true } == nil)
         #expect(BrainProcess.fallbackPorts == 10)
         let why = BrainLaunch.portsTakenMessage(port: 8785, count: 10)
-        #expect(why.contains("Port 8785 and the next 10") && why.contains("lsof -nP -iTCP:8785") && why.contains("Settings > Models > Brain"))
+        #expect(why.contains("Port 8785 and the next 10") && why.contains("lsof -nP -iTCP:8785") && why.contains("Settings > Advanced > Brain"))
     }
 
     @Test func aPlainListenerOrNothingIsNotAFreefallBrain() {
@@ -196,7 +196,7 @@ import Testing
         #expect(b.listeningPort == nil && b.movedNote == nil)
     }
 
-    /// The user picks another port in Settings > Models > Brain while our brain runs
+    /// The user picks another port in Settings > Advanced > Brain while our brain runs
     /// on the port it moved to: that brain is not the one for the new URL
     /// (no owner token there), so it stops and ours starts on the new port.
     @Test(.enabled(if: BrainProcessTests.hasVenv)) func aNewBrainPortWhileOurMovedBrainRunsStartsItThere() throws {

@@ -61,7 +61,7 @@ def test_spoken_request_without_key_says_no_key_not_speech_failure(monkeypatch):
             err = await _next_error(ws)
             assert err == {
                 "code": "missing_key",
-                "message": "No key for Anthropic. Add it in Settings > Models, or export ANTHROPIC_API_KEY=<your key>.",
+                "message": "No key for Anthropic. Add it in Settings > AI, or export ANTHROPIC_API_KEY=<your key>.",
             }
             assert s.job is None
 
@@ -79,11 +79,11 @@ def test_spoken_request_without_key_says_no_key_not_speech_failure(monkeypatch):
             "linux",
             "No key for OpenRouter. Run export OPENROUTER_API_KEY=<your key>, then start Freefall from that terminal.",
         ),
-        ("macos", "No key for OpenRouter. Add it in Settings > Models, or export OPENROUTER_API_KEY=<your key>."),
+        ("macos", "No key for OpenRouter. Add it in Settings > AI, or export OPENROUTER_API_KEY=<your key>."),
     ],
 )
 def test_the_missing_key_fix_fits_the_clients_platform(monkeypatch, platform, message):
-    """Windows and Linux clients have no Settings > Models: name the command that sets the key there."""
+    """Windows and Linux clients have no Settings > AI: name the command that sets the key there."""
     _clear_keys(monkeypatch)
 
     async def run():

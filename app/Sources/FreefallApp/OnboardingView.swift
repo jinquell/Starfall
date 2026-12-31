@@ -319,7 +319,7 @@ struct OnboardingView: View {
                 Text(sfMessage(state.sendingText) + ". " + sfText(Disclosure.privateModeMultiAppNote))
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(sfText(Disclosure.privateModeHint) + " " + sfText("Turn it on here or later in Settings > Privacy."))
+                Text(sfText(Disclosure.privateModeHint) + " " + sfText("Turn it on here or later in Settings."))
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -395,7 +395,7 @@ struct OnboardingView: View {
             }
         }
         if !allNeededGranted {
-            Text(sfText("Not now? Continue, and turn them on later in Settings > Privacy. If macOS asks to quit and reopen, setup comes back here."))
+            Text(sfText("Not now? Continue, and turn them on later in Settings. If macOS asks to quit and reopen, setup comes back here."))
                 .font(.callout).foregroundStyle(OB.ink2).padding(.top, 16).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -520,7 +520,7 @@ struct OnboardingView: View {
                             ? "It acts without asking, also when it sends or deletes. Payments and passwords are left to you."
                             : state.confirmRisky
                             ? "It asks first before sends, deletes, purchases, payments and passwords."
-                            : "Asking first is off. Turn it on in Settings > Safety.")
+                            : "Asking first is off. Turn it on in Settings > Advanced.")
             }
             VStack(spacing: 10) {
                 OBSwitch(title: "Open Starfall at login", detail: launchNote,

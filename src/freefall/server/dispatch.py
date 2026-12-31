@@ -391,7 +391,7 @@ class DryRunOnly(ValueError):
         super().__init__(message)
 
 
-# How the apps name each keyed vendor (Settings > Models).
+# How the apps name each keyed vendor (Settings > AI).
 VENDOR_NAMES = {
     "openrouter": "OpenRouter",
     "openai": "OpenAI",
@@ -416,7 +416,7 @@ class MissingKey(ValueError):
         if os.environ.get("FREEFALL_APP_KEYS") is not None:
             # Freefall.app started this brain (cli.APP_KEYS_ENV) and strips
             # inherited keys from it: a variable would never reach it.
-            super().__init__(f"No key for {name}. Paste it in Settings > Models.")
+            super().__init__(f"No key for {name}. Paste it in Settings > AI.")
         elif platform == "windows":
             # The Windows client has no settings screen. The brain keeps the
             # user's environment, and setx keeps the key for every later start.
@@ -424,7 +424,7 @@ class MissingKey(ValueError):
         elif platform == "linux":
             super().__init__(f"No key for {name}. Run export {env}=<your key>, then start Freefall from that terminal.")
         else:
-            super().__init__(f"No key for {name}. Add it in Settings > Models, or export {env}=<your key>.")
+            super().__init__(f"No key for {name}. Add it in Settings > AI, or export {env}=<your key>.")
 
 
 SCRIPTED_VENDORS = {"fake"}

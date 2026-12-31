@@ -643,6 +643,7 @@ enum AppWindows {
             view = AnyView(PopoverView(state: state).background(.regularMaterial))
         }
         let host = NSHostingController(rootView: view)
+        if name == "settings" { host.safeAreaRegions = [] }  // its drawing runs under the title bar
         let w = NSWindow(contentViewController: host)
         w.styleMask = style
         w.title = title

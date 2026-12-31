@@ -145,7 +145,7 @@ def report(
         )
     if talk:
         fixes.append(
-            f"Starfall.app's talk shortcut does not work: {talk} Pick another in Starfall > Settings > Shortcuts."
+            f"Starfall.app's talk shortcut does not work: {talk} Pick another in Starfall > Settings."
         )
     return lines, fixes
 

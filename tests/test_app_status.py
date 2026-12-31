@@ -66,7 +66,7 @@ def test_talk_shortcut_problem_is_a_fix():
     _, fixes = app_status.report(status(talk_shortcut_problem="⌥Space is already used by another app."), None, now=NOW)
     assert fixes == [
         "Starfall.app's talk shortcut does not work: ⌥Space is already used by another app. "
-        "Pick another in Starfall > Settings > Shortcuts."
+        "Pick another in Starfall > Settings."
     ]
 
 

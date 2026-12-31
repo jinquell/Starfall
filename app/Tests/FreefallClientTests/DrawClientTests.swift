@@ -67,6 +67,17 @@ import Testing
         #expect(s.executor.postedCount == 0)
     }
 
+    /// The app shows an answer in its own card, so the overlay draws no second one.
+    @Test func theAppsCardTakesTheAnswer() async {
+        let (s, done, _) = session()
+        var shown: [String] = []
+        s.events.answer = { shown.append($0) }
+        await run(s, done, [#"answer "It is **1,334**.""#, "box 10 10 20 20"])
+        #expect(shown == ["It is **1,334**."] && done.value.allSatisfy { $0.1.ok })
+        #expect(s.overlay?.drawing.store.items.map(\.spec.shape) == [.box])
+        #expect(AnswerBlock.unformatted("## Export\n1. Pick **PDF**\n- [Save](https://x.test)") == "Export\n1) Pick PDF\n• Save")
+    }
+
     @Test func drawLinesRunInEveryModeAndPostNothing() async {
         for mode in [InputMode.dryRun, .background] {
             let (s, done, _) = session(mode: mode)

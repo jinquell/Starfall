@@ -59,7 +59,7 @@ def test_a_config_model_on_another_service_does_not_replace_the_app_choice(tmp_p
     cfg = load_config(path, app_provider=APP_DEFAULT)
     assert cfg.provider == APP_DEFAULT
     assert "app chose ollama:qwen2.5vl:7b on another service" in cfg.provider_note
-    assert "Settings > Models" in cfg.provider_note
+    assert "Settings > AI" in cfg.provider_note
     # The Demo model in the app stays the Demo model.
     assert load_config(path, app_provider="fake:demo").provider == "fake:demo"
 
@@ -101,7 +101,7 @@ def test_a_404_names_the_model_and_where_it_is_set(monkeypatch):
     text = str(caught.value)
     assert text.startswith("HTTP 404 from 127.0.0.1: Model 'qwen2.5vl:7b' not found. Available models:")
     assert 'asked this server for the model "ollama:qwen2.5vl:7b", from the `provider` setting' in text
-    assert 'provider = "ollama:<model name>"' in text and "Settings > Models" in text
+    assert 'provider = "ollama:<model name>"' in text and "Settings > AI" in text
 
 
 def test_other_errors_get_no_model_hint(monkeypatch):

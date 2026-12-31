@@ -61,7 +61,7 @@ struct OnboardingKeyForm {
 }
 
 /// Step 1: the plans you already pay for and the model on this Mac first, as
-/// in Settings > Models, then an API key (into the login Keychain, checked
+/// in Settings > AI, then an API key (into the login Keychain, checked
 /// before it is saved), then the Demo model.
 extension OnboardingView {
     static let manualProviders: [(value: String, title: String)] = BrainLaunch.providers.filter { $0.keyAccount != nil }.map { ($0.name, $0.name) }

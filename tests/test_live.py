@@ -1852,7 +1852,7 @@ def test_live_missing_key_keeps_session_available_for_retry(monkeypatch, capsys)
             assert event.args == ("live.state",) and event.kwargs["on"] is False
             assert event.kwargs["provider"] == spec
             assert "GEMINI_API_KEY" in event.kwargs["error"]
-            assert event.kwargs["error"].startswith("Live needs a Gemini API key: add one in Settings > Models")
+            assert event.kwargs["error"].startswith("Live needs a Gemini API key: add one in Settings > AI")
             await s.receive(json.dumps({"type": "live.start", "data": {}}))
             assert s.live is not None
         finally:

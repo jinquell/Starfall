@@ -174,7 +174,7 @@ def live_start_reason(exc: BaseException, spec: str) -> str:
     vendor = split_spec(spec)[0] if ":" in spec else spec
     if vendor in LIVE_KEYS and text.startswith("no ") and "API key" in text:
         company, account = LIVE_KEYS[vendor]
-        return f"Live needs a {company} API key: add one in Settings > Models ({account}), then turn Live on again"
+        return f"Live needs a {company} API key: add one in Settings > AI ({account}), then turn Live on again"
     return " ".join(redact(f"{type(exc).__name__}: {text}").split())[:300]
 
 
@@ -1225,16 +1225,16 @@ class Session:
                     f"No {exc.vendor_label} speech key. See Settings.",
                     "No speech key. See Settings.",
                 ),
-                f"No key for {exc.vendor_label} speech to text. Add it in Settings > Models, or pick "
-                "a speech model on this Mac in Settings > Voice. You can still type.",
+                f"No key for {exc.vendor_label} speech to text. Add it in Settings > AI, or pick "
+                "a speech model on this Mac in Settings > Advanced > Voice. You can still type.",
                 fallback=True,
             )
         except SpeechOff:
             # public #1220: a local planner sends no voice to a hosted service.
             await self.audio_error(
-                _fit("Pick a speech model in Settings > Voice.", "Voice is off. See Settings."),
+                _fit("Pick one in Settings > Advanced > Voice.", "Voice is off. See Settings."),
                 "Your model runs on this computer, so push to talk does not send your voice to a hosted "
-                "speech service. Pick a speech model on this computer in Settings > Voice, or set stt to "
+                "speech service. Pick a speech model on this computer in Settings > Advanced > Voice, or set stt to "
                 "choose one. Nothing was sent. You can still type.",
                 fallback=True,
             )
