@@ -2813,9 +2813,10 @@ public final class ClientSession {
                                readOpener: readFocusOpener, expected: cmd.expect_focus,
                                readFocus: { app in readNow(app).map { ($0.role, $0.title, $0.context) } })
         let tableTime = cmd.expect_focus?.table_seq.flatMap { seq in history.entries.last(where: { $0.seq == seq })?.ts }
-        let ownTable = cmd.frame_seq.flatMap { frameContainers[$0] }
+        // The tables the gate had: the line's own and the one fetched after the read.
+        let shown = [cmd.frame_seq, cmd.expect_focus?.table_seq].compactMap { $0.flatMap { frameContainers[$0] } }.flatMap { $0 }
         check.readSince = Self.readSince(expected: cmd.expect_focus, answer: lastFocusAnswer, tableTime: tableTime,
-                                         ownTable: ownTable)
+                                         shownIn: shown)
         return check
     }
 
@@ -2823,17 +2824,18 @@ public final class ClientSession {
     /// the line's `expect_focus` names the element it read and the gate
     /// judged it on a screen that showed the read's container: one from at
     /// or after the read (`table_seq`, a frame this client captured at
-    /// `tableTime`), or the line's own table (`ownTable`, the containers the
-    /// table read for the line's frame covered) when it covered the
-    /// container the read was in. nil otherwise (no expectation, another
+    /// `tableTime`), or one whose table covered the container the read was in
+    /// (`shownIn`, the containers of the line's own table and of the
+    /// `table_seq` one: its frame can be from just before the read, its
+    /// table is read later). nil otherwise (no expectation, another
     /// element, a container neither table showed, a frame this client no
     /// longer knows): the frame-time check.
     static func readSince(expected: WireCommand.ExpectFocus?,
                           answer: (t: Double, role: String, title: String, container: AXContainer?)?,
-                          tableTime: Double?, ownTable: [AXContainer]? = nil) -> Double? {
+                          tableTime: Double?, shownIn: [AXContainer] = []) -> Double? {
         guard let expected, let answer, answer.role == expected.role, answer.title == expected.title else { return nil }
         if let tableTime, tableTime >= answer.t { return answer.t }
-        if let read = answer.container, let ownTable, ownTable.contains(read) { return answer.t }
+        if let read = answer.container, shownIn.contains(read) { return answer.t }
         return nil
     }
 

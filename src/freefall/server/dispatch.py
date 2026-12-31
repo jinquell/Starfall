@@ -2218,13 +2218,19 @@ class SessionBrain(Brain):
         if not self.shows_app or self.elements is None or frame is None:
             return await super()._screen_after_read(read_t, frame)
         # A still window sends no new picture by itself, and the picture or its
-        # table can be late while the window opens. Asked again until then:
-        # without them the client refuses the line, which costs a whole turn.
+        # table can be late while the window opens: without them the client
+        # refuses the line, which costs a whole turn. One picture is kept until
+        # a table read for it or a later one is here: against the newest
+        # picture each time, the table would always be one behind.
         t0, asked, got = time.monotonic(), 0, None
-        while got is None and not self._stopping() and time.monotonic() - t0 < SCREEN_AFTER_READ_S:
+        while got is None and not self._stopping() and (left := t0 + SCREEN_AFTER_READ_S - time.monotonic()) > 0:
             asked += 1
             await self.executor.s.emit("starfall.frame.request", app="last")
-            got = await super()._screen_after_read(read_t, frame)
+            f = await self.ring.wait_next_after(frame.seq, read_t, min(left, loop_mod.FRESH_SCREEN_WAIT_S), None)
+            if f is not None:
+                left = max(0.0, t0 + SCREEN_AFTER_READ_S - time.monotonic())
+                t = await self.elements.wait_for(f.seq, f.width, f.height, left)
+                got = (f, t) if t is not None and t.frame_seq >= f.seq else None
         self._log("focus_screen", waited_s=round(time.monotonic() - t0, 3), asked=asked, ok=got is not None)
         return got
 

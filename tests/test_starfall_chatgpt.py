@@ -195,32 +195,39 @@ def test_the_app_a_line_went_to_is_pictured_at_once(monkeypatch, shows_app, line
     assert asyncio.run(go()) == [dict(app="last")] * pictures
 
 
-@pytest.mark.parametrize(
-    "shows_app, screens, limit, asked",
-    [
-        (True, ["new"], 9, 1),
-        (True, [None, None, None, "late"], 9, 4),
-        (True, [None], 0.0001, 1),  # given up: the client checks the line as before
-        (False, [None], 9, 0),
-    ],
-)
-def test_a_new_picture_is_asked_for_until_a_focus_read_has_one(monkeypatch, shows_app, screens, limit, asked):
-    from freefall.brain.loop import Brain
+@pytest.mark.parametrize("table_comes", [True, False])
+def test_a_focus_read_keeps_one_picture_until_a_table_for_it_is_here(monkeypatch, table_comes):
+    """Pictures keep coming and each table is read for the one before."""
+    from freefall.elements import ElementStore
     from freefall.server import dispatch
+    from freefall.types import DisplayGeometry, Frame
 
-    async def screen(*_):
-        await asyncio.sleep(0.001)
-        return left.pop(0)
+    monkeypatch.setattr(dispatch, "SCREEN_AFTER_READ_S", 0.3)
+    shown = DisplayGeometry(display_id=1, x=0, y=0, width_pt=10, height_pt=10, scale=1)
 
-    left = list(screens)
-    monkeypatch.setattr(Brain, "_screen_after_read", screen)
-    monkeypatch.setattr(dispatch, "SCREEN_AFTER_READ_S", limit)
-    s = session()
-    b = s.brain(planning=True)
-    b.shows_app, b._stopping = shows_app, lambda: False
-    assert asyncio.run(b._screen_after_read(0.0, "frame")) == screens[-1]
-    requests = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
-    assert requests == [dict(app="last")] * asked
+    async def go():
+        s = session()
+        b = s.brain(planning=True)
+        b.shows_app, b._stopping, b.elements = True, lambda: False, ElementStore()
+        push = lambda: s.ring.push(Frame(b"", 10, 10, s.clock.now(), display=shown))  # noqa: E731
+        push()
+        old = s.ring.newest()
+
+        async def screen():
+            while True:
+                await asyncio.sleep(0.01)
+                push()
+                seq = s.ring.newest().seq - 1 if table_comes else old.seq
+                b.elements.put(parse_table(dict(table="e", frame_seq=seq, frame=[10, 10], elements=[])))
+
+        task = asyncio.create_task(screen())
+        got = await b._screen_after_read(s.clock.now(), old)
+        task.cancel()
+        requests = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
+        assert requests == [dict(app="last")]
+        return got and got[1].frame_seq >= got[0].seq > old.seq
+
+    assert asyncio.run(go()) is (True if table_comes else None)
 
 
 @pytest.mark.parametrize("shows_app", [True, False])

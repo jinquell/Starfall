@@ -216,4 +216,17 @@ import Testing
                                     fieldFocus: { Issue.record("not asked"); return .blocked })
         #expect(out.ok && out.via == "ax-insert")
     }
+
+    /// The gate's table showed the window the read was in, but its frame was
+    /// taken just before the read: the line is checked from the read on.
+    @MainActor @Test func aTableThatShowsTheReadsWindowCountsThoughItsFrameIsOlder() {
+        let s = ClientSession(config: SessionConfig())
+        let document = AXContainer(AXUIElementCreateApplication(90_121))
+        s.lastFocusAnswer = (5.0, "AXTextArea", "", document)
+        var line = WireCommand(cmdID: "c_1", line: "type \"ab\"", mode: "background")
+        line.expect_focus = .init(role: "AXTextArea", title: "", table_seq: 7)
+        #expect(s.focusCheck(line, .type(text: "ab"), backend: s.executor)?.readSince == nil)
+        s.recordFrameContainers(seq: 7, containers: [document])
+        #expect(s.focusCheck(line, .type(text: "ab"), backend: s.executor)?.readSince == 5.0)
+    }
 }

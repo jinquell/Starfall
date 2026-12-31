@@ -84,7 +84,7 @@ import Testing
         #expect(ClientSession.readSince(expected: sheetField, answer: answer, tableTime: 4.9) == nil, "a table from before the read")
         #expect(ClientSession.readSince(expected: sheetField, answer: answer, tableTime: nil) == nil, "a frame this client no longer has")
         #expect(ClientSession.readSince(expected: sheetField, answer: answer, tableTime: 5.0) == 5.0)
-        #expect(ClientSession.readSince(expected: sheetField, answer: answer, tableTime: nil, ownTable: [main]) == nil,
+        #expect(ClientSession.readSince(expected: sheetField, answer: answer, tableTime: nil, shownIn: [main]) == nil,
                 "the line's own table covered only the main window: not what the read is in")
         // So the sheet opened after the frame (since 3) refuses the Return.
         var g = FocusGuard<AXContainer>()
@@ -93,7 +93,7 @@ import Testing
         g.record(sheet, at: 5)
         var c = ClientSession.FocusCheck(app: nil, guardReads: g, since: 3, read: { _ in sheet },
                                          expected: sheetField, readFocus: { _ in ("AXTextField", "Name", "") })
-        c.readSince = ClientSession.readSince(expected: sheetField, answer: answer, tableTime: 4.9, ownTable: [main])
+        c.readSince = ClientSession.readSince(expected: sheetField, answer: answer, tableTime: 4.9, shownIn: [main])
         #expect(c.refusalNow() == ClientSession.FocusCheck.containerMoved)
         c.readSince = ClientSession.readSince(expected: sheetField, answer: answer, tableTime: 5.4)
         #expect(c.refusalNow() == nil, "judged on a table after the read: the sheet is what the gate saw")
@@ -143,7 +143,7 @@ import Testing
         g.record(popover, at: 5)
         var c = ClientSession.FocusCheck(app: nil, guardReads: g, since: 3, read: { _ in popover },
                                          expected: quick, readFocus: { _ in ("AXTextField", "New Quick Event", "") })
-        c.readSince = ClientSession.readSince(expected: quick, answer: answer, tableTime: nil, ownTable: [main, popover])
+        c.readSince = ClientSession.readSince(expected: quick, answer: answer, tableTime: nil, shownIn: [main, popover])
         #expect(c.readSince == 5.0)
         #expect(c.refusalNow() == nil, "real-237 p1 runs")
         // A sheet that opens after the read still refuses it.
@@ -151,7 +151,7 @@ import Testing
         g.record(sheet, at: 6)
         c = ClientSession.FocusCheck(app: nil, guardReads: g, since: 3, read: { _ in sheet },
                                      expected: quick, readFocus: { _ in ("AXTextField", "New Quick Event", "") })
-        c.readSince = ClientSession.readSince(expected: quick, answer: answer, tableTime: nil, ownTable: [main, popover])
+        c.readSince = ClientSession.readSince(expected: quick, answer: answer, tableTime: nil, shownIn: [main, popover])
         #expect(c.refusalNow() == ClientSession.FocusCheck.containerMoved)
     }
 
@@ -172,11 +172,11 @@ import Testing
         g.record(compose, at: 5)
         var c = ClientSession.FocusCheck(app: nil, guardReads: g, since: 3, read: { _ in compose },
                                          expected: body, readFocus: { _ in ("AXWebArea", "message body", "") })
-        c.readSince = ClientSession.readSince(expected: body, answer: answer, tableTime: nil, ownTable: [viewer])
+        c.readSince = ClientSession.readSince(expected: body, answer: answer, tableTime: nil, shownIn: [viewer])
         #expect(c.readSince == nil)
         #expect(c.refusalNow() == ClientSession.FocusCheck.containerMoved)
         // No record for the line's frame proves nothing either.
-        #expect(ClientSession.readSince(expected: body, answer: answer, tableTime: nil, ownTable: nil) == nil)
+        #expect(ClientSession.readSince(expected: body, answer: answer, tableTime: nil, shownIn: []) == nil)
     }
 
     /// Each table read keeps the containers it covered, for a few frames.
