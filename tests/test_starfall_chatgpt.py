@@ -193,3 +193,13 @@ def test_the_app_a_line_went_to_is_pictured_at_once(monkeypatch, shows_app, line
 
     monkeypatch.setattr(Brain, "_dispatch", ran)
     assert asyncio.run(go()) == [dict(app="last")] * pictures
+
+
+@pytest.mark.parametrize("shows_app", [True, False])
+def test_a_new_picture_is_asked_for_when_a_focus_read_needs_one(shows_app):
+    s = session()
+    b = s.brain(planning=True)
+    b.shows_app, b.elements = shows_app, None
+    assert asyncio.run(b._screen_after_read(0.0, None)) is None
+    asked = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
+    assert asked == [dict(app="last")] * shows_app

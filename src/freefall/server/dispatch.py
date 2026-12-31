@@ -2209,6 +2209,11 @@ class SessionBrain(Brain):
             await self.executor.s.look_at_app(self)
         return why
 
+    async def _screen_after_read(self, read_t, frame):
+        if self.shows_app:  # a still window sends no new picture by itself
+            await self.executor.s.emit("starfall.frame.request", app="last")
+        return await super()._screen_after_read(read_t, frame)
+
     # Drive: the app this task's key lines go to. The session's target app
     # when it has one; else the app in front when the task's first turn
     # started, then the app each open line brought up (opened_app). None: the
