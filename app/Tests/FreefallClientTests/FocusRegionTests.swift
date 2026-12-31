@@ -26,4 +26,20 @@ import Testing
         #expect(ClientSession.queryPoint(ClientSession.focusQuery) == nil)
         #expect(ClientSession.queryPoint("@10,20") == CGPoint(x: 10, y: 20))
     }
+
+    /// An app in front with no window (Finder) is looked for once; one just
+    /// opened until its window shows; neither once another app is wanted.
+    @Test func windowIsWaitedForOnlyWhileTheAppIsOpeningAndWanted() async {
+        func run(_ seconds: Double, shownAt: Int, wantedUntil: Int = .max) async -> (Bool, Int) {
+            var looks = 0
+            let current = await ScreenCapturer.poll(for: seconds, while: { looks < wantedUntil }) {
+                looks += 1
+                return looks >= shownAt
+            }
+            return (current, looks)
+        }
+        #expect(await run(0, shownAt: .max) == (true, 1))
+        #expect(await run(4, shownAt: 3) == (true, 3))
+        #expect(await run(4, shownAt: .max, wantedUntil: 2) == (false, 2))
+    }
 }

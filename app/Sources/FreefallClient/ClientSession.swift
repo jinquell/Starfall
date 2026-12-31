@@ -697,7 +697,7 @@ public final class ClientSession {
                 if come { executor.showPage(app.pid) }
             }
         }
-        capturer?.focus(app)
+        capturer?.focus(app, opening: !front)
     }
 
     private var broughtForward: pid_t?

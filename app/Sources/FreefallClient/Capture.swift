@@ -219,13 +219,16 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     /// Only this app's front window is captured, also where other windows
     /// cover it: a whole wide display scaled to `maxEdge` is unreadable.
     private var wantedFocus: ProcessIdentity?
+    private var focusWait: TimeInterval = 0
     private var focusing = false
     private var started = false
     private var isFocused: Bool { options.mode == .screen && bound != nil }
 
     /// Capture `app` alone (nil: the whole display again), then send one
-    /// picture at once. No other frame goes out in between.
-    func focus(_ app: ProcessIdentity?) {
+    /// picture at once. No other frame goes out in between. `opening`: the
+    /// app was just opened and may not show its window yet. One that is in
+    /// front already and shows none (Finder) is not waited for.
+    func focus(_ app: ProcessIdentity?, opening: Bool = false) {
         guard options.mode == .screen, options.targetApp == nil else { return }
         queue.async { [self] in
             guard !stopped, !focusing || app != wantedFocus else { return }
@@ -238,6 +241,7 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
             }
             if app == nil, !focusing, !started { return }
             wantedFocus = app
+            focusWait = opening ? 4 : 0
             focusing = true
             regionPending = true  // drops every frame until the new filter is live
             filterGeneration &+= 1
@@ -246,19 +250,19 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func applyFocus() {
-        let want = wantedFocus
+        let want = wantedFocus, wait = focusWait
         guard let s = stream else { return }
         Task {
             var app: SCRunningApplication?
-            var content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-            if let want {  // an app just opened may not show its window yet
-                let deadline = Date().addingTimeInterval(4)
-                while true {
-                    app = content.flatMap { Self.capturableApp(pid: want.pid, in: $0) }
-                    if app != nil || stopped || !(Date() < deadline) { break }
-                    try? await Task.sleep(nanoseconds: 100_000_000)
-                    content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-                }
+            var content: SCShareableContent?
+            let current = await Self.poll(for: wait, while: { !stopped && queue.sync { wantedFocus == want } }) {
+                content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+                app = want.flatMap { w in content.flatMap { Self.capturableApp(pid: w.pid, in: $0) } }
+                return want == nil || app != nil
+            }
+            guard current else {  // another app was asked for meanwhile
+                queue.async { [self] in if !stopped { applyFocus() } }
+                return
             }
             var done: (full: DisplayGeometry, area: DisplayGeometry, filter: SCContentFilter)?
             if let content {
@@ -299,6 +303,18 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
                 onLog?("capture region \(Self.describe(result.area)) on display \(result.full.id)")
                 shoot()
             }
+        }
+    }
+
+    /// Runs `found` until it is true or `seconds` are over, at least once.
+    /// False as soon as `wanted` no longer holds.
+    static func poll(for seconds: TimeInterval, while wanted: () -> Bool, found: () async -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while true {
+            let done = await found()
+            if !wanted() { return false }
+            if done || !(Date() < deadline) { return true }
+            try? await Task.sleep(nanoseconds: 100_000_000)
         }
     }
 
