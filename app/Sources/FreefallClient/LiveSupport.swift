@@ -340,7 +340,7 @@ public enum AXSearch {
     }
 
     /// The menu item these keys (`Executor.chordKeys`) stand for in the app's own menus, when it can be chosen now.
-    static func menuItem(pid: pid_t, chord: Set<String>, within: TimeInterval = 0.5) -> ShortcutItem {
+    static func menuItem(pid: pid_t, chord: Set<String>, within: TimeInterval = 1.5) -> ShortcutItem {
         let root = AXNode.application(pid: pid)
         AXUIElementSetMessagingTimeout(root.element, 0.2)
         guard let bar = root.node(kAXMenuBarAttribute) else {
