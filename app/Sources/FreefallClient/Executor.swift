@@ -1599,13 +1599,31 @@ public final class Executor {
     }
 
     /// The app's own menu item for a shortcut. Replaceable in tests.
-    var shortcutItem: (pid_t, Set<String>) -> AXNode? = { AXSearch.menuItem(pid: $0, chord: $1) }
+    var shortcutItem: (pid_t, Set<String>) -> AXSearch.ShortcutItem = { AXSearch.menuItem(pid: $0, chord: $1) }
 
     /// An app that is not in front drops a posted Command shortcut without an
     /// error (cmd+n in TextEdit opened nothing): choose its menu item instead.
-    /// Nil when no item has these keys; the keys are then posted as before.
+    /// Nil when no item has these keys (looked twice: a busy app can leave
+    /// one out); the keys are then posted as before. Menus that stay
+    /// unreadable are a failure: posted keys would be dropped, and text meant
+    /// for the new document would go into the one already open.
     func pressShortcut(_ keys: [String], pid: pid_t, planned: [OSEvent]) -> ExecOutcome? {
-        guard frontmostPID() != pid, let item = shortcutItem(pid, Self.chordKeys(keys)) else { return nil }
+        guard frontmostPID() != pid else { return nil }
+        var found: AXNode?
+        var without = 0
+        let deadline = Date().addingTimeInterval(shortcutWait)
+        while found == nil {
+            switch shortcutItem(pid, Self.chordKeys(keys)) {
+            case .item(let item): found = item
+            case .none:
+                without += 1
+                if without == 2 { return nil }
+            case .unread:
+                if Date() >= deadline { return ExecOutcome(ok: false, error: Self.shortcutUnread, via: "none", planned: planned) }
+            }
+            if found == nil { usleep(50_000) }
+        }
+        guard let item = found else { return nil }
         let copy = copyProbe(.press(keys: keys), keysPID: pid)
         let t = clock.now()
         var observed = item.summary
@@ -1617,6 +1635,10 @@ public final class Executor {
         observed.merge(copiedText(copy)) { a, _ in a }
         return ExecOutcome(ok: true, via: "ax-menu", postedAt: t, observed: observed, planned: planned)
     }
+
+    static let shortcutUnread = "shortcut_not_available: the app's menu item for these keys cannot be chosen now; nothing was pressed"
+    /// How long a shortcut waits for the app's menus. Replaceable in tests.
+    var shortcutWait: TimeInterval = 1.5
 
     /// Presses a menu item. Replaceable in tests.
     var pressMenuItem: (AXNode) -> Bool = { $0.perform(kAXPressAction) }

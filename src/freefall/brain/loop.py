@@ -8620,6 +8620,8 @@ class Brain:
             ):
                 self._folder_told.add(app)
                 self.feedback.append(FOLDER_NOT_APP.format(line=cmd.as_written, name=app))
+        if res.via:
+            timing.extra["via"] = res.via
         if res.error:
             timing.extra["error"] = res.error
             self._not_run(cmd)

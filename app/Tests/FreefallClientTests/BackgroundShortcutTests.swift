@@ -16,7 +16,7 @@ import Testing
         e.frontmostPID = { front }
         e.webContentApp = { _ in web }
         e.drawsWebPages = { _ in false }
-        e.shortcutItem = { pid, keys in item && pid == 42 && keys == ["cmd", "n"] ? AXNode.application(pid: 42) : nil }
+        e.shortcutItem = { pid, keys in item && pid == 42 && keys == ["cmd", "n"] ? .item(AXNode.application(pid: 42)) : .none }
         var count = 0
         e.pressMenuItem = { _ in count += 1; return presses }
         _ = e.execute(.open(target: "FixtureApp"), mapping: nil)
@@ -42,5 +42,18 @@ import Testing
             _ = e.execute(.press(keys: ["cmd", "n"]), mapping: nil)
             #expect(count() == 0 && !poster.log.isEmpty)
         }
+    }
+
+    /// TextEdit, busy opening, lost cmd+n: the text went into the document already open.
+    @Test func menusNotReadYetAreReadAgainAndNeverCountAsPressed() {
+        let (e, poster, count) = executor()
+        var answers: [AXSearch.ShortcutItem] = [.unread, .none, .item(AXNode.application(pid: 42))]
+        e.shortcutItem = { _, _ in answers.removeFirst() }
+        #expect(e.execute(.press(keys: ["cmd", "n"]), mapping: nil).via == "ax-menu" && count() == 1)
+        e.shortcutItem = { _, _ in .unread }
+        e.shortcutWait = 0
+        let out = e.execute(.press(keys: ["cmd", "n"]), mapping: nil)
+        #expect(!out.ok && out.error == Executor.shortcutUnread && count() == 1)
+        #expect(poster.log.isEmpty)
     }
 }

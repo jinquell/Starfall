@@ -340,17 +340,27 @@ public enum AXSearch {
     }
 
     /// The menu item these keys (`Executor.chordKeys`) stand for in the app's own menus, when it can be chosen now.
-    static func menuItem(pid: pid_t, chord: Set<String>, within: TimeInterval = 0.5) -> AXNode? {
+    static func menuItem(pid: pid_t, chord: Set<String>, within: TimeInterval = 0.5) -> ShortcutItem {
         let root = AXNode.application(pid: pid)
         AXUIElementSetMessagingTimeout(root.element, 0.2)
-        guard let bar = root.node(kAXMenuBarAttribute) else { return nil }
+        guard let bar = root.node(kAXMenuBarAttribute) else {
+            var value: CFTypeRef?
+            let e = AXUIElementCopyAttributeValue(root.element, kAXMenuBarAttribute as CFString, &value)
+            return e == .noValue || e == .attributeUnsupported ? .none : .unread
+        }
         var found: AXNode?
-        eachShortcut(bar, until: Date().addingTimeInterval(within)) { item, combo in
+        let end = Date().addingTimeInterval(within)
+        eachShortcut(bar, until: end) { item, combo in
             if Executor.chordKeys(combo.components(separatedBy: "+")) == chord { found = item }
             return found == nil
         }
-        return found.flatMap { $0.enabled ? $0 : nil }
+        guard let found else { return Date() < end ? .none : .unread }
+        return found.enabled ? .item(found) : .unread
     }
+
+    /// `unread`: the menus were not read to the end, or the item cannot be
+    /// chosen right now (an app busy opening): not the same as no item.
+    enum ShortcutItem { case item(AXNode), none, unread }
 
     /// Each menu item that has a key, until `visit` returns false.
     private static func eachShortcut(_ bar: AXNode, until end: Date, _ visit: (AXNode, String) -> Bool) {
