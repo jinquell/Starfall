@@ -127,6 +127,11 @@ def crop_png(frame, a):
 READS_ITS_FRAME = frozenset({"inspect"})
 
 
+# How long a line waits for the picture and table a focus read needs, when
+# the frames show the app worked in.
+SCREEN_AFTER_READ_S = 1.8
+
+
 def stale(cmd, frame, latest, now):
     if cmd.verb in ELEMENT_REF_VERBS:
         return False  # the client re-reads the element itself before acting
@@ -2210,13 +2215,18 @@ class SessionBrain(Brain):
         return why
 
     async def _screen_after_read(self, read_t, frame):
-        # A still window sends no new picture by itself. Asked twice: without
-        # one the client refuses the line, and that costs a whole turn.
-        for _ in range(2 if self.shows_app else 0):
+        if not self.shows_app or self.elements is None or frame is None:
+            return await super()._screen_after_read(read_t, frame)
+        # A still window sends no new picture by itself, and the picture or its
+        # table can be late while the window opens. Asked again until then:
+        # without them the client refuses the line, which costs a whole turn.
+        t0, asked, got = time.monotonic(), 0, None
+        while got is None and not self._stopping() and time.monotonic() - t0 < SCREEN_AFTER_READ_S:
+            asked += 1
             await self.executor.s.emit("starfall.frame.request", app="last")
-            if (got := await super()._screen_after_read(read_t, frame)) is not None:
-                return got
-        return None if self.shows_app else await super()._screen_after_read(read_t, frame)
+            got = await super()._screen_after_read(read_t, frame)
+        self._log("focus_screen", waited_s=round(time.monotonic() - t0, 3), asked=asked, ok=got is not None)
+        return got
 
     # Drive: the app this task's key lines go to. The session's target app
     # when it has one; else the app in front when the task's first turn

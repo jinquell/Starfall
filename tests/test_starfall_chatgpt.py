@@ -196,17 +196,29 @@ def test_the_app_a_line_went_to_is_pictured_at_once(monkeypatch, shows_app, line
 
 
 @pytest.mark.parametrize(
-    "shows_app, screens, asked",
-    [(True, ["new"], 1), (True, [None, "late"], 2), (True, [None, None], 2), (False, [None], 0)],
+    "shows_app, screens, limit, asked",
+    [
+        (True, ["new"], 9, 1),
+        (True, [None, None, None, "late"], 9, 4),
+        (True, [None], 0.0001, 1),  # given up: the client checks the line as before
+        (False, [None], 9, 0),
+    ],
 )
-def test_a_new_picture_is_asked_for_when_a_focus_read_needs_one(monkeypatch, shows_app, screens, asked):
+def test_a_new_picture_is_asked_for_until_a_focus_read_has_one(monkeypatch, shows_app, screens, limit, asked):
     from freefall.brain.loop import Brain
+    from freefall.server import dispatch
 
-    monkeypatch.setattr(Brain, "_screen_after_read", AsyncMock(side_effect=screens))
+    async def screen(*_):
+        await asyncio.sleep(0.001)
+        return left.pop(0)
+
+    left = list(screens)
+    monkeypatch.setattr(Brain, "_screen_after_read", screen)
+    monkeypatch.setattr(dispatch, "SCREEN_AFTER_READ_S", limit)
     s = session()
     b = s.brain(planning=True)
-    b.shows_app = shows_app
-    assert asyncio.run(b._screen_after_read(0.0, None)) == screens[-1]
+    b.shows_app, b._stopping = shows_app, lambda: False
+    assert asyncio.run(b._screen_after_read(0.0, "frame")) == screens[-1]
     requests = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
     assert requests == [dict(app="last")] * asked
 
