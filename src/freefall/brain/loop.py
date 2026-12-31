@@ -10907,6 +10907,11 @@ class Brain:
             return False
         return not (self._spoke and asks_question(task))
 
+    def _only_answered(self) -> bool:
+        """The task asks a question, an answer line replied, and no action was
+        even tried in this run."""
+        return self._answered and not self.acted and asks_question(getattr(self, "task", "") or "")
+
     def _drawing_answers(self) -> bool:
         """The done turn only drew, and the drawing is the reply the task asks
         for (_draw_only_done's cases: a show task, a question answered with
@@ -12302,6 +12307,12 @@ class Brain:
         )
         answers = await self._decide([dq.step_done()], text=text, images=[frame])
         if answers and answers[0].probability is None and answers[0].backend == "local":
+            if self._only_answered():
+                # The answer is on screen and nothing was done that a screenshot
+                # could show: the check only cost time, and a slow one ended a
+                # right answer as not finished.
+                self._log("done_check_skipped", by="answer")
+                return table_proof.PROOF_P
             answers = await self._plan_done_check(text, frame) or answers
         wait = self._decide_blip
         if answers is None and wait is not None and retry_until is not None:

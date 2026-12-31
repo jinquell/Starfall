@@ -62,3 +62,27 @@ def test_a_chatgpt_plan_judges_its_own_done(p, status):
     result = asyncio.run(brain.run("open the video with the most views"))
     assert (result.status, result.verified_p) == (status, p)
     assert asked == [1] and len(clicks(backend)) == 1
+
+
+@pytest.mark.parametrize(
+    "script, task, checks, status",
+    [
+        ('answer "7"\ndone "7"\n', "3 더하기 4는 얼마야?", 0, "done"),
+        ('answer "7"\ndone "7"\n', "what is 3 plus 4?", 0, "done"),
+        # An action ran, or was only tried: the screen is still looked at.
+        ('click 10 10\nanswer "7"\ndone "7"\n', "what is 3 plus 4?", 1, "unverified"),
+        # Not a question, though a drawing may do it: still looked at.
+        ('circle 10 10 5\ndone "circled"\n', "circle the icon", 1, "unverified"),
+    ],
+)
+def test_only_an_answer_to_a_question_skips_the_check(script, task, checks, status, monkeypatch):
+    brain, _, _, _ = make(script, decider=LocalDecider(), dry_run=False, app_response_timeout_s=0.01)
+    _screen_moves_after_each_action(brain)
+    asked = []
+
+    async def check(text, frame):
+        asked.append(text)
+
+    monkeypatch.setattr(brain, "_plan_done_check", check)
+    result = asyncio.run(brain.run(task))
+    assert (len(asked), result.status) == (checks, status)
