@@ -1,4 +1,4 @@
-import ApplicationServices
+import AppKit
 import Foundation
 import Testing
 @testable import FreefallClient
@@ -126,6 +126,31 @@ import Testing
         s2.lastFinishedAt = 4
         let ok = await run(s2, "press return", frameSeq: nil)
         #expect(ok != nil && ok?.error != "stale_target")
+    }
+
+    /// Background, nothing shared: every focus read and the check before a
+    /// line are of the app keys go to, not of the app in front. TextEdit behind
+    /// another app had its first typed line refused, the front app being read.
+    @MainActor @Test func backgroundFocusIsReadInTheAppKeysGoTo() throws {
+        let keys = try #require(NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" })
+        let front = NSRunningApplication.current
+        func session(_ mode: InputMode, target: String? = nil, last: pid_t?) -> ClientSession {
+            var config = SessionConfig()
+            config.mode = mode
+            config.targetApp = target
+            let s = ClientSession(config: config)
+            s.appForAX = { _, _ in front }
+            s.executor.lastPID = last
+            return s
+        }
+        let s = session(.background, last: keys.processIdentifier)
+        #expect(s.focusApp() == keys)
+        let line = WireCommand(cmdID: "c_1", line: "type \"a b\"", mode: "background")
+        #expect(s.focusCheck(line, .type(text: "a b"), backend: s.executor)?.app == keys)
+        #expect(session(.background, last: nil).focusApp() == front)  // no app used yet
+        #expect(session(.drive, last: keys.processIdentifier).focusApp() == front)
+        // A shared app: only what appForAX gives.
+        #expect(session(.background, target: "FreefallNoSuchFixtureApp", last: keys.processIdentifier).focusApp() == front)
     }
 
     // MARK: - type #N while a modal dialog keeps focus

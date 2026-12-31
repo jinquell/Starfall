@@ -1313,6 +1313,14 @@ public final class ClientSession {
         Self.keysBundle(self.reportedKeysPID().flatMap { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier })
     }
 
+    /// The app whose keyboard focus is read, for every focus read and check:
+    /// Background keys go to the app used last, also behind another one.
+    func focusApp() -> NSRunningApplication? {
+        let last = config.mode == .background && config.targetApp == nil && !config.isPrivate
+            ? executor.lastPID.flatMap { NSRunningApplication(processIdentifier: $0) } : nil
+        return last ?? appForAX(config.targetApp, capturer?.bound)
+    }
+
     /// `ax.query` with `focus` (capability `ax.focus`): the focused element
     /// of the app keys go to, read after the command `after_cmd` finished.
     /// The answer has `focus` only when this client finished that command
@@ -1334,7 +1342,7 @@ public final class ClientSession {
             send(EventType.axResult, none)
             return
         }
-        let app = appForAX(config.targetApp, capturer?.bound)
+        let app = focusApp()
         let bundle = app?.bundleIdentifier
         let keys = keysBundleNow()
         let readFocus = readFocusNow, readContainer = readFocusContainer
@@ -2074,7 +2082,7 @@ public final class ClientSession {
             return
         }
         let trusted = AXPermission.trusted
-        let app = appForAX(config.targetApp, capturer?.bound)
+        let app = focusApp()
         let after = lastRanCmd
         let bundle = app?.bundleIdentifier
         let readContainer = readFocusContainer
@@ -2132,10 +2140,7 @@ public final class ClientSession {
             lastFocus = nil  // the focus of a process no longer (or not yet) shared
         } else if axTrusted(), !readingFocus {
             readingFocus = true
-            // Background keys go to the app used last, also behind another one.
-            let keysApp = config.mode == .background && config.targetApp == nil && !config.isPrivate
-                ? executor.lastPID.flatMap { NSRunningApplication(processIdentifier: $0) } : nil
-            let app = keysApp ?? appForAX(config.targetApp, capturer?.bound)
+            let app = focusApp()
             let after = lastRanCmd
             let bundle = app?.bundleIdentifier
             let readContainer = readFocusContainer
@@ -2803,7 +2808,7 @@ public final class ClientSession {
         let frameTime = cmd.frame_seq.flatMap { seq in history.entries.last(where: { $0.seq == seq })?.ts }
         // FocusCheck compares role and title only; the chrome field is not part of it.
         let readNow = readFocusNow
-        var check = FocusCheck(app: appForAX(config.targetApp, capturer?.bound), guardReads: focusGuard,
+        var check = FocusCheck(app: focusApp(), guardReads: focusGuard,
                                since: frameTime ?? lastFinishedAt ?? -Double.infinity, read: readFocusContainer,
                                readOpener: readFocusOpener, expected: cmd.expect_focus,
                                readFocus: { app in readNow(app).map { ($0.role, $0.title, $0.context) } })

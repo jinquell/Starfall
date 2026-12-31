@@ -94,7 +94,7 @@ extension ClientSession {
             then()
             return
         }
-        let app = appForAX(config.targetApp, capturer?.bound)
+        let app = focusApp()
         let after = lastRanCmd
         let bundle = app?.bundleIdentifier
         let read = readFocusNow, readContainer = readFocusContainer
