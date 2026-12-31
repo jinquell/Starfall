@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 import Testing
 @testable import FreefallClient
@@ -17,6 +18,8 @@ import Testing
         e.webContentApp = { _ in web }
         e.drawsWebPages = { _ in false }
         e.shortcutItem = { pid, keys in item && pid == 42 && keys == ["cmd", "n"] ? .item(AXNode.application(pid: 42)) : .none }
+        e.focusedWindow = { _ in nil }
+        e.newWindowWait = 0
         var count = 0
         e.pressMenuItem = { _ in count += 1; return presses }
         _ = e.execute(.open(target: "FixtureApp"), mapping: nil)
@@ -42,6 +45,22 @@ import Testing
             _ = e.execute(.press(keys: ["cmd", "n"]), mapping: nil)
             #expect(count() == 0 && !poster.log.isEmpty)
         }
+    }
+
+    /// The next line's text went into the old document while the new one opened.
+    @Test func aNewDocumentIsWaitedForBeforeTheNextLine() {
+        let (e, _, count) = executor()
+        let old = AXUIElementCreateApplication(90_131), new = AXUIElementCreateApplication(90_132)
+        var reads = 0
+        e.focusedWindow = { _ in
+            if count() == 1 { reads += 1 }
+            return reads > 2 ? new : old
+        }
+        e.newWindowWait = 30
+        #expect(e.execute(.press(keys: ["cmd", "n"]), mapping: nil).ok && reads == 3)
+        e.shortcutItem = { _, _ in .item(AXNode.application(pid: 42)) }
+        _ = e.execute(.press(keys: ["cmd", "b"]), mapping: nil)
+        #expect(count() == 2 && reads == 3)  // opens nothing: not waited for
     }
 
     /// TextEdit, busy opening, lost cmd+n: the text went into the document already open.

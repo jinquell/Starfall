@@ -1625,12 +1625,24 @@ public final class Executor {
         }
         guard let item = found else { return nil }
         let copy = copyProbe(.press(keys: keys), keysPID: pid)
+        // cmd+n, cmd+t, cmd+o: the next line is meant for the window it opens.
+        let opens = !Self.chordKeys(keys).isDisjoint(with: ["n", "t", "o"])
+        let before = opens ? focusedWindow(pid) : nil
         let t = clock.now()
         var observed = item.summary
         // An item that opens a dialog can answer late: never post the keys too.
         if !pressMenuItem(item) {
             observed["confirm"] = Self.unconfirmed
             observed["detail"] = "the menu item for these keys did not confirm the press"
+        }
+        // The new window comes after the press returns. Until then the app's
+        // focus is in the old one, and text typed next went into that document.
+        // shortcut: an item that opens no window (a new note in Notes) costs the
+        // whole wait, watch the focused element too if that is felt.
+        let shown = Date().addingTimeInterval(newWindowWait)
+        while opens, Date() < shown {
+            if let now = focusedWindow(pid), before.map({ !CFEqual($0, now) }) ?? true { break }
+            usleep(50_000)
         }
         observed.merge(copiedText(copy)) { a, _ in a }
         return ExecOutcome(ok: true, via: "ax-menu", postedAt: t, observed: observed, planned: planned)
@@ -1639,6 +1651,15 @@ public final class Executor {
     static let shortcutUnread = "shortcut_not_available: the app's menu item for these keys cannot be chosen now; nothing was pressed"
     /// How long a shortcut waits for the app's menus. Replaceable in tests.
     var shortcutWait: TimeInterval = 1.5
+
+    /// The window the app's keys go to. Replaceable in tests.
+    var focusedWindow: (pid_t) -> AXUIElement? = {
+        let app = AXNode.application(pid: $0)
+        AXUIElementSetMessagingTimeout(app.element, 0.2)
+        return app.node(kAXFocusedWindowAttribute)?.element
+    }
+    /// How long a shortcut that opens a window waits for it. Replaceable in tests.
+    var newWindowWait: TimeInterval = 1.5
 
     /// Presses a menu item. Replaceable in tests.
     var pressMenuItem: (AXNode) -> Bool = { $0.perform(kAXPressAction) }
