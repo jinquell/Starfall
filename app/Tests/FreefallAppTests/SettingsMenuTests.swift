@@ -90,3 +90,8 @@ import Testing
     #expect(AppState(store: d, testPauseFile: file).manualStep == nil)
 }
 #endif
+
+/// A test run wrote its own leftover lock into the installed app's file.
+@Test @MainActor func aTestRunHasNoWayToTheInstalledAppsLock() {
+    #expect(AppState.realPauseFile == nil)
+}

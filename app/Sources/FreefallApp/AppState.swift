@@ -680,6 +680,13 @@ final class AppState: ObservableObject {
     }
 
     private let pauseFile: URL?
+    /// The lock of the installed app. Nil outside an app bundle: a test run
+    /// copied a lock into its own settings and wrote it back here later, so
+    /// the app locked itself after the user had released it.
+    static var realPauseFile: URL? {
+        guard Bundle.main.bundleIdentifier != nil else { return nil }
+        return SettingsCopy.file.deletingLastPathComponent().appendingPathComponent("manual-pause")
+    }
     private static func markPause(_ kind: ManualHandoff.Kind, at url: URL?) {
         guard let url else { return }
         do {
@@ -757,8 +764,7 @@ final class AppState: ObservableObject {
          loginItem: LaunchAtLogin = LaunchAtLogin(), microphones: AudioInputListing = CoreAudioInputs(),
          mic: any MicrophoneStreaming = MicStreamer(), testPauseFile: URL? = nil) {
         self.defaults = store
-        let file = store === UserDefaults.standard
-            ? SettingsCopy.file.deletingLastPathComponent().appendingPathComponent("manual-pause") : testPauseFile
+        let file = store === UserDefaults.standard ? Self.realPauseFile : testPauseFile
         pauseFile = file
         var saved = store.object(forKey: Self.pauseKey).map { $0 as? String ?? "credentials" }
         if let file {
