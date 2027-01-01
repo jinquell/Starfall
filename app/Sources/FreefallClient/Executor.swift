@@ -1092,6 +1092,7 @@ public final class Executor {
                                           cursor: cursor)
         }
         let copy = copyProbe(cmd, keysPID: pid)
+        let fromSubject = cmd == .press(keys: ["tab"]) && held.isEmpty && inMailSubject(pid)
         let t = clock.now()
         do {
             try postAll(planned, to: .process(pid))
@@ -1099,6 +1100,15 @@ public final class Executor {
             return fail(refused.message)
         } catch {
             return fail("\(error)")
+        }
+        if case .press(let keys) = cmd, keys == ["tab"], held.isEmpty {
+            // Text that follows is not for the field the tab left. A password field
+            // stays noted: a dropped tab would leave the keys in it.
+            if lastFocused?.isSecure != true { lastFocused = nil }
+            guard !fromSubject || leaveMailSubject(pid) else {
+                return ExecOutcome(ok: false, error: "\(Self.inputNotFocused): the keyboard is still in the Subject field; "
+                    + "focus the message body by its number", via: "pid-events", postedAt: t, planned: planned, cursor: cursor)
+            }
         }
         var observed: [String: String] = ["pid": String(pid)]
         if let f = app.focused { observed.merge(f.summary.mapValues { $0 }, uniquingKeysWith: { a, _ in a }) }
@@ -1112,6 +1122,41 @@ public final class Executor {
         let app = AXNode.application(pid: pid)
         guard let node = app.focused ?? MailComposeBody.unnamedFocus(app), MailComposeBody.webAreaTakesTyping(node) else { return nil }
         return (FocusedInput(node), { _ = node.set(kAXFocusedAttribute, kCFBooleanTrue) })
+    }
+
+    /// The keyboard is in the Subject field of a Mail message. Replaceable in tests.
+    var inMailSubject: (pid_t) -> Bool = { pid in
+        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier?.lowercased() == MailComposeBody.bundleID
+            && AXNode.application(pid: pid).focused?.identifier == "Mail.subjectField"
+    }
+
+    /// Puts the keyboard in the message body of Mail's focused window. Replaceable in tests.
+    var focusMailBody: (pid_t) -> Void = { pid in
+        guard let window = AXNode.application(pid: pid).node(kAXFocusedWindowAttribute) else { return }
+        _ = MailComposeBody.body(in: window, isBody: { MailComposeBody.webAreaTakesTyping($0) }, children: { $0.children })?
+            .set(kAXFocusedAttribute, kCFBooleanTrue)
+    }
+
+    /// Mail behind another app drops a tab on some tries, and the message then
+    /// went into the subject. After a tab pressed there the body is next: when
+    /// the keyboard has not left, it is put there, at last with Mail in front
+    /// for a moment. False when it still has not left.
+    /// shortcut: Subject only, other fields keep a dropped tab; extend when one shows up.
+    private func leaveMailSubject(_ pid: pid_t) -> Bool {
+        func left() -> Bool {
+            for _ in 0..<5 {
+                if !inMailSubject(pid) { return true }
+                focusSleep(30_000)
+            }
+            return !inMailSubject(pid)
+        }
+        if left() { return true }
+        focusMailBody(pid)
+        if left() { return true }
+        guard let giveBack = borrowFront(pid, mayStay: false) else { return false }
+        defer { giveBack() }
+        focusMailBody(pid)
+        return left()
     }
 
     /// Mail behind another app takes the keys for its message body on some

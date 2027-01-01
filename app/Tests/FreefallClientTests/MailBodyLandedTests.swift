@@ -194,6 +194,40 @@ import Testing
             #expect(out.ok || out.error?.hasPrefix("typed_text_not_seen") == true)
         }
     }
+
+    /// A tab from the subject that Mail dropped left the message in the subject.
+    @Test func aDroppedTabStillLeavesTheSubject() {
+        // works: what moves the keyboard. tab, ax (behind), front (only in front), none.
+        for (works, asks) in [("tab", []), ("ax", []), ("front", [42, 7]), ("none", [42, 7])] as [(String, [pid_t])] {
+            let poster = RecordingPoster()
+            let ex = Executor(mode: .background, poster: poster)
+            ex.resolveOpen = { _ in .app(path: "/tmp/FixtureApp.app") }
+            ex.performOpen = { _, _ in nil }
+            ex.runningPID = { _ in 42 }
+            ex.typesIntoSecureField = { false }
+            ex.webContentApp = { _ in false }
+            ex.drawsWebPages = { _ in false }
+            ex.showsWindow = { _ in false }
+            ex.sinceUserKey = { 1_000 }
+            ex.userDragging = { false }
+            ex.settleBeforeGivingBack = 0
+            ex.focusSleep = { _ in }
+            var front: pid_t = 7, asked: [pid_t] = [], inSubject = true
+            ex.frontmostPID = { front }
+            ex.activate = { asked.append($0); front = $0 }
+            _ = ex.execute(.open(target: "FixtureApp"), mapping: nil)
+            (front, asked) = (7, [])
+            ex.inMailSubject = { _ in
+                if works == "tab", poster.log.contains(where: { $0.0.kind == .keyDown && $0.0.key == "tab" }) { inSubject = false }
+                return inSubject
+            }
+            ex.focusMailBody = { _ in if works == "ax" || (works == "front" && front == 42) { inSubject = false } }
+            let out = ex.execute(.press(keys: ["tab"]), mapping: nil)
+            #expect(out.ok == (works != "none"), "\(works) \(out.error ?? "")")
+            #expect(asked == asks, "\(works) \(asked)")
+            #expect(poster.log.filter { $0.0.kind == .keyDown }.count == 1, "the tab goes out once")
+        }
+    }
 }
 
 private enum EventPlannerCount {
