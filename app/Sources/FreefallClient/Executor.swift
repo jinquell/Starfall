@@ -689,15 +689,23 @@ public final class Executor {
             // Background presses in the app it works in, which stays behind the user's own.
             func aimed(at pid: pid_t) -> Bool { mode == .background ? targetPID(at: nil) == pid : frontmostPID() == pid }
             guard confirmed || (localMenu && MenuPath.isLocal(path)), held.keys.isEmpty, let pid = targetPID(at: nil), pid != ownPID,
-                  aimed(at: pid), let item = MenuPath.resolve(path, pid: pid),
                   aimed(at: pid) else {
                 return ExecOutcome(ok: false, error: "menu unavailable or unconfirmed", via: "none")
             }
-            let posted = clock.now()
-            guard AXUIElementPerformAction(item, kAXPressAction as CFString) == .success else {
-                return ExecOutcome(ok: false, error: "menu press failed", via: "ax-menu")
+            var why = ""
+            var item = menuLeaf(path, pid) { why = $0 }
+            // An app just opened behind another has its items off at first (as for a shortcut).
+            let deadline = Date().addingTimeInterval(mode == .background ? shortcutWait : 0)
+            while item == nil, Date() < deadline {
+                usleep(50_000)
+                item = menuLeaf(path, pid) { why = $0 }
             }
-            return ExecOutcome(ok: true, via: "ax-menu", postedAt: posted)
+            guard let item, aimed(at: pid) else {
+                return ExecOutcome(ok: false, error: "menu_not_available: \(why); nothing was chosen", via: "none")
+            }
+            // cmd+n, cmd+t, cmd+o: the next line is meant for the window it opens.
+            let opens = mode == .background && ["n", "t", "o"].contains(item.string(kAXMenuItemCmdCharAttribute)?.lowercased())
+            return chooseMenuItem(item, pid: pid, opens: opens)
         }
         if case .open(let name) = cmd { return open(name, activate: activate) }
         // The picture travels with the wire command; the session calls copyPicture.
@@ -1828,7 +1836,12 @@ public final class Executor {
             case .item(let item): found = item
             case .none:
                 without += 1
-                if without == 2 { return nil }
+                if without == 2 {
+                    // Dropped behind another app, and the words to search for went into the document.
+                    guard Self.chordKeys(keys) == ["cmd", "shift", "/"] else { return nil }
+                    return ExecOutcome(ok: false, error: "menu_not_available: Help search does not open behind another app; nothing was pressed",
+                                       via: "none", planned: planned)
+                }
             case .unread:
                 if Date() >= deadline { return ExecOutcome(ok: false, error: Self.shortcutUnread, via: "none", planned: planned) }
             }
@@ -1838,6 +1851,14 @@ public final class Executor {
         let copy = copyProbe(.press(keys: keys), keysPID: pid)
         // cmd+n, cmd+t, cmd+o: the next line is meant for the window it opens.
         let opens = !Self.chordKeys(keys).isDisjoint(with: ["n", "t", "o"])
+        var outcome = chooseMenuItem(item, pid: pid, opens: opens)
+        outcome.observed.merge(copiedText(copy)) { a, _ in a }
+        outcome.planned = planned
+        return outcome
+    }
+
+    /// Presses a menu item and, for one that `opens` a window, waits for it.
+    private func chooseMenuItem(_ item: AXNode, pid: pid_t, opens: Bool) -> ExecOutcome {
         let before = opens ? focusedWindow(pid) : nil
         let t = clock.now()
         var observed = item.summary
@@ -1845,7 +1866,7 @@ public final class Executor {
         // An item that opens a dialog can answer late: never post the keys too.
         if !pressMenuItem(item) {
             observed["confirm"] = Self.unconfirmed
-            observed["detail"] = "the menu item for these keys did not confirm the press"
+            observed["detail"] = "the menu item did not confirm the press"
         }
         // The new window comes after the press returns. Until then the app's
         // focus is in the old one, and text typed next went into that document.
@@ -1856,8 +1877,12 @@ public final class Executor {
             if let now = focusedWindow(pid), before.map({ !CFEqual($0, now) }) ?? true { break }
             usleep(50_000)
         }
-        observed.merge(copiedText(copy)) { a, _ in a }
-        return ExecOutcome(ok: true, via: "ax-menu", postedAt: t, observed: observed, planned: planned)
+        return ExecOutcome(ok: true, via: "ax-menu", postedAt: t, observed: observed)
+    }
+
+    /// The item a `menu` line names. Replaceable in tests.
+    var menuLeaf: ([String], pid_t, (String) -> Void) -> AXNode? = { path, pid, why in
+        MenuPath.resolve(path, pid: pid, why: why).map(AXNode.init)
     }
 
     static let shortcutUnread = "shortcut_not_available: the app's menu item for these keys cannot be chosen now; nothing was pressed"

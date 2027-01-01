@@ -36,6 +36,8 @@ def plain_note(text: str) -> str:
         out = cleaned
 
 
+# Behind another app Help does not open, and the searched words went into the document.
+_HELP_SEARCH_ROUTE = "or press cmd+shift+/ to search the Help menu, type the item name, then press down and return."
 _MAC_SHORTCUTS = """- Prefer keyboard shortcuts: cmd+space opens Spotlight, cmd+l focuses a browser address bar, cmd+t opens a new tab, cmd+tab switches apps.
 - Use app menus by keyboard, never by clicking the menu bar (in drive mode that click is refused): press the item's shortcut (cmd+o, cmd+s, cmd+,), or press cmd+shift+/ to search the Help menu, type the item name, then press down and return."""
 # Off macOS the shortcut key is ctrl; `cmd` (alias win) is the Windows or Super key.
@@ -161,11 +163,11 @@ SETTINGS_PAGES = (
 # With the Freefall app as the client, `open "Name"` opens and switches apps in
 # every mode. The terminal runner has no such command and keeps Spotlight.
 _MAC_SPOTLIGHT_LINE = """- Prefer keyboard shortcuts: cmd+space opens Spotlight, cmd+l focuses a browser address bar, cmd+t opens a new tab, cmd+tab switches apps."""
-_MAC_OPEN_LINES = """- Use menu "File > Save" for an exact app menu path (two or three titles, even when collapsed). Wait for confirmation and check the result.
+_MAC_OPEN_LINES = """- Use menu "File > Save" for an exact app menu path (two or three titles, even when collapsed), with the titles in the app's own language. Wait for confirmation and check the result.
 - To open an app or a folder, or to switch to an app, write open "Name" (open "Safari", open "TextEdit", open "Downloads"). Never use Spotlight (cmd+space) or cmd+tab for that: system-wide shortcuts do not reach the app you are working in.
 - To copy text, select it and press cmd+c, never copy a region: copy X Y W H puts a picture on the clipboard, so a paste gives an image, never the text. Select it while its app is in front: a whole line or paragraph (a headline, a title) with three clicks on it, click X Y left x3, which never cuts a word off; part of a line by a drag from its first to its last character. Or read it in the element list and type it in the other app instead of pasting. Once another window covers the text, never inspect a window behind it: open the first app again to read it.
 - In Finder, cmd+x does nothing to a file. To move one, select it, press cmd+c, go to the target folder, then press cmd+option+v; or drag the file onto the folder. Select the file with press #N on its own entry in the element list, not a click on its name: a click on the name of a selected file starts a rename (click an empty part of the window to leave it). Go to the target folder with press #N on its sidebar entry, the number from this turn's list (the sidebar order changes between runs), or with open "Documents"; paste only once the list shows that folder's files, and then press cmd+option+v at once: the file stays in its old folder until that paste moves it, so seeing it there is no reason to copy it again. drag takes screen points (drag X1 Y1 X2 Y2), never #N.
-- To reach another window of the same app, press cmd+grave (cmd and the ` key) to cycle its windows, or search the menus with cmd+shift+/ for the window's name.
+- To reach another window of the same app, press cmd+grave (cmd and the ` key) to cycle its windows, or choose it with menu "Window > its title".
 - In Notes, cmd+a selects the whole note: to add text, press cmd+down to reach the end of the note, then type. Never press cmd+a before typing into a note unless the task asks to replace all of it.
 - For a task that names a time in a video (skip to 2 minutes), pick a result whose length, shown on its thumbnail, is longer than that time.
 - Prefer keyboard shortcuts inside an app: cmd+l focuses a browser address bar, cmd+t opens a new tab, cmd+n a new window or document."""
@@ -425,6 +427,7 @@ def system_prompt(
         prompt = prompt.replace(_MAC_SPOTLIGHT_LINE, _MAC_OPEN_LINES).replace(
             "wait MS ", OPEN_COMMAND_LINE + "wait MS ", 1
         )
+        prompt = prompt.replace(_HELP_SEARCH_ROUTE, 'or write menu "File > Save". Never search the Help menu.')
         if not elements:
             for numbered, by_sight in FINDER_WITHOUT_ELEMENTS:
                 prompt = prompt.replace(numbered, by_sight)

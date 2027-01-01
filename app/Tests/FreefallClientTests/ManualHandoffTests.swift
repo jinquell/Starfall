@@ -4,6 +4,17 @@ import Testing
 import FreefallCore
 
 @MainActor struct ManualHandoffTests {
+    @Test func aYesRunsAMenuLineButNeverOpensAPasswordField() {
+        let menu = Command.menu(["파일", "신규"]), type = Command.type(text: "x")
+        #expect(ClientSession.counts(confirmed: true, menu, handsOver: true))
+        #expect(!ClientSession.counts(confirmed: nil, menu, handsOver: true))
+        #expect(!ClientSession.counts(confirmed: true, type, handsOver: true))
+        #expect(ClientSession.counts(confirmed: true, type, handsOver: false))
+        #expect(ClientSession.menuHandoff(menu) == nil)
+        #expect(ClientSession.menuHandoff(.menu(["계정", "결제하기"])) == .payment)
+        #expect(ClientSession.menuHandoff(.menu(["File", "Log in"])) == .credentials)
+    }
+
     @Test func sessionIsSealedBeforeNotifyingTheUser() {
         var config = SessionConfig()
         config.confirmations = false

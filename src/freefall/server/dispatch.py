@@ -742,6 +742,9 @@ RECOVERY_HINTS = {
     # An app that is busy opening does not show its menus yet.
     "shortcut_not_available": "the app's menu item for this shortcut could not be chosen, so nothing was pressed. "
     "If the shortcut is still needed, wait 800 and press it again before anything that depends on it.",
+    "menu_not_available": "nothing in the menus was chosen. Choose an item with menu \"File > Save\". Menu and item names must be exactly as the app shows them, "
+    "in its language. If the item cannot be chosen now, wait 800 and try once more, or use a listed element or the "
+    "item's shortcut instead.",
     "input_not_focused": "the text was not typed: no text field had keyboard focus, focus was in a different "
     "field than the one clicked, or the app does not say which field has focus. Click inside the text field itself "
     "(or use type #N with the field's id), then type again; if that cannot work, use say to ask the user to type it.",

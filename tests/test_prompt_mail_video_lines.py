@@ -86,7 +86,7 @@ def test_a_finder_move_without_an_element_list_names_no_element_number():
 def test_another_window_of_the_app_is_reached_by_cmd_grave():
     p = system_prompt(platform="macos", app_client=True)
     assert "To reach another window of the same app, press cmd+grave (cmd and the ` key)" in p
-    assert "search the menus with cmd+shift+/ for the window's name" in p
+    assert 'menu "Window > its title"' in p and "cmd+shift+/" not in p  # Help opens only in front
     assert "press cmd+grave" not in system_prompt(platform="macos")
 
 

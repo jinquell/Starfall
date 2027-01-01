@@ -160,6 +160,20 @@ public final class ClientSession {
         onManualHandoff?(handoff)
     }
 
+    /// Where password fields are left to the user, a yes opens none of them.
+    /// A menu line types nothing, and without its yes it never ran at all.
+    static func counts(confirmed: Bool?, _ command: Command, handsOver: Bool) -> Bool {
+        guard confirmed == true else { return false }
+        if case .menu = command { return true }
+        return !handsOver
+    }
+
+    /// A menu item named for a payment or a sign-in is the user's, as such a button is.
+    static func menuHandoff(_ command: Command) -> ManualHandoff.Kind? {
+        guard case .menu(let path) = command, let item = path.last else { return nil }
+        return ManualHandoff.actionKind(role: "AXMenuItem", names: [item])
+    }
+
     private func handoff(_ kind: ManualHandoff.Kind, commandID: String?) {
         if let preview = manualPreview, preview.id == commandID, preview.step.kind == kind {
             handoff(preview.step)
@@ -2860,6 +2874,10 @@ public final class ClientSession {
             // Stopped while this waited on the queue: post nothing.
             guard let self, self.generation == ticket else { return }
             if self.onManualHandoff != nil, backend.mode != .dryRun, backend.mode != .guide {
+                if let kind = Self.menuHandoff(command) {
+                    DispatchQueue.main.async { if self.generation == ticket { self.handoff(ManualHandoff(kind)) } }
+                    return
+                }
                 let point = command.point.flatMap { p in mapping.map { $0.toGlobal(Double(p.x), Double(p.y)) } }
                 let location = point.map { CGPoint(x: $0.x, y: $0.y) }
                 let pid = backend.mode == .drive ? backend.frontmostPID() : backend.targetPID(at: location)
@@ -2884,7 +2902,7 @@ public final class ClientSession {
                 }
                 return
             }
-            let out = backend.execute(command, mapping: mapping, confirmed: self.onManualHandoff == nil && cmd.confirmed == true,
+            let out = backend.execute(command, mapping: mapping, confirmed: Self.counts(confirmed: cmd.confirmed, command, handsOver: self.onManualHandoff != nil),
                                       localMenu: cmd.local_menu == true,
                                       activate: cmd.activate == true)
             DispatchQueue.main.async {

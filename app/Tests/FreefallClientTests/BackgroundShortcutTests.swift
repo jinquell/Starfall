@@ -47,6 +47,15 @@ import Testing
         }
     }
 
+    /// Help search opened nothing, and the words searched for were typed into the document.
+    @Test func helpSearchIsRefusedBehindAnotherApp() {
+        let (e, poster, _) = executor()
+        let keys = Command.press(keys: ["cmd", "shift", "/"])
+        #expect(e.execute(keys, mapping: nil).error?.hasPrefix("menu_not_available") == true && poster.log.isEmpty)
+        let (front, posted, _) = executor(front: 42)
+        #expect(front.execute(keys, mapping: nil).ok && !posted.log.isEmpty)
+    }
+
     /// The next line's text went into the old document while the new one opened.
     @Test func aNewDocumentIsWaitedForBeforeTheNextLine() {
         let (e, _, count) = executor()
@@ -74,6 +83,26 @@ import Testing
         let out = e.execute(.press(keys: ["cmd", "n"]), mapping: nil)
         #expect(!out.ok && out.error == Executor.shortcutUnread && count() == 1)
         #expect(poster.log.isEmpty)
+    }
+
+    /// `menu "File > New"` in TextEdit just opened behind the user's app: refused, and the task ended.
+    @Test func aMenuItemStillOffIsLookedForAgainAndTheReasonIsSaid() {
+        let (e, poster, count) = executor()
+        let line = Command.menu(["File", "New"])
+        var looks = 0
+        e.menuLeaf = { path, pid, why in
+            looks += 1
+            guard looks > 2, pid == 42, path == ["File", "New"] else { why("\"New\" cannot be chosen now"); return nil }
+            return AXNode.application(pid: 42)
+        }
+        let out = e.execute(line, mapping: nil, confirmed: true)
+        #expect(out.ok && out.via == "ax-menu" && count() == 1 && looks == 3)
+        e.shortcutWait = 0
+        looks = 0
+        #expect(e.execute(line, mapping: nil, confirmed: true).error
+            == "menu_not_available: \"New\" cannot be chosen now; nothing was chosen")
+        #expect(e.execute(line, mapping: nil).error == "menu unavailable or unconfirmed")  // never without the yes
+        #expect(count() == 1 && poster.log.isEmpty)
     }
 
     /// Mail comes to the front by itself on New Message; letters the user was

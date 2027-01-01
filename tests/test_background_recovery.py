@@ -209,6 +209,7 @@ def test_recoverable_table_and_prompts():
     assert recoverable("element_disabled: Save", "background") == RECOVERY_HINTS["element_disabled"]
     unread = "shortcut_not_available: the app's menu item for these keys cannot be chosen now; nothing was pressed"
     assert "press it again" in recoverable(unread, "background")  # pressed again, the task does not stop
+    assert recoverable('menu_not_available: no item "New" there; nothing was chosen', "background")
     assert (
         recoverable("background_focus: focusing would steal the foreground", "background")
         == (RECOVERY_HINTS["background_focus"])
