@@ -157,7 +157,9 @@ import Testing
     /// them on others, and the line said ok either way.
     @Test func inBackgroundMailComesForwardOnlyWhenTheKeysWereDropped() {
         // takesAt: the post the body takes; 0 never, -1 a part of the first.
-        for (takesAt, text, shows) in [(1, Self.typedText, Self.typedText), (2, Self.typedText, Self.typedText),
+        // Confirmed only when every line shows, blank lines aside.
+        for (takesAt, text, shows) in [(1, "One\n\nTwo\n", "One\n\n\nTwo"), (1, "One\nTwo", "One\nTw"), (1, "One\nTwo", "OneTwo"),
+                                       (1, Self.typedText, Self.typedText), (2, Self.typedText, Self.typedText),
                                        (2, "First line\nSecond", "First line\nSecond"),
                                        (0, Self.typedText, ""), (-1, Self.typedText, "Hel")] {
             let poster = RecordingPoster()
@@ -186,6 +188,8 @@ import Testing
             (front, asked) = (7, [])
             let out = ex.execute(.type(text: text), mapping: nil)
             #expect(out.ok == (takesAt > 0), "\(takesAt) \(out.error ?? "")")
+            let whole = shows.split(separator: "\n") == text.split(separator: "\n")
+            #expect(!out.ok || (out.observed["confirm"] == nil) == whole, "\(text) \(shows)")
             #expect(asked == (takesAt == 1 || takesAt == -1 ? [] : [42, 7]), "\(takesAt) \(asked)")
             #expect(out.ok || out.error?.hasPrefix("typed_text_not_seen") == true)
         }

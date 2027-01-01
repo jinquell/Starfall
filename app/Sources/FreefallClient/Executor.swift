@@ -954,7 +954,13 @@ public final class Executor {
             }
         }
         if case .type(let text) = cmd, !text.isEmpty, let body = mailBody(pid) {
-            return typeInMailBody(text, body, planned: planned, pid: pid, cursor: cursor)
+            let before = body.input.readWebText?()
+            var out = typeInMailBody(text, body, before: before, planned: planned, pid: pid, cursor: cursor)
+            // Looked for once the front is given back, so this holds nothing up.
+            if out.ok, out.observed["confirm"] == Self.unconfirmed, wholeTextShows(text, before: before, in: body.input) {
+                (out.observed["confirm"], out.observed["detail"]) = (nil, nil)
+            }
+            return out
         }
         // A page takes keys only while its app is in front; the user's app
         // gets the front back when they are sent.
@@ -1064,17 +1070,15 @@ public final class Executor {
     /// tries and drops them all on others. The body's own text tells (its
     /// AXValue stays empty): only when nothing of the text arrived is Mail
     /// brought forward for one more try, and the user's app goes back in front.
-    private func typeInMailBody(_ text: String, _ body: (input: FocusedInput, focus: () -> Void), planned: [OSEvent],
-                                pid: pid_t, cursor: CGPoint?) -> ExecOutcome {
+    private func typeInMailBody(_ text: String, _ body: (input: FocusedInput, focus: () -> Void), before: String?,
+                                planned: [OSEvent], pid: pid_t, cursor: CGPoint?) -> ExecOutcome {
         // Of a text with line breaks the first line is looked for.
         let line = Self.checksLanding(text) ? text
             : text.split(whereSeparator: \.isNewline).first { Self.checksLanding(String($0.prefix(200))) }.map { String($0.prefix(200)) }
-        let before = body.input.readWebText?()
         func post() -> ExecOutcome { backgroundTypeFallback(text, planned: planned, pid: pid, field: nil, cursor: cursor) }
         func landed() -> Bool { textLanded(line ?? "", before: nil, webBefore: before, in: body.input) != false }
         func confirmed(_ out: ExecOutcome) -> ExecOutcome {
             var out = out
-            if line == text { (out.observed["confirm"], out.observed["detail"]) = (nil, nil) }
             out.observed["focus_verified"] = "true"
             return out
         }
@@ -1104,6 +1108,16 @@ public final class Executor {
         out.error = "\(Self.typedTextNotSeen): the keys were sent but \(body.input.describe) does not show the text; "
             + "check the screen before typing again"
         return out
+    }
+
+    /// Every line of `text` shows in Mail's body, in order and on its own
+    /// line. Blank lines are not counted: the body reads back its own number.
+    private func wholeTextShows(_ text: String, before: String?, in body: FocusedInput) -> Bool {
+        func lines(_ s: String) -> String { s.split(whereSeparator: \.isNewline).joined(separator: "\n") }
+        var body = body
+        let read = body.readWebText
+        body.readWebText = { read?().map(lines) }
+        return textLanded(lines(text), before: nil, webBefore: before.map(lines), in: body) == true
     }
 
     static let notInFront = "target_not_front: the app did not come to the front, so nothing was sent"
