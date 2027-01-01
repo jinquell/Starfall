@@ -240,13 +240,36 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
                 return
             }
             if app == nil, !focusing, !started { return }
-            wantedFocus = app
-            focusWait = opening ? 4 : 0
-            focusing = true
-            regionPending = true  // drops every frame until the new filter is live
-            filterGeneration &+= 1
-            if started { applyFocus() }
+            refocus(app, wait: opening ? 4 : 0)
         }
+    }
+
+    private func refocus(_ app: ProcessIdentity?, wait: TimeInterval) {
+        wantedFocus = app
+        focusWait = wait
+        focusing = true
+        regionPending = true  // drops every frame until the new filter is live
+        filterGeneration &+= 1
+        if started { applyFocus() }
+    }
+
+    /// The apps a focused app's filter leaves out; nil when it names the app.
+    var leftOut: Set<pid_t>?
+    /// Every process with a window on screen. Replaceable in tests.
+    var windowOwners: () -> Set<pid_t> = {
+        let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return Set(info.compactMap { $0[kCGWindowOwnerPID as String] as? pid_t })
+    }
+    private var lastWindowOwners: Set<pid_t> = []
+
+    /// A window of an app started since the filter was made can be in this
+    /// picture, unmasked: the password mask covers the focused app only. Read
+    /// before and after the picture, as `hiddenWindows` is.
+    private func strangerShown(beside app: pid_t) -> Bool {
+        guard let leftOut else { return false }
+        let now = windowOwners()
+        defer { lastWindowOwners = now }
+        return !now.union(lastWindowOwners).subtracting(leftOut).subtracting([app]).isEmpty
     }
 
     private func applyFocus() {
@@ -264,20 +287,26 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
                 queue.async { [self] in if !stopped { applyFocus() } }
                 return
             }
-            var done: (full: DisplayGeometry, area: DisplayGeometry, filter: SCContentFilter)?
+            var done: (full: DisplayGeometry, area: DisplayGeometry, filter: SCContentFilter, leftOut: Set<pid_t>?)?
             if let content {
                 let place = app.flatMap { app in
                     Displays.all().lazy.compactMap { d in Self.focusRegion(windows: Self.windowBounds(pid: app.processID), in: d).map { (d, $0) } }.first
                 }
                 let full = place?.0 ?? Displays.geometry(for: options.displayID)
                 if let d = content.displays.first(where: { $0.displayID == full.id }) {
-                    let filter = place != nil && app != nil ? Self.appFilter(d, app: app!)
+                    let others = Set(content.applications.map(\.processID)).subtracting([app?.processID ?? 0])
+                    // An owner ScreenCaptureKit does not list cannot be left out: name the app then.
+                    let unlisted = windowOwners().subtracting(others).subtracting([app?.processID ?? 0])
+                    let leaves = place != nil && app != nil && unlisted.isEmpty
+                    if !unlisted.isEmpty { onLog?("capture names the app: \(unlisted.count) window owners not listed") }
+                    let filter = leaves ? Self.onlyFilter(d, app: app!, content: content)
+                        : place != nil && app != nil ? Self.appFilter(d, app: app!)
                         : Self.displayFilter(d, content: content, includeOwn: options.includeOwnWindows,
                                              me: ProcessInfo.processInfo.processIdentifier)
                     let area = place?.1 ?? full
                     if (try? await s.updateContentFilter(filter)) != nil,
                        (try? await s.updateConfiguration(configuration(for: area, full: full))) != nil {
-                        done = (full, area, filter)
+                        done = (full, area, filter, leaves ? others : nil)
                     }
                 }
             }
@@ -296,6 +325,8 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
                 fullDisplay = result.full
                 display = result.area
                 snapshotFilter = result.filter
+                leftOut = result.leftOut
+                lastWindowOwners = []
                 filterGeneration &+= 1
                 regionSince = applied
                 gate.reset()
@@ -401,6 +432,14 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     /// Private mode's filter: only the bound app's windows on `d`.
     static func appFilter(_ d: SCDisplay, app: SCRunningApplication) -> SCContentFilter {
         SCContentFilter(display: d, including: [app], exceptingWindows: [])
+    }
+
+    /// The same picture as `appFilter`, for a focused app in screen mode, made
+    /// by leaving every other app out. Naming the app itself makes macOS put a
+    /// sharing control on each of its windows: with 41 open, TextEdit answered
+    /// nothing for over 2 s, and the text typed next was refused.
+    static func onlyFilter(_ d: SCDisplay, app: SCRunningApplication, content: SCShareableContent) -> SCContentFilter {
+        SCContentFilter(display: d, excludingApplications: content.applications.filter { $0.processID != app.processID }, exceptingWindows: [])
     }
 
     /// The display the shared app moved to, or nil. A move only when every
@@ -933,11 +972,14 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
         let id: ProcessIdentity?
         let fields: [CGRect]
         let shown: [(x: Double, y: Double, w: Double, h: Double)]?
+        if isFocused, let b = bound, strangerShown(beside: b.pid) {
+            return refocus(b, wait: 0)
+        }
         if options.guardsFrames || isFocused {
             // Private mode: only while the bound process instance is
             // alive, and only the pixels inside its own window rectangles,
             // whatever the capture filter returned. No window here: send nothing.
-            guard let b = bound, boundAlive(b), let f = maskFields(.app(b.pid)) else { return }
+            guard let b = bound, boundAlive(b), let f = maskFields(.app(b.pid)) else { return lookAgain() }
             id = b
             fields = f + hiddenWindows()
             shown = appWindows(b.pid)
@@ -983,6 +1025,19 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         send(jpeg, layout: layout, changed: changed, windows: windows, captured: captured)
     }
+
+    /// A focused app that just opened a window often cannot name its focus for
+    /// a moment, which holds the picture. The next one came a second later
+    /// with the heartbeat, and the line typed next waited for it.
+    private func lookAgain() {
+        guard isFocused, !lookingAgain, let since = holdSince, clock.now() - since < 1.5 else { return }
+        lookingAgain = true
+        queue.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.lookingAgain = false
+            self?.frameSoon()
+        }
+    }
+    private var lookingAgain = false
 
     /// A hash of every pixel in `pb` (32-bit BGRA), or nil when it cannot be read.
     static func digest(_ pb: CVPixelBuffer) -> Int? {

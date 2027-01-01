@@ -72,6 +72,44 @@ import Testing
         #expect(c.lastEncoded == nil)
     }
 
+    /// The filter of a focused app leaves the other apps out by name, so a
+    /// window of one started since must not go out: its password fields are
+    /// not masked. Also when that window closed again before the next check.
+    @Test func aFocusedPictureWithAnAppStartedSinceIsDropped() throws {
+        for closedAgain in [false, true] {
+            let (c, box) = try capturer()
+            c.bound = ProcessIdentity.of(getpid())
+            try #require(c.bound != nil)
+            var owners: Set<pid_t> = [getpid(), 10]
+            c.windowOwners = { owners }
+            c.leftOut = [10, 11]
+            try heartbeat(c)
+            #expect(box.frames.count == 1)
+            owners.insert(12)
+            try heartbeat(c)
+            if closedAgain { owners.remove(12) }
+            c.leftOut = [10, 11]
+            try heartbeat(c)
+            #expect(box.frames.count == 1)
+            c.leftOut = [10, 11, 12]
+            try heartbeat(c)
+            #expect(box.frames.count == 2)
+        }
+    }
+
+    @Test func aPictureHeldForAMomentIsTakenAgainSoon() async throws {
+        let (c, box) = try capturer()
+        c.bound = ProcessIdentity.of(getpid())
+        try #require(c.bound != nil)
+        var asked = 0
+        c.snapshot = { _, done in asked += 1; done(nil) }
+        box.verdict = .hold(.focusedUnknown)
+        try heartbeat(c)
+        #expect(box.frames.isEmpty, "still held")
+        for _ in 0..<100 where c.queue.sync(execute: { asked }) == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(c.queue.sync { asked } == 1)
+    }
+
     @Test func aNonBGRABufferCannotMatchACachedPicture() throws {
         var buffer: CVPixelBuffer?
         // Adequate padding even for the old four-byte reader.
