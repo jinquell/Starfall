@@ -1,6 +1,6 @@
 # The merge gate. Every pull request and every push to starfall runs the same
 # checks as `make ci` (CONTRIBUTING.md), one job per part, so each job name is
-# a short, stable required check: lint, schema, python-*, rust-*, linux-e2e,
+# a short, stable required check: lint, schema, python, rust-*, linux-e2e,
 # swift, install, gitleaks, audit, workflows, leak-scan, dependency-review.
 # Read-only token, no secrets, no pull_request_target, actions pinned by commit.
 name: CI
@@ -60,18 +60,28 @@ jobs:
       - name: Protocol schema and its examples validate; brain frames match it
         run: make ci-schema
 
-  python:
-    name: python-${{ matrix.name }}
+  # The full suite takes about 50 minutes on one hosted runner, so each system
+  # runs it in parts. `python` below passes only when every part did.
+  python-parts:
+    name: python-${{ matrix.name }}-${{ matrix.part }}of${{ matrix.of }}
     runs-on: ${{ matrix.os }}
-    # The full suite can take over 45 minutes on hosted runners.
-    timeout-minutes: 65
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
+        # Three on macOS: GitHub runs five macOS jobs at a time for a free account.
         include:
-          - { name: macos, os: macos-latest }
-          - { name: ubuntu, os: ubuntu-latest }
-          - { name: windows, os: windows-latest }
+          - { name: macos, os: macos-latest, part: 1, of: 3 }
+          - { name: macos, os: macos-latest, part: 2, of: 3 }
+          - { name: macos, os: macos-latest, part: 3, of: 3 }
+          - { name: ubuntu, os: ubuntu-latest, part: 1, of: 4 }
+          - { name: ubuntu, os: ubuntu-latest, part: 2, of: 4 }
+          - { name: ubuntu, os: ubuntu-latest, part: 3, of: 4 }
+          - { name: ubuntu, os: ubuntu-latest, part: 4, of: 4 }
+          - { name: windows, os: windows-latest, part: 1, of: 4 }
+          - { name: windows, os: windows-latest, part: 2, of: 4 }
+          - { name: windows, os: windows-latest, part: 3, of: 4 }
+          - { name: windows, os: windows-latest, part: 4, of: 4 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -79,16 +89,52 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: Tests with coverage (floor on macOS)
+      - name: Tests with coverage
         if: runner.os != 'Windows'
-        run: make ci-python
+        run: make ci-python-tests PART=${{ matrix.part }}/${{ matrix.of }}
+      - name: Confirm recall
+        if: runner.os != 'Windows' && matrix.part == 1
+        run: make ci-recall
+      - name: Coverage of this part
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: coverage-${{ matrix.part }}
+          path: .scratch/coverage/.coverage
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       # The Makefile uses .venv/bin; Windows runs the same install and tests.
       # Tests that cannot pass on Windows yet are skipped one by one in tests/conftest.py.
       - name: Tests (Windows)
         if: runner.os == 'Windows'
         run: |
           python -m pip install --disable-pip-version-check -e ".[dev]"
-          python -m pytest -p no:cacheprovider
+          python -m pytest -p no:cacheprovider --part ${{ matrix.part }}/${{ matrix.of }}
+
+  python:
+    name: python
+    needs: python-parts
+    if: always()  # a skipped job would count as passed
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - name: Every part passed
+        env:
+          RESULT: ${{ needs.python-parts.result }}
+        run: test "$RESULT" = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: coverage-*
+          path: .scratch/coverage/parts
+      - name: Coverage floor over the macOS parts
+        run: make ci-coverage-parts
 
   rust:
     name: rust-${{ matrix.name }}

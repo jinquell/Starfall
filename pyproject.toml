@@ -144,6 +144,7 @@ warn_unused_configs = true
 source = ["freefall"]
 branch = false
 data_file = ".scratch/coverage/.coverage"
+relative_files = true  # CI joins the files of several machines
 
 [tool.coverage.report]
 precision = 2

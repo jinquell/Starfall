@@ -9,6 +9,7 @@ and Linux: help wanted) on the public repo. Fix the cause, then delete the line.
 from __future__ import annotations
 
 import sys
+import zlib
 
 import pytest
 
@@ -40,7 +41,22 @@ WINDOWS_KNOWN_FAILURES: dict[str, str] = {
 }
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--part", help="run part I of N of the tests, as I/N (CI splits them over machines)")
+
+
+def in_part(nodeid: str, part: str) -> bool:
+    """By name, not by position: machines may collect in another order, and every test must run in one part."""
+    i, n = map(int, part.split("/"))
+    if not 1 <= i <= n:
+        raise pytest.UsageError(f"--part {part}: expected I/N with I from 1 to N")
+    return zlib.crc32(nodeid.encode()) % n == i - 1
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if part := config.getoption("--part"):
+        config.hook.pytest_deselected(items=[item for item in items if not in_part(item.nodeid, part)])
+        items[:] = [item for item in items if in_part(item.nodeid, part)]
     if sys.platform != "win32":
         return
     for item in items:

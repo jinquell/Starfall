@@ -175,12 +175,25 @@ def test_the_real_cask_can_be_filled(path):
     assert 'version "1.2.3"' in out and "0" * 64 not in out
 
 
-def test_windows_skip_list_names_only_tests_that_exist():
-    """A stale entry would silently skip nothing; a typo would never skip. Both fail here."""
-    conftest = ROOT / "tests" / "conftest.py"
-    spec = importlib.util.spec_from_file_location("tests_conftest", conftest)
+def load_conftest():
+    spec = importlib.util.spec_from_file_location("tests_conftest", ROOT / "tests" / "conftest.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    return mod
+
+
+def test_every_test_runs_in_exactly_one_part():
+    in_part = load_conftest().in_part
+    for n in (1, 3, 4):
+        for k in range(200):
+            assert sum(in_part(f"tests/test_x.py::test_y[{k}]", f"{i}/{n}") for i in range(1, n + 1)) == 1
+    with pytest.raises(pytest.UsageError):
+        in_part("tests/test_x.py::test_y", "5/4")
+
+
+def test_windows_skip_list_names_only_tests_that_exist():
+    """A stale entry would silently skip nothing; a typo would never skip. Both fail here."""
+    mod = load_conftest()
     missing = []
     for node_id, reason in mod.WINDOWS_KNOWN_FAILURES.items():
         assert reason.strip(), node_id

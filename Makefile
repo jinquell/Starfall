@@ -215,7 +215,7 @@ PYTEST_ARGS := -p no:cacheprovider --basetemp .scratch/pytest-tmp
 GATE_PY = $(firstword $(wildcard $(PY)) $(wildcard $(TPY)/python) python3)
 LEAK_SCAN = $(GATE_PY) scripts/ci/gate.py leaks
 
-.PHONY: ci tools fmt ci-lint ci-style ci-types ci-schema ci-python ci-rust ci-backtracking ci-swift ci-swift-lint ci-security ci-secrets ci-deps ci-workflows ci-leaks ci-conflicts
+.PHONY: ci tools fmt ci-lint ci-style ci-types ci-schema ci-python ci-python-tests ci-coverage-parts ci-recall ci-rust ci-backtracking ci-swift ci-swift-lint ci-security ci-secrets ci-deps ci-workflows ci-leaks ci-conflicts
 
 ci: ci-lint ci-schema ci-python ci-rust ci-swift ci-security
 	@echo "make ci: PASS"
@@ -250,11 +250,23 @@ ci-schema: venv
 	@mkdir -p .scratch  # --basetemp's parent: a fresh checkout has no .scratch yet
 	$(PY) -m pytest $(PYTEST_ARGS) tests/test_protocol_spec.py
 
-ci-python: venv
-	@mkdir -p .scratch/coverage  # also --basetemp's parent (.scratch)
-	$(PY) -m coverage run -m pytest $(PYTEST_ARGS)
+ci-python: ci-python-tests
 	@echo "line coverage (%), floor $(COV_FAIL_UNDER):"
 	$(PY) -m coverage report --format=total --fail-under=$(COV_FAIL_UNDER)
+	@$(MAKE) --no-print-directory ci-recall
+
+# CI runs the tests in parts on several machines: PART=2/4 is the second of four.
+ci-python-tests: venv
+	@mkdir -p .scratch/coverage  # also --basetemp's parent (.scratch)
+	$(PY) -m coverage run -m pytest $(PYTEST_ARGS) $(if $(PART),--part $(PART))
+
+# The macOS floor over all parts, whose files CI puts in .scratch/coverage/parts.
+ci-coverage-parts: venv
+	$(PY) -m coverage combine .scratch/coverage/parts/*/.coverage
+	@echo "line coverage on macOS (%), floor $(COV_FLOOR):"
+	$(PY) -m coverage report --format=total --fail-under=$(COV_FLOOR)
+
+ci-recall: venv
 	# Confirm recall: every risky line asks, over-asks no higher than main's
 	# (tests/e2e_macos/README.md, "Confirm recall").
 	$(PY) scripts/confirm_recall.py --check --out .scratch/recall/ci.json
