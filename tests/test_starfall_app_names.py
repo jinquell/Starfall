@@ -2,6 +2,7 @@
 
 import asyncio
 import plistlib
+from pathlib import Path
 
 import pytest
 
@@ -53,6 +54,13 @@ APPS = tuple(
 )
 def test_a_task_that_names_another_app(task, front, another):
     assert names_another(task, front, [], APPS) is another
+
+
+def test_the_name_koreans_say_for_an_app_with_only_an_english_name():
+    apps = (*APPS, names_of(Path("/none/Mail.app")))
+    assert names_another("메일에서 새 메일을 열어 줘", "Claude", [], apps)
+    assert not names_another("메일에서 새 메일을 열어 줘", "Mail", [], apps)
+    assert not names_another("민수에게 메일 보내 줘", "Claude", [], apps)
 
 
 def test_a_control_of_that_name_in_front_keeps_the_list():

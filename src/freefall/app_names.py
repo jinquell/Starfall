@@ -12,6 +12,8 @@ from .elements import element_name
 LANGUAGES = ("en", "ko")
 FOLDERS = ("/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities")
 FINDER = "/System/Library/CoreServices/Finder.app"
+# What Korean speakers call apps whose Korean name on the Mac is still the English one.
+SPOKEN = {"Mail": "메일", "Safari": "사파리", "Finder": "파인더", "Google Chrome": "크롬", "FaceTime": "페이스타임"}
 # The task is (also) about what is on the screen now: its controls are needed.
 HERE = re.compile(
     r"(?<!\w)(?:이|저)\s(?!맥|컴퓨터|앱)|이거|이것|여기|선택한|\b(?:this(?! (?:mac|computer)\b)|these|here|selected)\b",
@@ -40,6 +42,7 @@ def names_of(app: Path) -> frozenset[str]:
     for t in tables:
         if isinstance(t, dict):
             names |= {t[k] for k in ("CFBundleDisplayName", "CFBundleName") if isinstance(t.get(k), str)}
+    names |= {SPOKEN[app.stem]} if app.stem in SPOKEN else set()
     return frozenset(n for n in (_plain(n).strip() for n in names) if len(n) > 1)
 
 
