@@ -34,7 +34,8 @@ def session(provider="chatgpt:", capabilities=("ax.query", "ax.elements", "frame
     return s
 
 
-def test_codex_inside_the_chatgpt_app_is_looked_for_last():
+def test_codex_inside_the_chatgpt_app_is_looked_for_last(monkeypatch):
+    monkeypatch.setattr(chatgpt, "_windows", lambda: False)  # a Mac's folders, on any machine
     dirs = chatgpt._candidate_dirs(Path("/home/x"))
     assert dirs[0] == str(Path("/home/x/.local/bin"))
     assert dirs[-2:] == [str(Path(a, chatgpt.CHATGPT_APP_CODEX)) for a in ("/Applications", "/home/x/Applications")]

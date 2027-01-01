@@ -2254,7 +2254,9 @@ class SessionBrain(Brain):
         # a table read for it or a later one is here: against the newest
         # picture each time, the table would always be one behind.
         t0, asked, got = time.monotonic(), 0, None
-        while got is None and not self._stopping() and (left := t0 + SCREEN_AFTER_READ_S - time.monotonic()) > 0:
+        # Under 20 ms left counts as over: Windows' clock moves in 16 ms steps, and waits that
+        # end early there asked for hundreds of pictures before the next step.
+        while got is None and not self._stopping() and (left := t0 + SCREEN_AFTER_READ_S - time.monotonic()) > 0.02:
             asked += 1
             await self.executor.s.emit("starglint.frame.request", app="last")
             f = await self.ring.wait_next_after(frame.seq, read_t, min(left, loop_mod.FRESH_SCREEN_WAIT_S), None)
