@@ -147,6 +147,7 @@ data_file = ".scratch/coverage/.coverage"
 relative_files = true  # CI joins the files of several machines
 
 [tool.coverage.report]
+omit = [".scratch/*"]  # files that tests write; gone when CI joins the parts
 precision = 2
 show_missing = false
 skip_covered = true
