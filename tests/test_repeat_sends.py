@@ -1057,6 +1057,33 @@ def test_a_line_break_with_unknown_focus_asks_and_still_counts_as_a_send():
     assert "already sent in turn 1" not in asked[0][1] and "already sent in turn 1" in asked[1][1], asked
 
 
+@pytest.mark.parametrize(
+    "keys, turn, sent",
+    [
+        ("com.apple.mail", 'type "Hi\\n\\nIt works."\n', 0),  # Mail named no focus after click + tab
+        ("com.apple.mail", 'type "Hi"\npress return\n', 0),
+        ("com.apple.mail", 'type "Hi"\npress cmd+return\n', 1),
+        ("com.apple.mail", 'open "Slack"\ntype "Hi\\n"\n', 1),  # the report is from before the open
+        ("com.tinyspeck.slackmacgap", 'type "Hi\\n"\n', 1),
+        (None, 'type "Hi\\n"\n', 1),
+    ],
+)
+def test_a_plain_return_to_mail_in_background_is_no_send_with_focus_unknown(keys, turn, sent):
+    """The user works in another app, so only the client's keys_bundle names
+    Mail. The false send had the real Send refused as a repeat."""
+    from types import SimpleNamespace
+
+    from freefall.server.dispatch import SessionBrain
+
+    brain, *_ = _brain([turn], answers=[True, True], max_turns=1, background=True)
+    session = SimpleNamespace(executor=SimpleNamespace(s=SimpleNamespace(state={"keys_bundle": keys})))
+    brain.keys_bundle = lambda: SessionBrain.keys_bundle(session)
+    brain.frontmost_app = lambda: "Orca"
+    brain._focused = lambda: []
+    asyncio.run(brain.run(EMAIL))
+    assert len(brain._sent) == sent, brain._sent
+
+
 def test_a_mail_body_check_that_fails_counts_the_send(monkeypatch):
     import freefall.brain.loop as loop
 

@@ -10351,6 +10351,8 @@ class Brain:
                 return False  # a plain Return in the app search or an address bar opens an app or a page
             if not chord and self._in_mail_field(fields):
                 return False  # a plain Return in an email's fields sends nothing
+            if not chord and self._keys_to_apple_mail():
+                return False  # a plain Return never sends there, though Mail often names no focus
             if self._chat_context():
                 return True
             return bool(before.strip()) and any(is_message_field(f) for f in fields)
@@ -10405,6 +10407,15 @@ class Brain:
             return all(email_field(f) for f in fields)
         except Exception:
             return False
+
+    def _keys_to_apple_mail(self) -> bool:
+        """Background, and the client says this brain's keys go to Apple Mail,
+        whatever app is in front. Its text's line breaks, counted as a send,
+        got the real Send refused later as a repeat. Not after an open of a
+        chat app, which the client's report may not show yet."""
+        if not self.cfg.background or self.keys_bundle() not in readback.MAIL_APPS:
+            return False
+        return not (isinstance(self._opened, str) and CHAT_APPS.search(MAIL_APPS.sub("", self._opened)))
 
     def _mail_send_shortcut(self, keys: list[str]) -> bool:
         """A send chord the gate knows (Mail's Cmd+Shift+D, Outlook's Alt+S),
@@ -11837,6 +11848,11 @@ class Brain:
         except Exception:
             return None
         return bundles.pop() if len(bundles) == 1 and None not in bundles else None
+
+    def keys_bundle(self) -> str | None:
+        """The bundle id of the app key lines go to, as the client last
+        reported it (None: unknown). In Background not the app in front."""
+        return None
 
     def notes_app(self) -> str | None:
         """The app whose notes this turn may see (None: no notes)."""

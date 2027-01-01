@@ -1448,6 +1448,10 @@ class SessionBrain(Brain):
         #3417)."""
         return None
 
+    def keys_bundle(self):
+        bundle = self.executor.s.state.get("keys_bundle")
+        return bundle if isinstance(bundle, str) else None
+
     def notes_app(self):
         """The target app when the session has one (input goes only there),
         else the app the client reports in front."""
