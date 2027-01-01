@@ -182,7 +182,7 @@ For security problems, see [SECURITY.md](SECURITY.md).
 | Captions and stopping | Confirmed the three-line limit, closing everything, and starting a new request after a stop |
 | 1.0.0 in Background: new TextEdit document and a line of text | Done in 12 and 19 seconds |
 | 1.0.0 in Background: the same, choosing File > New from the menu | Done in 16 seconds |
-| 1.0.0 in Background: new message in Mail with a subject and a body, over 27 drafts open | Done 4 times out of 4, in 17 to 23 seconds. Mail came forward for up to 0.6 seconds at a time |
+| 1.0.0 in Background: new message in Mail with a subject and a body, over 27 drafts open | Done 5 times out of 5, in 17 to 23 seconds. Mail came forward for up to 0.9 seconds at a time |
 | 1.0.0 in Background: 27 × 14 in Calculator | 378, in 16 seconds |
 
 The 1.0.0 rows were measured on one Mac with a ChatGPT plan; the time depends on the model and its load.
