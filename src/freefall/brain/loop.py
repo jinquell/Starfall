@@ -10420,11 +10420,15 @@ class Brain:
     def _mail_send_shortcut(self, keys: list[str]) -> bool:
         """A send chord the gate knows (Mail's Cmd+Shift+D, Outlook's Alt+S),
         pressed while a mail app is in front, counts as a send there. Return
-        chords count already. Any error is no: other lines still count."""
+        chords count already. In Background the app in front is the user's own:
+        the app keys go to counts, or the one just opened, which the client's
+        report may not name yet. Any error is no: other lines still count."""
         try:
             pressed = chord_keys(keys) | chord_keys(self.gate.held)
             if "return" in pressed or pressed not in getattr(self.gate, "send_combos", ()):
                 return False
+            if self.cfg.background and any(MAIL_APPS.search(x or "") for x in (self.keys_bundle(), self._opened)):
+                return True
             apps = self._mail_apps()
             return bool(apps) and all(MAIL_APPS.search(a) for a in apps)
         except Exception:

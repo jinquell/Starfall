@@ -1018,6 +1018,27 @@ def test_mails_send_shortcut_counts_as_a_send():
     assert len(asked) == 1 and "sends again" in asked[0][1], asked
 
 
+@pytest.mark.parametrize(
+    "keys, first, asks",
+    [
+        ("com.apple.mail", "", 1),
+        ("com.stablyai.orca", 'open "Mail"\n', 1),  # the report is from before the open
+        ("com.apple.TextEdit", "", 0),
+        (None, "", 0),
+    ],
+)
+def test_mails_send_shortcut_counts_in_background(keys, first, asks):
+    """The user's own app is in front; a second send still asks."""
+    brain, backend, asked, _ = _brain(
+        [first + "press cmd+shift+d\n", "press cmd+shift+d\n"], max_turns=2, background=True
+    )
+    brain.keys_bundle = lambda: keys
+    brain.frontmost_app = lambda: "Orca"
+    asyncio.run(brain.run(EMAIL))
+    assert len([a for a in asked if "sends again" in a[1]]) == asks, asked
+    assert sum(e.kind == "key_down" and e.key == "d" for e in backend.posted) == 2 - asks
+
+
 def test_cmd_shift_d_outside_a_mail_app_is_no_send():
     _, asked = _mail(["press cmd+shift+d\n", "press cmd+shift+d\n"], front="Google Chrome", body=UNNAMED_BOX)
     assert not [a for a in asked if "sends again" in a[1]], asked
