@@ -180,8 +180,14 @@ For security problems, see [SECURITY.md](SECURITY.md).
 | Calculator through Claude Code | Entered 7 + 6 and equals, and confirmed 13 |
 | A widget request to Claude | The earlier result 13 changed to 8 + 9 and 17, and the caption showed it was done |
 | Captions and stopping | Confirmed the three-line limit, closing everything, and starting a new request after a stop |
+| 1.0.0 in Background: new TextEdit document and a line of text | Done in 12 and 19 seconds |
+| 1.0.0 in Background: the same, choosing File > New from the menu | Done in 16 seconds |
+| 1.0.0 in Background: new message in Mail with a subject and a body, over 27 drafts open | Done 4 times out of 4, in 17 to 23 seconds. Mail came forward for up to 0.6 seconds at a time |
+| 1.0.0 in Background: 27 × 14 in Calculator | 378, in 16 seconds |
 
-**Still to be checked:** the whole path from Claude voice input to captions, controlling windows covered by other apps, and long sessions on high refresh rate displays. Running Claude without a terminal was checked by using the installed app. Clicks may not work in some apps, and success rates per app have not been measured. Claude Code opened in the terminal asks before every screen check and click.
+The 1.0.0 rows were measured on one Mac with a ChatGPT plan; the time depends on the model and its load.
+
+**Still to be checked:** the whole path from Claude voice input to captions, windows covered by other apps beyond TextEdit, Mail and Calculator, and long sessions on high refresh rate displays. Running Claude without a terminal was checked by using the installed app. Clicks may not work in some apps, and success rates per app have not been measured. Claude Code opened in the terminal asks before every screen check and click.
 
 ## Development
 
