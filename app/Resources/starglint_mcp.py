@@ -80,7 +80,9 @@ async def act(command: str) -> list[str]:
     try:
         return await request("starglint_act", session=prior[1], size=prior[2], lines=[command])
     except TimeoutError:
-        raise ValueError("No reply from Starglint. The action may still have run: observe before trying again") from None
+        raise ValueError(
+            "No reply from Starglint. The action may still have run: observe before trying again"
+        ) from None
 
 
 async def act_and_look(commands: str) -> list:

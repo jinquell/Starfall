@@ -1,4 +1,5 @@
 """Run from app with a Python environment containing websockets."""
+
 import asyncio
 import json
 
@@ -23,11 +24,17 @@ async def main():
             ws.transport.abort()
             return
         await asyncio.sleep(0.25)
-        safety = dict(type="computer.safety.finished", id="guard", ts=1,
-                      data=dict(cmd_id="lab", outcome="block", reason="manual:payment"))
+        safety = dict(
+            type="computer.safety.finished",
+            id="guard",
+            ts=1,
+            data=dict(cmd_id="lab", outcome="block", reason="manual:payment"),
+        )
         await ws.send(json.dumps(safety))
         async for event in ws:
-            if isinstance(event, str) and json.loads(event)["type"].startswith(("input.text", "input.audio", "confirm.")):
+            if isinstance(event, str) and json.loads(event)["type"].startswith(
+                ("input.text", "input.audio", "confirm.")
+            ):
                 unexpected.append(True)
 
     async with serve(peer, "127.0.0.1", 0) as server:
@@ -36,7 +43,11 @@ async def main():
             "env", f"STARGLINT_LOOPBACK_PORT={port}", "swift", "test", "--filter", "loopbackDropReconnectAndHandoff"
         )
         status = await proc.wait()
-        assert status == 0 and len(connections) == 2 and first == [True] and not unexpected, (status, len(connections), len(unexpected))
+        assert status == 0 and len(connections) == 2 and first == [True] and not unexpected, (
+            status,
+            len(connections),
+            len(unexpected),
+        )
 
 
 if __name__ == "__main__":
