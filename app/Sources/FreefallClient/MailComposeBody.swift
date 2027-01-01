@@ -13,7 +13,8 @@ import FreefallCore
 ///
 /// It counts as a plain text area only when every check holds:
 /// 1. the app is Mail (com.apple.mail), in front and named focused by
-///    Accessibility system-wide,
+///    Accessibility system-wide (not asked in Background, where keys go to
+///    Mail's own process whichever app is in front),
 /// 2. its focused element is an editable web area named "message body",
 /// 3. that element's window is a compose window: it holds Mail's To or
 ///    Subject field,
@@ -43,9 +44,10 @@ enum MailComposeBody {
         var secureInput: Bool?
     }
 
-    /// Every check holds, and nothing was left unread.
-    static func qualifies(_ r: Read) -> Bool {
-        guard r.bundle?.lowercased() == bundleID, r.frontAndFocused == true, r.role == "AXWebArea",
+    /// Every check holds, and nothing was left unread. `inFront`: Mail must
+    /// be the app in front (false only in Background).
+    static func qualifies(_ r: Read, inFront: Bool = true) -> Bool {
+        guard r.bundle?.lowercased() == bundleID, !inFront || r.frontAndFocused == true, r.role == "AXWebArea",
               r.name?.lowercased() == bodyName, r.editable == true, r.composeWindow == true,
               r.sheetOrDialogInFront == false, r.secureInput == false
         else { return false }
@@ -128,5 +130,5 @@ enum MailComposeBody {
         return r
     }
 
-    static func isComposeBody(pid: pid_t) -> Bool { qualifies(read(pid: pid)) }
+    static func isComposeBody(pid: pid_t, inFront: Bool) -> Bool { qualifies(read(pid: pid), inFront: inFront) }
 }

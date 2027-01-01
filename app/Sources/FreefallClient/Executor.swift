@@ -533,7 +533,9 @@ public final class Executor {
     var focusSleep: (useconds_t) -> Void = { usleep($0) }
     /// The focused element of this process is Mail's compose body under
     /// every MailComposeBody check. Replaceable in tests.
-    var mailComposeBody: (pid_t) -> Bool = { MailComposeBody.isComposeBody(pid: $0) }
+    lazy var mailComposeBody: (pid_t) -> Bool = { [unowned self] in
+        MailComposeBody.isComposeBody(pid: $0, inFront: self.mode != .background)
+    }
     /// The bundle id of a running process. Replaceable in tests.
     var bundleOfPID: (pid_t) -> String? = { NSRunningApplication(processIdentifier: $0)?.bundleIdentifier }
     /// Reads an app's keyboard focus. Replaceable in tests.
@@ -3672,10 +3674,10 @@ public final class Executor {
                                          : targetPID(at: nil)
         let lastSecure = pid.map { p in lastFocused.map { $0.pid == p && $0.isSecure } ?? false } ?? false
         // Mail's compose body shows no content, so the read below cannot rule
-        // out a password field in it; under MailComposeBody's checks (Mail in
-        // front and focused, the "message body" of a compose window, no sheet
+        // out a password field in it; under MailComposeBody's checks (in Drive
+        // Mail in front and focused, the "message body" of a compose window, no sheet
         // or dialog, Secure Input off) it is a plain text area.
-        if mode == .drive, !lastSecure, let pid, mailComposeBody(pid) { return false }
+        if !lastSecure, let pid, mailComposeBody(pid) { return false }
         return Self.secureOrUnread(pid: pid, lastSecure: lastSecure, read: { p in
             SecureFieldMask.enableManualAccessibility(pid: p)  // Electron apps list their fields only then
             return SecureFieldMask.focusedField(.app(p), Self.focusAX)

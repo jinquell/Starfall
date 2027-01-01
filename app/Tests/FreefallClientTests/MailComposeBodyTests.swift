@@ -116,8 +116,27 @@ import Testing
         e.mailComposeBody = { _ in false }
         #expect(e.focusIsSecure())  // pid 42 cannot be read: possibly secure
         let bg = Executor(mode: .background, poster: RecordingPoster())
-        bg.frontmostPID = { 42 }
+        bg.lastPID = 42
         bg.mailComposeBody = { _ in true }
-        #expect(bg.focusIsSecure())  // Drive only
+        #expect(!bg.focusIsSecure())  // the app keys go to, whichever is in front
+        bg.mailComposeBody = { _ in false }
+        #expect(bg.focusIsSecure())
+    }
+
+    /// Background drops only "Mail is in front": every other check still
+    /// refuses, and so does anything unread.
+    @Test func inBackgroundMailNeedNotBeInFront() {
+        var behind = Self.body
+        behind.frontAndFocused = false
+        #expect(MailComposeBody.qualifies(behind, inFront: false))
+        let wrong: [(inout MailComposeBody.Read) -> Void] = [
+            { $0.bundle = "com.apple.Safari" }, { $0.role = "AXTextField" }, { $0.name = "Password" }, { $0.editable = nil },
+            { $0.composeWindow = false }, { $0.sheetOrDialogInFront = true }, { $0.secureInput = true }, { $0.secureInput = nil },
+        ]
+        for change in wrong {
+            var r = behind
+            change(&r)
+            #expect(!MailComposeBody.qualifies(r, inFront: false))
+        }
     }
 }
