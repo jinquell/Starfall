@@ -174,7 +174,18 @@ fn leaves_field_then_types(line: &Line) -> bool {
     }
 }
 
-const KEEP_FRAMES: usize = 16;
+/// Frames a pointer line can still name. Frames go out up to 4 times a
+/// second and a model can think for a minute, so a click planned on any of
+/// these still maps (public #2741). Only a mapping is kept (about 40 bytes a
+/// frame). In full-screen Drive mode the input backend checks that the window
+/// and control under the point are still the ones of that frame before it
+/// clicks (`Input::check_frame`); Private and Background mode stay on the
+/// bound target.
+pub const KEEP_FRAMES: usize = 256;
+/// Frames keys and text into a password field may still name: the newest 16,
+/// as before KEEP_FRAMES was raised. Credentials are only typed against a
+/// frame the user just saw.
+pub const SECRET_KEEP_FRAMES: usize = 16;
 const KEEP_TABLES: usize = 8;
 /// How long after a command a focus read is sent again: the brain counts a
 /// `client.state` focus only once it arrives 1.2 s after a line that may
@@ -557,6 +568,10 @@ impl<T: Transport> Client<T> {
         while self.frames.len() > KEEP_FRAMES {
             self.frames.pop_front();
         }
+        if self.checks_frame_layout() {
+            let oldest = self.frames.front().map_or(seq, |(s, _)| *s);
+            self.b.input.frame_sent(seq, oldest);
+        }
         if let Some(target) = self.binding() {
             self.send_table(target, seq, plan.region, size)?;
         }
@@ -806,6 +821,14 @@ impl<T: Transport> Client<T> {
             let planned: Vec<String> = events.iter().map(ToString::to_string).collect();
             return Ok(json!({ "via": "dry-run", "planned": planned }));
         }
+        if mapping.is_some()
+            && self.checks_frame_layout()
+            && let Some(seq) = c.frame_seq.or(c.seq)
+        {
+            // Full-screen Drive: the click goes to whatever is under the
+            // point now, on a frame up to KEEP_FRAMES old.
+            self.b.input.check_frame(seq, &events)?;
+        }
         // Fail closed: typing into a password field needs the user's yes on
         // this very line, whatever the brain could name. Nothing is typed;
         // the brain asks and sends the line again with `confirmed`.
@@ -817,10 +840,15 @@ impl<T: Transport> Client<T> {
         // lines stay refused even with the yes, as before keys and text ran
         // without their frame: credentials are only typed against the frame
         // the user saw. Keys and text into any other field still run.
-        let frame_retained = c
-            .frame_seq
-            .or(c.seq)
-            .is_some_and(|seq| self.frames.iter().any(|(s, _)| *s == seq));
+        // Only the newest SECRET_KEEP_FRAMES count here, however many frames
+        // pointer lines may name.
+        let frame_retained = c.frame_seq.or(c.seq).is_some_and(|seq| {
+            self.frames
+                .iter()
+                .rev()
+                .take(SECRET_KEEP_FRAMES)
+                .any(|(s, _)| *s == seq)
+        });
         if mapping.is_none()
             && !frame_retained
             && (leaves_field_then_types(&line) || (into_focused_field(&line) && self.types_into_secure()))
@@ -847,6 +875,12 @@ impl<T: Transport> Client<T> {
             _ => {}
         }
         Ok(typed_observed(json!({ "via": via }), self.b.input.take_typed_check()))
+    }
+
+    /// Full-screen Drive mode: pointer input lands on whatever window is
+    /// under the point, not on a bound target.
+    fn checks_frame_layout(&self) -> bool {
+        self.cfg.mode == Mode::Drive && self.binding().is_none()
     }
 
     fn post(

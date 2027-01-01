@@ -78,7 +78,7 @@ import Testing
         let c = SessionCreate(displays: [], mode: .background, inputBackend: "pid-events")
         // focus.bundle: focus reports name their app; ax.hit: a point query gets
         // a hit test (the brain's unnamed-point check)
-        #expect(c.capabilities == ["ax.query", "ax.elements", "ax.hit", "live", "focus.bundle", "ax.focus", "frame.focus", "voice.out"])
+        #expect(c.capabilities == ["ax.query", "ax.elements", "ax.hit", "live", "focus.bundle", "ax.focus", "frame.focus", "ax.ocr", "voice.out"])
     }
 
     @Test func voiceFramesRoundTrip() throws {

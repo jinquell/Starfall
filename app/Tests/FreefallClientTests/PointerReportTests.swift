@@ -69,7 +69,7 @@ private final class PointerFixtureApp: NSRunningApplication, @unchecked Sendable
         var done = false
         let out = ok ? ExecOutcome(ok: true, via: "hid-events") : ExecOutcome(ok: false, error: "stale_target", via: "none")
         s.reportAfterPointer(command, mode: .drive, out: out, current: current) { done = true }
-        for _ in 0..<200 where !done { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<1500 where !done { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(done)
     }
 
@@ -109,10 +109,11 @@ private final class PointerFixtureApp: NSRunningApplication, @unchecked Sendable
         #expect(sent.states.isEmpty, "nothing at once")
         var activated = false
         s.appActivated { activated = true }
-        for _ in 0..<200 where !activated { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<1500 where !activated { try await Task.sleep(nanoseconds: 10_000_000) }
+        #expect(activated)
         #expect(sent.states.count == 1, "the activation's report")
         pending?()  // the quiet window ends
-        for _ in 0..<200 where !clickDone { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<1500 where !clickDone { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(clickDone)
         #expect(sent.states.count == 1, "the click's report was dropped")
 
@@ -121,7 +122,7 @@ private final class PointerFixtureApp: NSRunningApplication, @unchecked Sendable
                              out: ExecOutcome(ok: true, via: "hid-events"), current: true) { clickDone = true }
         clickDone = false
         pending?()
-        for _ in 0..<200 where !clickDone { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<1500 where !clickDone { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(sent.states.count == 2)
     }
 

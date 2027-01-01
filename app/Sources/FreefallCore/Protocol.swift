@@ -308,8 +308,9 @@ public struct AXFocusRead: Codable, Equatable, Sendable {
     public var bundle: String?
     public var keys_bundle: String?
     public var secure: Bool?
+    public var standard_no_default: Bool?
     public init(role: String, title: String, context: String? = nil, after_cmd: String, bundle: String? = nil,
-                keys_bundle: String? = nil, secure: Bool? = nil) {
+                keys_bundle: String? = nil, secure: Bool? = nil, standard_no_default: Bool? = nil) {
         self.role = role
         self.title = title
         self.context = context
@@ -317,6 +318,7 @@ public struct AXFocusRead: Codable, Equatable, Sendable {
         self.bundle = bundle
         self.keys_bundle = keys_bundle
         self.secure = secure
+        self.standard_no_default = standard_no_default
     }
 }
 
@@ -738,6 +740,7 @@ public struct WireCommand: Codable, Equatable, Sendable {
     /// The user said yes to this line. The client types into a password
     /// field only with it (`secure_field` otherwise).
     public var confirmed: Bool?
+    public var local_menu: Bool? = nil
     /// The task whose Drive grant this line runs under (mode drive in Background).
     public var task_id: String? = nil
     /// Background `open` of an app or folder only: bring it forward. The
@@ -968,8 +971,8 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum Freefall {
-    public static let version = "0.5.0"
-    public static let clientName = "Freefall.app/0.5"
+    public static let version = "0.6.0"
+    public static let clientName = "Freefall.app/0.6"
     /// Value put in kCGEventSourceUserData on every event Freefall posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.
     public static let eventTag: Int64 = 0x05C7_D1FE
@@ -981,8 +984,9 @@ public enum Freefall {
     /// `focus.bundle`: every `ax_focus` names the app it was read in.
     /// `ax.hit`: an `ax.query` with a point gets a hit test there.
     /// `ax.focus`: an `ax.query` with `focus` gets the focus read after its `after_cmd`.
+    /// `ax.ocr`: an `ax.query` with `name` falls back to local on-device Vision OCR when AX finds 0 matches.
     /// `frame.focus`: a frame request can ask for one app alone.
-    public static let capabilities = ["ax.query", "ax.elements", "ax.hit", "live", "focus.bundle", "ax.focus", "frame.focus"]
+    public static let capabilities = ["ax.query", "ax.elements", "ax.hit", "live", "focus.bundle", "ax.focus", "frame.focus", "ax.ocr"]
         + (voiceOutput ? ["voice.out"] : [])
     /// Instant commands that need no model or key (src/freefall/instant.py).
     public static let instantExamples = ["scroll down", "next tab", "zoom in", "open Safari", "again"]

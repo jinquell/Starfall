@@ -1039,6 +1039,28 @@ def test_mails_send_shortcut_counts_in_background(keys, first, asks):
     assert sum(e.kind == "key_down" and e.key == "d" for e in backend.posted) == 2 - asks
 
 
+@pytest.mark.parametrize(
+    "keys, name, sent",
+    [
+        ("com.apple.mail", "보내기", 2),
+        ("com.apple.mail", "메시지 보내기", 2),
+        ("com.apple.mail", "내보내기", 0),
+        ("com.apple.mail", "다음으로 보내기", 0),
+        ("com.apple.TextEdit", "보내기", 0),
+        (None, "보내기", 0),
+    ],
+)
+@pytest.mark.parametrize("line", ["click 100 100", 'menu "메시지 > {}"'])
+def test_a_korean_send_counts_in_background_mail_only(keys, name, sent, line):
+    brain, _, asked, _ = _brain([line.format(name) + "\n"] * 2, answers=[True] * 4, max_turns=2, background=True)
+    brain.keys_bundle = lambda: keys
+    brain.frontmost_app = lambda: "Orca"
+    brain._gate_hits = lambda x, y: [{"role": "AXButton", "title": name}]
+    asyncio.run(brain.run(EMAIL))
+    assert len(brain._sent) == sent, brain._sent
+    assert len([a for a in asked if "sends again" in a[1]]) == sent // 2, asked
+
+
 def test_cmd_shift_d_outside_a_mail_app_is_no_send():
     _, asked = _mail(["press cmd+shift+d\n", "press cmd+shift+d\n"], front="Google Chrome", body=UNNAMED_BOX)
     assert not [a for a in asked if "sends again" in a[1]], asked

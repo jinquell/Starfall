@@ -80,7 +80,8 @@ extension OnboardingView {
         let model = state.modelForProvider(provider)
         let r = Disclosure.recipients(provider: provider, model: model, liveProvider: nil,
                                       openAIKey: state.keyIsSaved("OPENAI_API_KEY"),
-                                      localBaseURL: state.localBaseURL, voiceLocal: state.voiceStaysLocal)
+                                      localBaseURL: state.localBaseURL, voiceLocal: state.voiceStaysLocal,
+                                      brainURL: state.brainAddress)
         return r.isEmpty ? sfText("Data stays on this Mac") : String(format: sfText("Data goes to %@"), Disclosure.list(r, words: sfText))
     }
 
@@ -325,7 +326,7 @@ extension OnboardingView {
                 if isStatic {
                     OBFieldLook(text: state.model, mono: true).frame(width: 220)
                 } else {
-                    TextField("Model", text: $state.model).font(.system(.body, design: .monospaced))
+                    TextField(ModelChoice.preselectedModel(provider: state.provider), text: $state.model).font(.system(.body, design: .monospaced))
                         .textFieldStyle(.roundedBorder).frame(width: 220)
                         .onSubmit { state.applyBrainSettings() }  // as in Settings: a running brain picks it up
                 }

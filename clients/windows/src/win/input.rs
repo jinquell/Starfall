@@ -31,16 +31,18 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY, VkKeyScanExW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, GUITHREADINFO, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo,
-    GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsChild, IsHungAppWindow, IsWindow,
-    IsWindowVisible, PostMessageW, RealGetWindowClassW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN,
-    SM_YVIRTUALSCREEN, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_NULL, WindowFromPoint,
+    EnumChildWindows, GA_PARENT, GUITHREADINFO, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetCursorPos,
+    GetForegroundWindow, GetGUIThreadInfo, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
+    GetWindowThreadProcessId, IsChild, IsHungAppWindow, IsWindow, IsWindowVisible, PostMessageW, RealGetWindowClassW,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SMTO_ABORTIFHUNG,
+    SendMessageTimeoutW, WM_NULL, WS_EX_LAYERED, WS_EX_TRANSPARENT, WindowFromPoint,
 };
 use windows::core::{BOOL, Interface};
 
 use super::{monitor, probe};
 use crate::background::{self, Msg};
 use crate::keys::{self, EXTRA_INFO, Record};
+use crate::layout::{self, FrameLayouts};
 use crate::winlist;
 
 const MAX_ANCESTOR_DEPTH: usize = 40;
@@ -66,6 +68,9 @@ pub struct WinInput {
     start_key_at: Option<Instant>,
     /// The read-back of the text the last post typed (`Input::take_typed_check`).
     typed_check: Option<TypedCheck>,
+    /// Full-screen Drive: the windows on screen when each mapped frame went
+    /// out (`Input::frame_sent`, `Input::check_frame`).
+    frame_layouts: FrameLayouts,
 }
 
 fn err(what: &'static str) -> impl Fn(windows::core::Error) -> String {
@@ -161,6 +166,62 @@ unsafe extern "system" fn collect_child(h: HWND, lparam: LPARAM) -> BOOL {
     let out = unsafe { &mut *(lparam.0 as *mut Vec<HWND>) };
     out.push(h);
     BOOL(1)
+}
+
+/// The windows on screen now, for the full-screen Drive check that a pointer
+/// line still lands where it did on its frame (`layout`). Win32 reads only:
+/// EnumWindows, EnumChildWindows, IsWindowVisible, GetAncestor, GetWindowRect
+/// and window styles never send a message to the window's thread, so a hung
+/// app cannot stall it, and no UI Automation call is made.
+fn layout_now() -> layout::Layout {
+    let mut tops = Vec::new();
+    let mut children = Vec::new();
+    for raw in probe::raw_windows().into_iter().filter(|w| w.on_screen()) {
+        let h = probe::hwnd(raw.hwnd);
+        // SAFETY: a plain style read; a stale handle gives 0.
+        let ex = unsafe { GetWindowLongPtrW(h, GWL_EXSTYLE) } as u32;
+        let click_through = ex & WS_EX_LAYERED.0 != 0 && ex & WS_EX_TRANSPARENT.0 != 0;
+        tops.push(layout::Win {
+            hwnd: raw.hwnd,
+            parent: 0,
+            pid: raw.pid,
+            rect: raw.bounds,
+            click_through,
+        });
+        if click_through || children.len() > layout::MAX_CHILDREN {
+            continue;
+        }
+        let mut hwnds: Vec<HWND> = Vec::new();
+        // SAFETY: the callback pushes into hwnds, which outlives the call.
+        let _ = unsafe {
+            EnumChildWindows(
+                Some(h),
+                Some(collect_child),
+                LPARAM(&mut hwnds as *mut Vec<HWND> as isize),
+            )
+        };
+        for c in hwnds {
+            // SAFETY: read-only queries; a stale handle fails harmlessly and
+            // is left out (not visible, or no rect).
+            let (visible, parent, rect) = unsafe {
+                let mut r = RECT::default();
+                let rect = GetWindowRect(c, &mut r)
+                    .is_ok()
+                    .then_some([r.left, r.top, r.right, r.bottom]);
+                (IsWindowVisible(c).as_bool(), GetAncestor(c, GA_PARENT), rect)
+            };
+            if let (true, Some(rect)) = (visible, rect) {
+                children.push(layout::Win {
+                    hwnd: c.0 as isize,
+                    parent: parent.0 as isize,
+                    pid: probe::pid_of(c),
+                    rect,
+                    click_through: false,
+                });
+            }
+        }
+    }
+    layout::Layout::new(tops, children)
 }
 
 /// The target's child windows for the key target. The password state is read
@@ -933,6 +994,15 @@ impl Input for WinInput {
 
     fn let_go(&mut self) -> Result<Vec<String>, String> {
         self.release_with(keys::let_go_records)
+    }
+
+    fn frame_sent(&mut self, seq: u32, oldest_kept: u32) {
+        self.frame_layouts.sent(seq, oldest_kept, layout_now());
+    }
+
+    fn check_frame(&mut self, seq: u32, events: &[PlannedEvent]) -> Result<(), String> {
+        let dragging = self.held.names().iter().any(|n| n.starts_with("mouse_"));
+        self.frame_layouts.check(seq, events, dragging, layout_now)
     }
 }
 

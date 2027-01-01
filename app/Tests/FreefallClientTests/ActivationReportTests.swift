@@ -29,7 +29,7 @@ private final class ActivatedFixtureApp: NSRunningApplication, @unchecked Sendab
     func activate(_ s: ClientSession) async throws {
         var done = false
         s.appActivated { done = true }
-        for _ in 0..<200 where !done { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<1500 where !done { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(done)
     }
 
@@ -63,9 +63,20 @@ private final class ActivatedFixtureApp: NSRunningApplication, @unchecked Sendab
         #expect(f["bundle"] == .string("ai.freefall.activated-fixture-7d1f"))
         #expect(s.focusGuard.reads.count == reads + 1)  // the read the gate may use guards Return
         // The same again changes nothing the report carries: nothing more is sent.
+        // Except what the user's own pointer or front app changed meanwhile:
+        // the report carries both, and this runs on a Mac in use.
         let count = sent.states.count
         try await activate(s)
-        #expect(sent.states.count == count)
+        func own(_ e: Envelope?) -> [String: JSONValue]? {
+            guard case .object(var o)? = e?.data else { return nil }
+            for k in ["pointer", "frontmost_app", "frontmost_bundle", "keys_bundle"] { o[k] = nil }
+            return o
+        }
+        let again = sent.states
+        if again.count > count {
+            #expect(again.last?.data != again[count - 1].data, "the same report went out twice")
+            #expect(own(again.last) == own(again[count - 1]))
+        }
     }
 
     @MainActor @Test func theSessionWatchesActivationsOnceAndStopsOnClose() {

@@ -1,9 +1,11 @@
 import AppKit
+import FreefallClient
 
 /// Starfall up to 0.3.8 kept its records in Freefall's folders. The first start
 /// after that brings them into Starfall's own, once.
 enum OwnFolders {
     static let doneKey = "starfall.ownFolders"
+    static let keysDoneKey = "starfall.ownKeychain"
     /// Sockets, tokens, locks and an unfinished update stay: they belong to a run, not to the user.
     static let items: [(from: String, to: String, names: [String])] = [
         (".freefall", ".starfall",
@@ -16,6 +18,12 @@ enum OwnFolders {
 
     static var freefallInstalled: Bool {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: "ai.freefall.app") != nil
+    }
+
+    /// The API keys, once. A Starfall never set up before leaves Freefall's alone.
+    static func adoptKeys(_ store: UserDefaults, from old: String = KeychainStore.freefallService) {
+        guard !store.bool(forKey: keysDoneKey) else { return }
+        if !store.bool(forKey: "onboarded") || KeychainStore.adopt(from: old) { store.set(true, forKey: keysDoneKey) }
     }
 
     /// `keep`: Freefall is installed too and may still use the originals, so they are copied.

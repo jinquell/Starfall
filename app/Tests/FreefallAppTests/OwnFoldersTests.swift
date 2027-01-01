@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import FreefallApp
+import FreefallClient
 
 private func check(onboarded: Bool, keep: Bool, _ body: (URL, UserDefaults) throws -> Void) throws {
     let domain = "ai.freefall.app.own-folders-tests.\(UUID().uuidString)"
@@ -69,5 +70,29 @@ private let moved = [".starfall/memory.json", ".starfall/tasks.sqlite", ".config
         try FileManager.default.removeItem(at: home.appendingPathComponent(".starfall"))
         OwnFolders.adopt(store, home: home, keep: false)
         #expect(store.bool(forKey: OwnFolders.doneKey) && read(home, ".starfall/memory.json") == "old")
+    }
+}
+
+@Suite(.serialized) struct OwnKeysTests {
+    @Test(arguments: [true, false]) func apiKeysComeOverOnce(onboarded: Bool) throws {
+        let id = UUID().uuidString, domain = "ai.freefall.app.own-keys-tests.\(id)"
+        let old = "ai.freefall.test.old.\(id)", new = "ai.freefall.test.new.\(id)"
+        let store = try #require(UserDefaults(suiteName: domain))
+        defer { store.removePersistentDomain(forName: domain) }
+        func inService<T>(_ name: String, _ body: () -> T) -> T {
+            let before = KeychainStore.service
+            KeychainStore.service = name
+            defer { KeychainStore.service = before }
+            return body()
+        }
+        defer { for s in [old, new] { inService(s) { for a in ["A_KEY", "B_KEY"] { KeychainStore.delete(account: a) } } } }
+        store.set(onboarded, forKey: "onboarded")
+        #expect(inService(old) { KeychainStore.save("old-a", account: "A_KEY") && KeychainStore.save("old-b", account: "B_KEY") })
+        #expect(inService(new) { KeychainStore.save("mine", account: "B_KEY") })
+        inService(new) { OwnFolders.adoptKeys(store, from: old) }
+        #expect(inService(new) { KeychainStore.read(account: "A_KEY") } == (onboarded ? "old-a" : nil))
+        #expect(inService(new) { KeychainStore.read(account: "B_KEY") } == "mine", "Starfall's own key wins")
+        #expect(inService(old) { KeychainStore.read(account: "A_KEY") } == "old-a", "the original stays")
+        #expect(store.bool(forKey: OwnFolders.keysDoneKey))
     }
 }

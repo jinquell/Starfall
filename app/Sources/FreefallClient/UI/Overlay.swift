@@ -315,7 +315,7 @@ struct InkLayer: View {
 struct PillContent: View {
     @ObservedObject var model: BuddyModel
     let time: Double
-    /// Which confirmation view this is, for the rest a click on Now needs.
+    /// Which confirmation view this is, for the rest a click on Allow needs.
     var control: BuddyModel.ConfirmControl = .pill
 
     /// What the pill's one slot shows.
@@ -363,6 +363,15 @@ public final class OverlayController {
 
     public init(model: BuddyModel = BuddyModel()) {
         self.model = model
+    }
+
+    public func presentConfirmation() {
+        guard model.confirm != nil else { return }
+        // Only a controller already shown by the app owns windows. A headless
+        // session must never create panels or a display timer on a request.
+        if observer != nil && (panels.isEmpty || timer == nil) { show() }
+        for panel in panels { panel.orderFrontRegardless() }
+        drawNow()
     }
 
     public func show() {
@@ -560,7 +569,7 @@ public final class OverlayController {
     /// Every part of the overlay that takes clicks: `clickRect`, plus, with
     /// the companion off and a confirmation pending, the pill drawn under the
     /// pointer (`drawsPill` always draws a question). Before, only the capsule
-    /// took clicks then, so Now in that pill never got hover or a click
+    /// took clicks then, so Allow in that pill never got hover or a click
     /// (public #3561). Without a confirmation, or with the companion on, this
     /// is `clickRect` alone. Each part is listed once.
     static func clickRects(companionOn: Bool, confirmPending: Bool, yields: Bool,
