@@ -98,8 +98,8 @@ public enum AXSearch {
 
     public static func elements(of a: NSRunningApplication?, mapping: Mapping?, limit: Int = 300, maxNodes: Int = 4000,
                                 messagingTimeout: Float? = nil) -> (String?, [AXElementInfo]) {
-        let (name, found) = collect(of: a, mapping: mapping, limit: limit, maxNodes: maxNodes,
-                                    messagingTimeout: messagingTimeout)
+        let (name, found, _) = collect(of: a, mapping: mapping, limit: limit, maxNodes: maxNodes,
+                                       messagingTimeout: messagingTimeout)
         return (name, found.map(\.1))
     }
 
@@ -191,7 +191,7 @@ public enum AXSearch {
         let windows = root.allWindows
         let opener = menuOpener.flatMap { $0.pid == a.processIdentifier ? $0 : nil }
         let transient = transientRoots(root, windows: windows, menuOpener: opener)
-        var stack: [(AXNode, String, String, String?, Bool, Bool)] = windows.map { ($0, "", "", nil, false, false) }
+        var stack: [(AXNode, String, String, String?, Bool, Bool)] = frontLast(windows, of: root).map { ($0, "", "", nil, false, false) }
         stack += transient.reversed().map { ($0.node, "", ElementContext.inheritedDialogText($0.node), $0.layer, true, false) }
         var seen = 0
         while let (n, ancestor, dialog, inherited, isRoot, underList) = stack.popLast(), seen < maxNodes, out.count < limit {
@@ -231,13 +231,30 @@ public enum AXSearch {
         return (a.localizedName, out)
     }
 
+    /// Windows for a stack walked from its end: the focused (else the main)
+    /// window is walked first, then the others front to back. The walks went
+    /// through the rearmost window first, so with many windows open their caps
+    /// cut the one just opened (29 in Mail: no subject or body field listed).
+    static func frontLast(_ windows: [AXNode], of root: AXNode) -> [AXNode] {
+        guard windows.count > 1 else { return windows }
+        let front = root.node(kAXFocusedWindowAttribute) ?? root.node(kAXMainWindowAttribute)
+        return frontLast(windows) { w in front.map { CFEqual($0.element, w.element) } ?? false }
+    }
+
+    static func frontLast<W>(_ windows: [W], isFront: (W) -> Bool) -> [W] {
+        windows.filter { !isFront($0) }.reversed() + windows.filter(isFront)
+    }
+
     /// The walk behind `elements` and the element table (`ElementReader`):
-    /// each listed element with its AX handle.
+    /// each listed element with its AX handle. The first `front` of them are
+    /// in an open menu or dialog, or in the window the user would call open.
     /// `menuOpener`: the page's menu button whose press just opened its menu
     /// (Executor.openMenuOpener); the menu found near it is walked first.
     static func collect(of a: NSRunningApplication?, mapping: Mapping?, limit: Int, maxNodes: Int,
-                        menuOpener: AXNode? = nil, messagingTimeout: Float? = nil) -> (String?, [(AXNode, AXElementInfo)]) {
-        guard let a, let m = mapping else { return (nil, []) }
+                        menuOpener: AXNode? = nil, messagingTimeout: Float? = nil)
+        -> (String?, [(AXNode, AXElementInfo)], front: Int)
+    {
+        guard let a, let m = mapping else { return (nil, [], 0) }
         let root = AXNode.application(pid: a.processIdentifier)
         if let messagingTimeout { AXUIElementSetMessagingTimeout(root.element, messagingTimeout) }
         var out: [(AXNode, AXElementInfo)] = []
@@ -254,13 +271,15 @@ public enum AXSearch {
         // open container it sits in (`layer`).
         // The fifth field is true only for an open container's own entry, the
         // sixth for a child of a list (`isSuggestion`).
-        var stack: [(AXNode, String, String, String?, Bool, Bool)] = windows.map { ($0, "", "", nil, false, false) }
+        var stack: [(AXNode, String, String, String?, Bool, Bool)] = frontLast(windows, of: root).map { ($0, "", "", nil, false, false) }
         // An open container starts with the dialog text of the dialog it sits
         // in (a popover in a "Delete account?" dialog window), as it would
         // have had walked from its window: the gate reads it.
         stack += transient.reversed().map { ($0.node, "", ElementContext.inheritedDialogText($0.node), $0.layer, true, false) }
         var seen = 0
+        var front: Int?
         while let (n, ancestor, dialog, inherited, isRoot, underList) = stack.popLast(), seen < maxNodes, out.count < limit {
+            if front == nil, stack.count < windows.count - 1 { front = out.count }
             seen += 1
             // An open container is walked once, from its own entry: not again
             // from its window, nor from a dialog window it sits in (a popover
@@ -329,7 +348,7 @@ public enum AXSearch {
                 stack.append(contentsOf: read.children.reversed().map { ($0, childAncestor, childDialog, layer, false, role == "AXList") })
             }
         }
-        return (a.localizedName, out)
+        return (a.localizedName, out, front ?? out.count)
     }
 
     /// An AX frame (global points) in screenshot pixels, clipped to the

@@ -286,12 +286,15 @@ public struct ElementEntry<Ref> {
     public var actionable: Bool
     public var snapshot: ElementSnapshot
     public var ref: Ref
+    /// In the app's front window, not one behind it.
+    public var front: Bool
 
-    public init(info: AXElementInfo, actionable: Bool, snapshot: ElementSnapshot, ref: Ref) {
+    public init(info: AXElementInfo, actionable: Bool, snapshot: ElementSnapshot, ref: Ref, front: Bool = true) {
         self.info = info
         self.actionable = actionable
         self.snapshot = snapshot
         self.ref = ref
+        self.front = front
     }
 }
 
@@ -300,6 +303,7 @@ public enum ElementOrdering {
 
     /// What sits in an open menu, popover, sheet or dialog first (`layer`):
     /// it is on top, and a cap must never cut it for controls behind it.
+    /// Then the front window before the app's other windows, for the same reason.
     /// Then, within each, visible and actionable first (enabled controls,
     /// then disabled ones, then text and images), each group in reading
     /// order; capped at `limit` and numbered from 1. Returns the entries and
@@ -311,7 +315,7 @@ public enum ElementOrdering {
 
     public static func numbered<Ref>(_ items: [ElementEntry<Ref>], limit: Int = defaultLimit) -> ([ElementEntry<Ref>], Bool) {
         func group(_ e: ElementEntry<Ref>) -> Int {
-            let base = e.info.layer == nil ? 4 : 0
+            let base = e.info.layer != nil ? 0 : e.front ? 4 : 8
             if e.actionable {
                 if !e.snapshot.enabled { return base + 2 }
                 return listItemRoles.contains(e.info.role) ? base + 1 : base

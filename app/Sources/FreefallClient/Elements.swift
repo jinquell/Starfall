@@ -36,11 +36,12 @@ public enum ElementReader {
                              keep: ((ElementSnapshot, AXElementInfo) -> Bool)? = nil, menuOpener: AXNode? = nil)
         -> (entries: [ElementEntry<AXNode>], truncated: Bool)
     {
-        let (_, found) = AXSearch.collect(of: app, mapping: mapping, limit: limit * 3, maxNodes: 4000, menuOpener: menuOpener)
-        let entries: [ElementEntry<AXNode>] = found.compactMap { node, info in
+        let (_, found, front) = AXSearch.collect(of: app, mapping: mapping, limit: limit * 3, maxNodes: 4000, menuOpener: menuOpener)
+        let entries: [ElementEntry<AXNode>] = found.enumerated().compactMap { i, item in
+            let (node, info) = item
             guard let snap = snapshot(node) else { return nil }
             if let keep, !keep(snap, info) { return nil }
-            return ElementEntry(info: info, actionable: actionable.contains(info.role), snapshot: snap, ref: node)
+            return ElementEntry(info: info, actionable: actionable.contains(info.role), snapshot: snap, ref: node, front: i < front)
         }
         let (listed, cut) = ElementOrdering.numbered(entries, limit: limit)
         var numbered = listed

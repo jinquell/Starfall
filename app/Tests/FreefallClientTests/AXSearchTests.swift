@@ -8,6 +8,12 @@ import Testing
     /// Case real-046: the Sound pane's Output volume slider had no row, only
     /// its Decrease and Increase buttons. A slider is listed, and its value
     /// (a number) is shown as text.
+    @Test func aWalkTakesTheFrontWindowFirst() {
+        // Walked from the end: the front window, then the others front to back.
+        #expect(AXSearch.frontLast(["a", "b", "c"], isFront: { $0 == "b" }) == ["c", "a", "b"])
+        #expect(AXSearch.frontLast(["a", "b", "c"], isFront: { _ in false }) == ["c", "b", "a"])
+    }
+
     @Test func aSliderIsListedWithItsValue() {
         #expect(AXSearch.roles.contains("AXSlider"))
         #expect(AXNode.text(NSNumber(value: 0.5)) == "0.5")

@@ -76,6 +76,16 @@ import Testing
         #expect(!ElementOrdering.sameTable(all, few))
     }
 
+    @Test func theFrontWindowIsListedBeforeTheWindowsBehindIt() {
+        var items = (0..<200).map { entry("AXButton", 0, $0, actionable: true, ref: $0) }
+        for i in items.indices { items[i].front = false }
+        items.append(entry("AXTextField", 900, 900, actionable: true, ref: 900))
+        items.append(entry("AXStaticText", 900, 800, actionable: false, ref: 800))
+        let (out, cut) = ElementOrdering.numbered(items)
+        #expect(out.count == 150 && cut)
+        #expect(out.prefix(3).map(\.ref) == [900, 800, 0])
+    }
+
     /// Public #3575: the window moves, the crop follows, the screenshot rect
     /// stays: the old table's stored global frame would fail the stale check,
     /// so the table must not be reused past the one-point tolerance.
