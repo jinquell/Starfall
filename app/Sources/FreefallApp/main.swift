@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         appMenu.addItem(withTitle: sfText("Open widget"), action: #selector(focusWidget), keyEquivalent: "").target = self
         appMenu.addItem(settings)
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: sfText("Quit Starfall"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: sfText("Quit Starglint"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
         let editItem = NSMenuItem()
@@ -97,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         updates = u
         installMenu()
-        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .init("StarfallLanguageChanged"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .init("StarglintLanguageChanged"), object: nil)
         u.start()
         makeStatusItem()
         // An item made while macOS has the app switched off in the menu bar (a menu bar manager
@@ -201,12 +201,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func makeStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         // Menu bar managers key on the item's name, so it must never change with state.
-        item.autosaveName = "Starfall"
+        item.autosaveName = "Starglint"
         item.button?.image = StatusIcon.image(running: false)
         item.button?.target = self
         item.button?.action = #selector(togglePopover)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        item.button?.setAccessibilityLabel("Starfall")
+        item.button?.setAccessibilityLabel("Starglint")
         statusItem = item
     }
 
@@ -219,7 +219,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         show("onboarding")
     }
 
-    /// Reopening Starfall reveals the widget without starting a microphone session.
+    /// Reopening Starglint reveals the widget without starting a microphone session.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         focusWidget()
         return false
@@ -464,7 +464,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 }
             }
         }, up: {})
-        if key.registered { escapeHotkey = key } else { NSLog("Starfall: Esc could not be watched") }
+        if key.registered { escapeHotkey = key } else { NSLog("Starglint: Esc could not be watched") }
     }
 
     func applicationWillTerminate(_ n: Notification) {
@@ -486,7 +486,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         item.length = NSStatusItem.squareLength
         b.title = ""
         b.imagePosition = .imageOnly
-        let activityText = state.status == .connected ? sfMessage(state.sendingText) : "Starfall"
+        let activityText = state.status == .connected ? sfMessage(state.sendingText) : "Starglint"
         var hints = [commandTitle, sfText("Right-click to open the widget menu.")]
         if hotkey != nil {
             hints.append(String(format: sfText("Press %@ to talk, press it again to stop."), state.companion.talk.display))
@@ -520,7 +520,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         refreshIndicator()
     }
     @objc func launchClaude() {
-        guard let script = Bundle.main.url(forResource: "Starfall-Claude", withExtension: "command") else { NSSound.beep(); return }
+        guard let script = Bundle.main.url(forResource: "Starglint-Claude", withExtension: "command") else { NSSound.beep(); return }
         NSWorkspace.shared.open([script], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"), configuration: NSWorkspace.OpenConfiguration()) { _, error in
             if let error { DispatchQueue.main.async { NSApp.presentError(error) } }
         }
@@ -563,20 +563,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             check.isEnabled = u.menuEnabled
             m.addItem(check)
             if let old = u.installer.rollbackVersion {
-                let back = NSMenuItem(title: "Go back to Starfall \(old)…", action: #selector(UpdateController.rollbackAction),
+                let back = NSMenuItem(title: "Go back to Starglint \(old)…", action: #selector(UpdateController.rollbackAction),
                                       keyEquivalent: "")
                 back.target = u
                 m.addItem(back)
             }
             m.addItem(.separator())
         }
-        let claude = NSMenuItem(title: sfText("Open Claude Code with Starfall…"), action: #selector(launchClaude), keyEquivalent: "")
+        let claude = NSMenuItem(title: sfText("Open Claude Code with Starglint…"), action: #selector(launchClaude), keyEquivalent: "")
         claude.target = self
         m.addItem(claude)
         let settings = NSMenuItem(title: sfText("Settings…"), action: #selector(openSettingsWindow), keyEquivalent: ",")
         settings.target = self
         m.addItem(settings)
-        m.addItem(withTitle: sfText("Quit Starfall"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        m.addItem(withTitle: sfText("Quit Starglint"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return m
     }
 
@@ -617,7 +617,7 @@ enum AppWindows {
     static func make(_ name: String, state: AppState, onboardingDone: @escaping () -> Void = {}) -> NSWindow {
         let view: AnyView
         var style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable]
-        var title = "Starfall"
+        var title = "Starglint"
         switch name {
         case "onboarding":
             // A first run picks up where it left off (a relaunch for Screen
@@ -638,7 +638,7 @@ enum AppWindows {
             style.insert(.fullSizeContentView)
         case "disclosure":
             view = AnyView(DisclosureView(state: state, done: onboardingDone, cancelled: onboardingDone))
-            title = sfText("What Starfall sends")
+            title = sfText("What Starglint sends")
         default:
             view = AnyView(PopoverView(state: state).background(.regularMaterial))
         }
@@ -669,7 +669,7 @@ enum StatusIcon {
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             ctx.saveGState()
             defer { ctx.restoreGState() }
-            let star = StarfallSpark().path(in: CGRect(x: 1.5, y: 0.5, width: 15, height: 17))
+            let star = StarglintSpark().path(in: CGRect(x: 1.5, y: 0.5, width: 15, height: 17))
             if running, let glow = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
                     colors: [NSColor.systemCyan.cgColor, NSColor.systemIndigo.cgColor,
                              NSColor.systemIndigo.withAlphaComponent(0).cgColor] as CFArray,
@@ -737,6 +737,7 @@ if let i = argv.firstIndex(of: "--render-onboarding"), i + 1 < argv.count {
 } else if let i = argv.firstIndex(of: "--self-test"), i + 1 < argv.count {
     SelfTest.run(outDir: argv[i + 1])
 } else {
+    OwnFolders.rename(.standard)
     if let id = Bundle.main.bundleIdentifier { SettingsCopy.restore(.standard, domain: id) }  // before anything reads them
     OwnFolders.adopt(.standard)
     OwnFolders.adoptKeys(.standard)

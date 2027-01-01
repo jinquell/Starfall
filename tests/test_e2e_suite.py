@@ -966,7 +966,7 @@ def test_the_local_reset_starts_freefall_fresh_and_closes_finder_last():
     # Finder's "Downloads" and "Recents" windows open after a reset.
     text = (ROOT / "tests" / "e2e_macos" / "helpers" / "local_reset.sh").read_text()
     fresh = text.split("freefall_fresh() {", 1)[1].split("\n}\n", 1)[0]
-    assert "Application Support/Starfall/history.json" in fresh and ".starfall/memory.json" in fresh
+    assert "Application Support/Starglint/history.json" in fresh and ".starglint/memory.json" in fresh
     assert "brain.json" not in fresh  # settings and the brain link stay
     restore = text.split("  restore)", 1)[1].split("\n    ;;\n", 1)[0]
     # Cleared while Freefall is quit, before it opens again; Finder closed and the pointer parked last.

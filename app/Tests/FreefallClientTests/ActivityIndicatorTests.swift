@@ -332,7 +332,7 @@ import Testing
 
     @Test func wholeScreenBadgeShowsWhileSharingWholeScreenIsActive() {
         #expect(ActivityIndicator.wholeScreenBadge == "Whole screen")
-        #expect(ActivityIndicator.wholeScreenAccessibilityLabel == "Starfall is sharing your whole screen")
+        #expect(ActivityIndicator.wholeScreenAccessibilityLabel == "Starglint is sharing your whole screen")
         for s in [BuddyState.listening, .thinking, .working, .waiting, .paused] {
             #expect(ActivityIndicator.showsWholeScreenBadge(sharingWholeScreen: true, state: s))
             #expect(!ActivityIndicator.showsWholeScreenBadge(sharingWholeScreen: false, state: s))

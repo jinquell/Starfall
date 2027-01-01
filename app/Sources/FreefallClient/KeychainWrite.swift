@@ -15,10 +15,10 @@ public enum KeychainWrite {
 /// `FREEFALL_KEYCHAIN_SERVICE` points tests at a throwaway service.
 public enum KeychainStore {
     public static var service = ProcessInfo.processInfo.environment["FREEFALL_KEYCHAIN_SERVICE"] ?? "local.starfall.desktop"
-    /// Where Starfall up to 0.3.8 kept them: Freefall's own service.
+    /// Where Starglint up to 0.3.8 kept them: Freefall's own service.
     public static let freefallService = "ai.freefall.app"
 
-    /// Copies the keys saved there that Starfall does not have yet; false when
+    /// Copies the keys saved there that Starglint does not have yet; false when
     /// one could not be copied. The originals stay, Freefall may use them.
     public static func adopt(from old: String = freefallService) -> Bool {
         guard old != service else { return true }

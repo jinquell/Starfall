@@ -148,21 +148,21 @@ public enum BrainLaunch {
     /// would start. That program gets no session.
     public static func foreignListenerNote(url: String) -> String {
         let place = localEndpoint(url).map { "port \($0.port)" } ?? "the brain's port"
-        return "A Starfall brain this app did not start is using \(place), so Starfall did not connect to it. "
+        return "A Starglint brain this app did not start is using \(place), so Starglint did not connect to it. "
             + "Quit that brain, or to use a brain you started yourself, turn off Start the brain automatically "
             + "in Settings > Advanced > Brain."
     }
 
     /// The brain URL's port and the next `count` are all held by other programs.
     public static func portsTakenMessage(port: Int, count: Int) -> String {
-        "Port \(port) and the next \(count) are used by other programs (not a Starfall brain), so Starfall's brain "
+        "Port \(port) and the next \(count) are used by other programs (not a Starglint brain), so Starglint's brain "
             + "could not start. Quit one of them (to see which: lsof -nP -iTCP:\(port) -sTCP:LISTEN), "
             + "or set another port in Settings > Advanced > Brain."
     }
 
     /// What the app says when auto-start is on but the brain it started is
     /// not there to prove itself; it opens no session then.
-    public static let ownBrainMissingNote = "The brain Starfall started is not running, so Starfall did not connect. Retry, "
+    public static let ownBrainMissingNote = "The brain Starglint started is not running, so Starglint did not connect. Retry, "
         + "or to use a brain you started yourself, turn off Start the brain automatically in Settings > Advanced > Brain."
 
     /// The brain's 1008 close when it refuses Drive from a client that did not
@@ -174,7 +174,7 @@ public enum BrainLaunch {
             || reason.hasPrefix("closed (1008): drive refused:")
     }
 
-    public static let driveRefusedNote = "This brain was started outside Starfall, so it does not take Drive from the app. "
+    public static let driveRefusedNote = "This brain was started outside Starglint, so it does not take Drive from the app. "
         + "Background and Dry Run still work. For Drive, quit that brain and turn on Start the brain automatically "
         + "in Settings > Advanced > Brain, or set drive_allowed = true in that brain's config and start it again."
 
@@ -207,7 +207,7 @@ public enum BrainLaunch {
         var note = url.flatMap(remoteNote).map { $0 + " " } ?? ""
         note += "Using the brain already running at \(url.map(displayURL) ?? "the address in Settings > Advanced > Brain")."
         if let account = p.keyAccount, keySaved {
-            note += " Your \(p.name) key is saved in Starfall, but this brain was started outside the app and uses its own environment (\(account))."
+            note += " Your \(p.name) key is saved in Starglint, but this brain was started outside the app and uses its own environment (\(account))."
         }
         return note
     }
@@ -619,7 +619,7 @@ public enum BrainLaunch {
     }
 
     public static let notInstalledMessage =
-        "Starfall could not find its brain. In the Starfall folder, run: make app"
+        "Starglint could not find its brain. In the Starglint folder, run: make app"
 
     /// Turn the tail of the brain's log into one plain sentence. `bundled`:
     /// the brain shipped inside the app, so the fix is a fresh download, not
@@ -628,16 +628,16 @@ public enum BrainLaunch {
         let t = logTail
         if bundled && (t.contains("No module named") || t.contains("ModuleNotFoundError")
             || t.contains("Library not loaded") || t.contains("code signature")) {
-            return "Starfall's built-in brain is damaged. Download Starfall again and replace the app."
+            return "Starglint's built-in brain is damaged. Download Starglint again and replace the app."
         }
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return "The brain's Python setup is incomplete. In the Starfall folder, run: make app"
+            return "The brain's Python setup is incomplete. In the Starglint folder, run: make app"
         }
         if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
             return "Port \(port) is taken by another program. Quit it, or change the brain URL in Settings."
         }
         if t.contains("must be private") {
-            return "The folder ~/.starfall is shared with other users. Run: chmod 700 ~/.starfall"
+            return "The folder ~/.starglint is shared with other users. Run: chmod 700 ~/.starglint"
         }
         if t.contains("requires a different Python") || t.contains("SyntaxError") {
             return "The brain needs Python 3.11 or newer. Run: make app"
@@ -646,6 +646,6 @@ public enum BrainLaunch {
         if let last, !last.isEmpty {
             return "The brain stopped: \(last.prefix(160))"
         }
-        return "The brain did not start. See ~/Library/Logs/Starfall/brain.log"
+        return "The brain did not start. See ~/Library/Logs/Starglint/brain.log"
     }
 }

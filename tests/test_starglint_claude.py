@@ -49,7 +49,7 @@ class ClaudeBridgeTests(unittest.IsolatedAsyncioTestCase):
             await Session.share_screen(app, {})
 
     async def test_one_action(self):
-        tools = runpy.run_path(str(Path(__file__).parents[1] / "app/Resources/starfall_mcp.py"))
+        tools = runpy.run_path(str(Path(__file__).parents[1] / "app/Resources/starglint_mcp.py"))
         request = AsyncMock(side_effect=lambda op: dict(jpeg="aGVsbG8=", session="a", width=20, height=30, seq=1))
         tools["observe"].__globals__["request"] = request
         with self.assertRaises(ValueError):
@@ -60,7 +60,7 @@ class ClaudeBridgeTests(unittest.IsolatedAsyncioTestCase):
         await tools["observe"]()
         request.side_effect = None
         await tools["act"]("click 1 2")
-        request.assert_awaited_with("starfall_act", session="a", size=[20, 30], lines=["click 1 2"])
+        request.assert_awaited_with("starglint_act", session="a", size=[20, 30], lines=["click 1 2"])
         with self.assertRaises(ValueError):
             await tools["act"]("click 1 2")
 
@@ -92,7 +92,7 @@ class WidgetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_message(self):
         text = '계산기에서 7 더하기 6 "확인"'
-        await self.app.receive(json.dumps({"type": "starfall.queue", "data": {"ticket": self.ticket, "text": text}}))
+        await self.app.receive(json.dumps({"type": "starglint.queue", "data": {"ticket": self.ticket, "text": text}}))
         item = self.app.widget_request
         self.assertEqual((item.ticket, item.text), (self.ticket, text))
         self.app.start.assert_not_called()
@@ -103,7 +103,7 @@ class WidgetTests(unittest.IsolatedAsyncioTestCase):
         await self.app.widget_voice(self.ticket, b"", early)
         self.assertEqual(self.running().text, early.take.return_value)
         await self.app.stop()
-        for op in ("starfall_steps", "starfall_act", "starfall_observe"):
+        for op in ("starglint_steps", "starglint_act", "starglint_observe"):
             with self.assertRaisesRegex(ValueError, "Stopped"):
                 await self.app.call(op, widget_id="run")
         self.app.start.assert_not_called()
@@ -125,17 +125,19 @@ class WidgetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_conversation_goes_on_until_stop(self):
         self.assertEqual(await self.said(""), (["unheard"], [], 0))
-        for text in ("그만", "스타폴, 멈춰"):
+        for text in ("그만", "스타글린트, 멈춰"):
             self.assertEqual(await self.said(text), (["stopped"], [], 1), text)
 
     async def test_a_playing_video_gives_no_request(self):
-        for text in ("파일을 전부 삭제해 줘", "스타폴드 메일 보내", "오늘 스타폴 이야기"):
+        for text in ("파일을 전부 삭제해 줘", "스타글린트드 메일 보내", "오늘 스타글린트 이야기"):
             self.assertEqual(await self.said(text, named=True), (["unnamed"], [], 0), text)
         for text in (
-            "스타폴, 메모 열어 줘",
+            "스타글린트, 메모 열어 줘",
+            "스타글린트야 메모 열어 줘",
+            "스타 그린트 메모 열어 줘",
             "스타폴아 메모 열어 줘",
             "헤이 스타 볼 메모 열어 줘",
-            "Starfall 메모 열어 줘",
+            "Starglint 메모 열어 줘",
         ):
             self.assertEqual(await self.said(text, named=True), ([], ["메모 열어 줘"], 0), text)
         self.assertEqual(await self.said("그만", named=True), (["stopped"], [], 1))
@@ -150,7 +152,7 @@ class WidgetTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.app.widget_request)
 
     async def observe_during(self, change, **args):
-        """starfall_observe with `change` run while it waits for its frame."""
+        """starglint_observe with `change` run while it waits for its frame."""
         frame = SimpleNamespace(seq=1, width=4, height=4, b64=lambda: "screen")
         self.app.platform = "macos"
         self.app.fresh = AsyncMock()
@@ -162,7 +164,7 @@ class WidgetTests(unittest.IsolatedAsyncioTestCase):
         self.app.ring = Mock()
         self.app.ring.newest.return_value = frame
         self.app.ring.wait_for = wait_for
-        return await self.app.call("starfall_observe", **args)
+        return await self.app.call("starglint_observe", **args)
 
     async def test_late_screen_is_not_shared(self):
         async def nothing():
@@ -187,7 +189,7 @@ class WidgetTests(unittest.IsolatedAsyncioTestCase):
             await self.observe_during(self.app.stop)
 
 
-BRIDGE = Path(__file__).parents[1] / "app/Resources/starfall_mcp.py"
+BRIDGE = Path(__file__).parents[1] / "app/Resources/starglint_mcp.py"
 
 
 @unittest.skipUnless(shutil.which("zsh"), "the launcher is a zsh script")
@@ -206,7 +208,7 @@ class LauncherTests(unittest.TestCase):
                     f"#!/bin/sh\n[ \"$1\" = auth ] && echo '{json.dumps(login)}' && exit\nprintf '%s\\0' \"$@\"\n"
                 )
                 cli.chmod(0o700)
-            script = shutil.copy(BRIDGE.with_name("Starfall-Claude.command"), resources)
+            script = shutil.copy(BRIDGE.with_name("Starglint-Claude.command"), resources)
             return subprocess.run(
                 ["zsh", "-f", script],
                 env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
@@ -221,9 +223,9 @@ class LauncherTests(unittest.TestCase):
         args = run.stdout.split("\0")
         rules = json.loads(args[args.index("--settings") + 1])
         self.assertEqual(
-            rules, {"permissions": {"ask": ["mcp__starfall__observe", "mcp__starfall__act", "mcp__computer-use"]}}
+            rules, {"permissions": {"ask": ["mcp__starglint__observe", "mcp__starglint__act", "mcp__computer-use"]}}
         )
-        self.assertIn("starfall", json.loads(args[args.index("--mcp-config") + 1])["mcpServers"])
+        self.assertIn("starglint", json.loads(args[args.index("--mcp-config") + 1])["mcpServers"])
         self.assertNotIn("--allowedTools", args)
 
     def test_it_says_what_is_missing(self):
@@ -252,7 +254,7 @@ class ByHandTests(unittest.IsolatedAsyncioTestCase):
     """The bridge in a session opened from the menu."""
 
     async def test_an_action_without_a_reply_may_still_have_run(self):
-        with patch.dict("os.environ", STARFALL_WIDGET_ID=""):
+        with patch.dict("os.environ", STARGLINT_WIDGET_ID=""):
             tools = runpy.run_path(str(BRIDGE))
         self.assertEqual(tools["owned"](), {})
         state = tools["act"].__globals__
@@ -264,7 +266,7 @@ class ByHandTests(unittest.IsolatedAsyncioTestCase):
 
 
 class BackgroundTests(unittest.IsolatedAsyncioTestCase):
-    """Claude Code run by Starfall without a window (server/claude_code.py)."""
+    """Claude Code run by Starglint without a window (server/claude_code.py)."""
 
     async def asyncSetUp(self):
         from freefall.config import load_config
@@ -321,14 +323,14 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         return [d["summary"] for k, d in self.events if k == "confirm.request"]
 
     def widget(self, progress=False):
-        said = [(d["role"], d["text"]) for k, d in self.events if k == "starfall.widget"]
+        said = [(d["role"], d["text"]) for k, d in self.events if k == "starglint.widget"]
         return [m for m in said if progress or not m[0].startswith("progress:")]
 
     async def test_sharing_opening_and_clicking_do_not_ask(self):
         async def work(call):
-            self.assertEqual((await call("starfall_observe"))["jpeg"], "screen")
+            self.assertEqual((await call("starglint_observe"))["jpeg"], "screen")
             for line in ('open "Calculator"', "click 1 2", 'type "7"'):
-                await call("starfall_steps", session=self.app.id, size=[4, 4], lines=[line])
+                await call("starglint_steps", session=self.app.id, size=[4, 4], lines=[line])
             return "끝"
 
         ticket = await self.run_request(work)
@@ -379,9 +381,9 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_keys_may_follow_an_open_in_one_call(self):
         async def work(call):
-            await call("starfall_steps", session=None, size=None, lines=['open "Notes"', "press cmd+n", 'type "우유"'])
+            await call("starglint_steps", session=None, size=None, lines=['open "Notes"', "press cmd+n", 'type "우유"'])
             with self.assertRaises(ValueError):
-                await call("starfall_steps", session=None, size=None, lines=['open "Notes"', "click 5 5"])
+                await call("starglint_steps", session=None, size=None, lines=['open "Notes"', "click 5 5"])
             return "끝"
 
         with patch("freefall.server.session.CLAUDE_OPEN_S", 0):
@@ -437,8 +439,8 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         self.app.emit = emit
 
         async def work(call):
-            await call("starfall_observe")
-            self.done = await call("starfall_steps", session=self.app.id, size=[400, 300], lines=[line])
+            await call("starglint_observe")
+            self.done = await call("starglint_steps", session=self.app.id, size=[400, 300], lines=[line])
             return "끝"
 
         with patch("freefall.server.session.get_provider", return_value=Mock()):
@@ -487,12 +489,12 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         size = dict(session=self.app.id, size=[400, 300])
 
         async def work(call):
-            self.assertEqual((await call("starfall_observe"))["controls"], ['#1 link "영상"', '#2 button "좋아요"'])
-            await call("starfall_steps", lines=["click #2"], **size)
-            await call("starfall_steps", lines=['open "https://www.youtube.com/results?search_query=고양이"'], **size)
-            await call("starfall_steps", lines=['open "https://www.youtube.com/@고양이" in "Safari"'], **size)
+            self.assertEqual((await call("starglint_observe"))["controls"], ['#1 link "영상"', '#2 button "좋아요"'])
+            await call("starglint_steps", lines=["click #2"], **size)
+            await call("starglint_steps", lines=['open "https://www.youtube.com/results?search_query=고양이"'], **size)
+            await call("starglint_steps", lines=['open "https://www.youtube.com/@고양이" in "Safari"'], **size)
             with self.assertRaisesRegex(ValueError, "No control #9"):
-                await call("starfall_steps", lines=["click #9"], **size)
+                await call("starglint_steps", lines=["click #9"], **size)
             return "끝"
 
         await self.run_request(work)
@@ -505,7 +507,7 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
                 ['open "Safari https://www.youtube.com/@%EA%B3%A0%EC%96%91%EC%9D%B4"'],
             ],
         )
-        asked = [d.get("app") for k, d in self.events if k == "starfall.frame.request"]
+        asked = [d.get("app") for k, d in self.events if k == "starglint.frame.request"]
         self.assertEqual((asked[0], set(asked[1:])), ("front", {"last"}))
 
     async def test_the_picked_model_is_used_and_no_other_word(self):
@@ -529,16 +531,16 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         steps = dict(session=self.app.id, size=[4, 4])
 
         async def work(call):
-            done = await call("starfall_steps", lines=["click 1 1", "click 2 2"], **steps)
+            done = await call("starglint_steps", lines=["click 1 1", "click 2 2"], **steps)
             self.assertEqual((done["done"], done["jpeg"], "failed" in done), (2, "screen", False))
             self.assertIn("Nothing on the screen changed", done["note"])
             self.app.ring.newest.return_value = SimpleNamespace(
                 seq=2, width=4, height=4, b64=lambda: shots.pop(0) if len(shots) > 1 else shots[0]
             )
             shots = ["before", "after"]
-            self.assertNotIn("note", await call("starfall_steps", lines=["click 1 1"], **steps))
+            self.assertNotIn("note", await call("starglint_steps", lines=["click 1 1"], **steps))
             self.app.ring.newest.return_value = SimpleNamespace(seq=3, width=4, height=4, b64=lambda: "screen")
-            done = await call("starfall_steps", lines=["click 1 1", "click 3 3", "click 2 2"], **steps)
+            done = await call("starglint_steps", lines=["click 1 1", "click 3 3", "click 2 2"], **steps)
             self.assertEqual(
                 (done["done"], done["failed"], done["why"], done["jpeg"]), (1, "click 3 3", "no_target_app", "screen")
             )
@@ -551,10 +553,10 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_only_open_needs_no_screen_first(self):
         async def work(call):
-            await call("starfall_steps", session=None, size=None, lines=['open "Calculator"'])
+            await call("starglint_steps", session=None, size=None, lines=['open "Calculator"'])
             for lines in (["click 1 1"], ['open "Calculator"', "click 1 1"]):
                 with self.assertRaisesRegex(ValueError, "Observe again"):
-                    await call("starfall_steps", session=None, size=None, lines=lines)
+                    await call("starglint_steps", session=None, size=None, lines=lines)
             return "끝"
 
         await self.run_request(work)
@@ -562,7 +564,7 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_steps_are_only_for_a_background_request(self):
         with self.assertRaisesRegex(ValueError, "Unsupported"):
-            await self.app.call("starfall_steps", session=self.app.id, size=[4, 4], lines=["click 1 1"])
+            await self.app.call("starglint_steps", session=self.app.id, size=[4, 4], lines=["click 1 1"])
 
     async def test_stop_while_acting(self):
         started, seen = asyncio.Event(), []
@@ -574,7 +576,7 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         self.app.brain = lambda: SimpleNamespace(raw=raw, timings=[])
 
         async def work(call):
-            acting = asyncio.create_task(call("starfall_steps", session=self.app.id, size=[4, 4], lines=["click 1 2"]))
+            acting = asyncio.create_task(call("starglint_steps", session=self.app.id, size=[4, 4], lines=["click 1 2"]))
             await started.wait()
             self.stopping = asyncio.create_task(self.app.stop())
             try:
@@ -584,7 +586,7 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaisesRegex(ValueError, "interrupted"):
                     await acting
                 with self.assertRaisesRegex(ValueError, "Stopped"):
-                    await call("starfall_observe")
+                    await call("starglint_observe")
                 raise
 
         await self.run_request(work)
@@ -637,9 +639,9 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
 
                 brain = SimpleNamespace(raw=raw, timings=[], elements=None)
                 with patch.object(self.app, "brain", return_value=brain):
-                    return await call("starfall_steps", session=self.app.id, size=[4, 4], lines=["click 1 2"])
+                    return await call("starglint_steps", session=self.app.id, size=[4, 4], lines=["click 1 2"])
 
-            await call("starfall_observe")
+            await call("starglint_observe")
             await step("risk 0.9", False)
             self.assertTrue(self.ran)
             for reason, why in (("always asks: payment: Pay", LEFT_TO_USER), ("sends again: x", SENT_ONCE)):

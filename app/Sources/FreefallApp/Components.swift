@@ -5,11 +5,11 @@ import SwiftUI
 typealias P = Theme.Palette
 typealias T = Theme.Typography
 
-/// Starfall brand mark for compact app surfaces.
+/// Starglint brand mark for compact app surfaces.
 struct DropMark: View {
     var size: CGFloat = 16
     var body: some View {
-        StarfallSpark().fill(.white)
+        StarglintSpark().fill(.white)
             .frame(width: size * 0.69, height: size * 0.87)
             .background(RadialGradient(colors: [.cyan, .indigo, .clear], center: .center,
                                        startRadius: 0, endRadius: size * 0.5).frame(width: size, height: size))
@@ -44,7 +44,7 @@ extension AppState {
         } else if forcedMode != nil {
             notes.append(sfText("Finish the practice session before using Drive."))
         } else if driveConsent, case .unreachable("Drive requires Input Monitoring") = status {
-            notes.append(sfText("Starfall could not detect takeover. Check Accessibility and Input Monitoring in System Settings, then retry."))
+            notes.append(sfText("Starglint could not detect takeover. Check Accessibility and Input Monitoring in System Settings, then retry."))
         }
         return notes.isEmpty ? nil : notes.joined(separator: " ")
     }

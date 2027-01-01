@@ -85,7 +85,7 @@ func popoverTextContrastAcrossMacAppearances(_ name: NSAppearance.Name) throws {
         for (orangeName, orange) in [("canopyHi", P.canopyHi), ("canopy", P.canopy), ("canopyDeep", P.canopyDeep)] {
             let contrast = try ratio(Color(nsColor: ink), orange)
             row.append("button/\(orangeName) \(String(format: "%.2f", contrast))")
-            // Starfall's own accent colours: the 3:1 floor for large or bold labels.
+            // Starglint's own accent colours: the 3:1 floor for large or bold labels.
             #expect(contrast >= 3, "\(name.rawValue): button label on \(orangeName) is \(contrast):1")
         }
         print("CONTRAST \(name.rawValue): " + row.joined(separator: ", "))

@@ -709,10 +709,10 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate {
     /// Names the page that holds the switch on this macOS: Device Control and
     /// Data Access on 27.0 to 27.2, not Accessibility (public #1582, #1595).
     static func accessibilityMessage(page: String) -> String {
-        "Starfall needs Accessibility access to hide password fields, so no screen is sent until it is allowed in System Settings > Privacy & Security > \(page)."
+        "Starglint needs Accessibility access to hide password fields, so no screen is sent until it is allowed in System Settings > Privacy & Security > \(page)."
     }
 
-    public static let accessibilityProbeFailed = "Capture paused: macOS shows Accessibility on, but Starfall could not verify password masking. Starfall has not sent this frame."
+    public static let accessibilityProbeFailed = "Capture paused: macOS shows Accessibility on, but Starglint could not verify password masking. Starglint has not sent this frame."
 
     /// On-screen windows now, as CGWindowListCopyWindowInfo reports them.
     /// Replaceable in tests.

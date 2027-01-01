@@ -84,18 +84,18 @@ func spoken(_ step: OnboardingStep, _ state: AppState, manualOpen: Bool? = nil,
 
 /// What each screen must give VoiceOver, controls and text.
 let expectedLabels: [OnboardingStep: [String]] = [
-    .agent: ["Step 1 of 5: Assistant", "Choose the AI Starfall uses", "ChatGPT: Use", "Claude: Set it up",
+    .agent: ["Step 1 of 5: Assistant", "Choose the AI Starglint uses", "ChatGPT: Use", "Claude: Set it up",
              "Local model (Ollama): Set it up", "Other ways", "Skip", "Continue"],
-    .share: ["Step 2 of 5: What is sent", "What is sent, and to whom", "Starfall sees your whole screen",
+    .share: ["Step 2 of 5: What is sent", "What is sent, and to whom", "Starglint sees your whole screen",
              "Share: Whole screen", "Share: Private mode: one app", "Back", "Agree and continue"],
-    .permissions: ["Step 3 of 5: Permissions", "Starfall needs three permissions", "\(ControlPermission.name()): ", "Screen Recording: ",
+    .permissions: ["Step 3 of 5: Permissions", "Starglint needs three permissions", "\(ControlPermission.name()): ", "Screen Recording: ",
                    "Microphone: ", "Back", "Continue"],
-    .voice: ["Step 4 of 5: Voice", "Talking to Starfall", "to talk, press it again to stop", "Speech to text", "Download Parakeet v3",
+    .voice: ["Step 4 of 5: Voice", "Talking to Starglint", "to talk, press it again to stop", "Speech to text", "Download Parakeet v3",
              "Cloud speech to text", "Also speak replies", "Reply voice: On this Mac", "Reply voice: OpenAI",
              "Play a test reply", "Skip", "Continue"],
     .practice: ["Step 5 of 5: Practice", "Setup is done", "Show me", "Practice: ", "on your screen", "Mode: Acts for you",
-                "Mode: Points, you click", "Press Escape twice to stop everything", "asks first", "opens Starfall from any app",
-                "Open Starfall at login", "Remember my recent tasks", "Back", "Done"],
+                "Mode: Points, you click", "Press Escape twice to stop everything", "asks first", "opens Starglint from any app",
+                "Open Starglint at login", "Remember my recent tasks", "Back", "Done"],
 ]
 
 @MainActor

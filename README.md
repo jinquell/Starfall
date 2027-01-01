@@ -1,5 +1,5 @@
 
-![Starfall — Voice and text for your Mac](assets/starfall-banner.svg)
+![Starglint — Voice and text for your Mac](assets/starglint-banner.svg)
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -17,9 +17,9 @@
   <a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="#features">Features</a> · <a href="#choose-a-model">Models</a> · <a href="#safety">Safety</a> · <a href="#development">Development</a>
 </p>
 
-<img align="right" src="assets/starfall-icon.png" width="108" alt="Starfall app icon">
+<img align="right" src="assets/starglint-icon.png" width="108" alt="Starglint app icon">
 
-**Starfall** is a free, open source app that controls Mac apps from what you say or type. It is based on [Freefall](https://github.com/walidboulanouar/freefall) 0.6.0, an open source screen and voice agent. Tell the widget "find Apple's list of Mac keyboard shortcuts": it looks for the page, opens it in your browser and says so in a caption at the bottom of the screen. When a task needs clicks, a separate pointer shows where they go.
+**Starglint** (Starfall until 1.0.0) is a free, open source app that controls Mac apps from what you say or type. It is based on [Freefall](https://github.com/walidboulanouar/freefall) 0.6.0, an open source screen and voice agent. Tell the widget "find Apple's list of Mac keyboard shortcuts": it looks for the page, opens it in your browser and says so in a caption at the bottom of the screen. When a task needs clicks, a separate pointer shows where they go.
 
 ### Goal
 
@@ -31,39 +31,39 @@ Anyone should be able to control their computer easily and quickly **with a plan
 
 Work on speed and token use continues.
 
-| From Freefall | Added or changed in Starfall |
+| From Freefall | Added or changed in Starglint |
 | --- | --- |
 | Screen capture, task engine, command grammar, safety checks, MCP server | On-screen widget, a nebula animation that follows your voice, captions |
 | Four control modes and many model providers | Korean and English interface |
 | ChatGPT plan through Codex | ChatGPT plan through OpenAI's official sign-in, Claude plan through Claude Code |
 
-The Windows and Linux code comes from the original. Starfall is only checked on the Mac.
+The Windows and Linux code comes from the original. Starglint is only checked on the Mac.
 
 ## Install
 
 You need **Apple silicon (M1 or later) and macOS 14 or later**. It does not run on Intel Macs.
 
-1. Download `Starfall-…-arm64.dmg` from [Releases](https://github.com/jinquell/Starfall/releases).
-2. Open the DMG and drag **Starfall** to the **Applications** folder.
-3. Open Starfall. The first time, macOS blocks it as an app from an unidentified developer. Close the warning, go to **System Settings → Privacy & Security**, click **Open Anyway** near the bottom, and confirm.
+1. Download `Starglint-…-arm64.dmg` from [Releases](https://github.com/jinquell/Starfall/releases).
+2. Open the DMG and drag **Starglint** to the **Applications** folder.
+3. Open Starglint. The first time, macOS blocks it as an app from an unidentified developer. Close the warning, go to **System Settings → Privacy & Security**, click **Open Anyway** near the bottom, and confirm.
 
 With [Homebrew](https://brew.sh), these two commands replace steps 1 and 2; step 3 stays the same:
 
 ```sh
-brew tap jinquell/starfall https://github.com/jinquell/Starfall
-brew install --cask jinquell/starfall/starfall
+brew tap jinquell/starglint https://github.com/jinquell/Starfall
+brew install --cask jinquell/starglint/starglint
 ```
 
 The warning appears because the app is not signed with a paid Apple developer certificate or notarized by Apple. Only open files you downloaded from the Releases page above. To check that a file is the original, run `shasum -a 256 <file>` in Terminal and compare the result with the value in the release.
 
-There are no automatic updates. To update, download the new version and replace the app the same way. The original project's install command and DMG install Freefall, not Starfall.
+There are no automatic updates. To update, download the new version and replace the app the same way. The original project's install command and DMG install Freefall, not Starglint.
 
 ### First setup
 
 1. Right-click the star in the menu bar, open **Settings → General**, and choose the interface language and the widget's position.
 2. In **Settings → Voice**, set up a local speech model. The language you speak is a separate choice from the interface language.
 3. In **Settings → Models**, choose the model that handles your requests. You can also click the model icon in the widget.
-4. Click the widget to type, or press the microphone to talk. The voice shortcut is in **Settings → Shortcuts**. A conversation started with the microphone listens again after each answer; click the widget, press Esc twice or say "stop" to end it. With macOS speech recognition it also listens while it works: what you say then is handled after the current task, and starting with "no," changes the task right away. While another app plays sound during a conversation, it only takes words that start with "Starfall".
+4. Click the widget to type, or press the microphone to talk. The voice shortcut is in **Settings → Shortcuts**. A conversation started with the microphone listens again after each answer; click the widget, press Esc twice or say "stop" to end it. With macOS speech recognition it also listens while it works: what you say then is handled after the current task, and starting with "no," changes the task right away. While another app plays sound during a conversation, it only takes words that start with "Starglint".
 
 | Permission | Used for |
 | --- | --- |
@@ -71,7 +71,7 @@ There are no automatic updates. To update, download the new version and replace 
 | Accessibility | Pressing buttons, choosing text fields, typing |
 | Microphone | Voice requests |
 
-Give these permissions to **Starfall**, not to Terminal. After allowing Screen Recording, quit the app and open it again.
+Give these permissions to **Starglint**, not to Terminal. After allowing Screen Recording, quit the app and open it again.
 
 ## How it works
 
@@ -136,23 +136,23 @@ OpenAI, Anthropic, Gemini, OpenRouter and DeepSeek with an API key, and local se
 
 ### Use your Claude plan
 
-Widget requests run **without a terminal**. For each request Starfall starts the official, signed-in Claude Code in the background and ends it once the answer arrives. It sends along a few recent exchanges from the last 15 minutes so that short replies make sense. To start the next request sooner, it keeps a fresh Claude Code ready and closes it after 10 minutes without use; nothing is sent to the model while it waits. When you ask, it looks at the screen and controls apps **without asking for approval**. It presses buttons in the background where it can. Where it cannot, it briefly brings the app to the front, clicks with the real pointer, and then puts back the pointer and the app you were using. Stopping in Starfall also ends the running Claude Code at once.
+Widget requests run **without a terminal**. For each request Starglint starts the official, signed-in Claude Code in the background and ends it once the answer arrives. It sends along a few recent exchanges from the last 15 minutes so that short replies make sense. To start the next request sooner, it keeps a fresh Claude Code ready and closes it after 10 minutes without use; nothing is sent to the model while it waits. When you ask, it looks at the screen and controls apps **without asking for approval**. It presses buttons in the background where it can. Where it cannot, it briefly brings the app to the front, clicks with the real pointer, and then puts back the pointer and the app you were using. Stopping in Starglint also ends the running Claude Code at once.
 
 If Claude Code is missing or not signed in with Pro, Max or Ultra, the widget says why. Install it, sign in, and ask again.
 
-Starfall does not offer a Claude sign-in or read your sign-in details. It only runs the unmodified, official Claude Code that you installed and signed in to on your own Mac. Anthropic does not allow other apps to offer Claude sign-in or to send requests on a plan on a user's behalf. The documents do not say clearly whether running it in the background as this app does counts, so please check the terms yourself and use only your own account. [Official notice](https://code.claude.com/docs/en/legal-and-compliance)
+Starglint does not offer a Claude sign-in or read your sign-in details. It only runs the unmodified, official Claude Code that you installed and signed in to on your own Mac. Anthropic does not allow other apps to offer Claude sign-in or to send requests on a plan on a user's behalf. The documents do not say clearly whether running it in the background as this app does counts, so please check the terms yourself and use only your own account. [Official notice](https://code.claude.com/docs/en/legal-and-compliance)
 
-Plan usage and extra usage charges follow your account settings. Providers that use a separate API key are billed differently. [Claude connection script](app/Resources/Starfall-Claude.command) · [Background runs](src/freefall/server/claude_code.py) · [MCP tools](app/Resources/starfall_mcp.py)
+Plan usage and extra usage charges follow your account settings. Providers that use a separate API key are billed differently. [Claude connection script](app/Resources/Starglint-Claude.command) · [Background runs](src/freefall/server/claude_code.py) · [MCP tools](app/Resources/starglint_mcp.py)
 
 ### Claude's own computer use (optional)
 
 The `computer-use` feature built into Claude Code works with the same plan sign-in, with no API key. It needs macOS 14 or later and a Pro, Max or Ultra plan, and it is off by default.
 
-1. Open the Claude Code terminal from the Starfall menu, then choose `computer-use` in `/mcp` and turn it on. This feature only works in the terminal.
+1. Open the Claude Code terminal from the Starglint menu, then choose `computer-use` in `/mcp` and turn it on. This feature only works in the terminal.
 2. Follow the instructions to give **your terminal app** the Accessibility and Screen Recording permissions. They also apply to every other program you run in that terminal, so turn them on only when needed.
 3. Ask in that terminal. You approve each app and each action there.
 
-Widget requests do not use this feature. Starfall's payment and delete confirmations and its stop control do not cover it either: read each request before you approve it, and press Esc in the terminal to stop. [Official guide](https://code.claude.com/docs/en/computer-use)
+Widget requests do not use this feature. Starglint's payment and delete confirmations and its stop control do not cover it either: read each request before you approve it, and press Esc in the terminal to stop. [Official guide](https://code.claude.com/docs/en/computer-use)
 
 ## Your screen and privacy
 
@@ -191,19 +191,19 @@ The 1.0.0 rows were measured on one Mac with a ChatGPT plan; the time depends on
 
 ## Development
 
-Starfall uses a Swift client for macOS together with a Python task engine. Run these from the root of the repository.
+Starglint uses a Swift client for macOS together with a Python task engine. Run these from the root of the repository.
 
 ```sh
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev]'
-python -m unittest discover -s tests -p 'test_starfall_claude.py'
+python -m unittest discover -s tests -p 'test_starglint_claude.py'
 cd app
 swift build -c release --product FreefallApp
 swift test --filter 'AnswerLayoutTests|WidgetDockTests'
 ```
 
-The Swift build produces only an executable. [build_starfall_dmg.sh](scripts/build_starfall_dmg.sh) makes the full app with Python inside, and the DMG. It downloads pinned versions of Python and the packages and checks their hashes, so it needs a network connection and Python 3.11 or later. [stage-starfall.sh](app/scripts/stage-starfall.sh), which reuses the Python of an installed app, needs `uv`. Both [sign](app/scripts/sign-starfall.sh) with a code signing certificate named `Starfall Local Development`. The certificate and its private key are not in the repository, so you have to create your own. Before updating, make a [compressed backup](app/scripts/backup-starfall.sh).
+The Swift build produces only an executable. [build_starglint_dmg.sh](scripts/build_starglint_dmg.sh) makes the full app with Python inside, and the DMG. It downloads pinned versions of Python and the packages and checks their hashes, so it needs a network connection and Python 3.11 or later. [stage-starglint.sh](app/scripts/stage-starglint.sh), which reuses the Python of an installed app, needs `uv`. Both [sign](app/scripts/sign-starglint.sh) with a code signing certificate named `Starfall Local Development`. The certificate and its private key are not in the repository, so you have to create your own. Before updating, make a [compressed backup](app/scripts/backup-starglint.sh).
 
 | Code | Role |
 | --- | --- |
@@ -216,6 +216,6 @@ The command grammar, MCP connection and terminal commands are the same as in Fre
 
 ## Credits and license
 
-Starfall is an independent project based on [Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0), not an official version of Freefall. It keeps the original copyright and the [MIT license](LICENSE). Some modules and build targets keep their original names so that settings stay compatible. The original README is in [README-Freefall.md](README-Freefall.md), and the original website is in [docs](docs/README.md).
+Starglint is an independent project based on [Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0), not an official version of Freefall. It keeps the original copyright and the [MIT license](LICENSE). Some modules and build targets keep their original names so that settings stay compatible. The original README is in [README-Freefall.md](README-Freefall.md), and the original website is in [docs](docs/README.md).
 
-Starfall is a personal project with no connection to OpenAI, Anthropic or Google, and is not endorsed or sponsored by them. ChatGPT, Claude, Gemini and other names are trademarks of their owners, used only to say which service the app connects to.
+Starglint is a personal project with no connection to OpenAI, Anthropic or Google, and is not endorsed or sponsored by them. ChatGPT, Claude, Gemini and other names are trademarks of their owners, used only to say which service the app connects to.

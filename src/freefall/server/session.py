@@ -494,7 +494,7 @@ def failure_note(result, message: str) -> str:
 
 # How long stop waits for cancelled Live tools to send their "stopped" reply.
 LIVE_TOOL_STOP_WAIT_S = 2.0
-# Starfall widget requests handled by Claude Code (app/Resources/starfall_mcp.py).
+# Starglint widget requests handled by Claude Code (app/Resources/starglint_mcp.py).
 WIDGET_REQUEST_S = 300  # a request's whole life, the same as the app's own timeout
 URL_SAFE = "%/?#[]@!$&'()*+,;=:-._~"
 CLAUDE_SETTLED_S = 3  # at most, for a page that is still loading
@@ -545,7 +545,7 @@ class ClaudeTalk:
 
 
 class WidgetRequest:
-    """One request from the Starfall widget, handled by one Claude Code."""
+    """One request from the Starglint widget, handled by one Claude Code."""
 
     def __init__(self, ticket, text):
         self.ticket = ticket
@@ -1237,7 +1237,7 @@ class Session:
             # Speech-to-text writes noise as tags ("[BLANK_AUDIO]", "(coughing)"):
             # those are not a request, so nothing is planned for them.
             text = clean_transcript(text)
-            if text and named:  # another app is playing sound: only words for Starfall count
+            if text and named:  # another app is playing sound: only words for Starglint count
                 called = without_name(text)
                 text = called or (text if is_stop(text) else "")
             if not text:
@@ -1372,7 +1372,7 @@ class Session:
                     korean = re.compile("[가-힣]")
                     if self.widget_request is item and (korean.search(note) or not korean.search(item.text)):
                         await self.emit(
-                            "starfall.widget", role="progress:" + item.ticket, text=redact(note)[:300], final=False
+                            "starglint.widget", role="progress:" + item.ticket, text=redact(note)[:300], final=False
                         )
 
                 asked = self.claude_talk.add(item.text)
@@ -1404,12 +1404,12 @@ class Session:
             return
         self.widget_request = None
         await self.label("Listening")
-        await self.emit("starfall.widget", role="answer:" + item.ticket, text=text[:8000], final=True)
+        await self.emit("starglint.widget", role="answer:" + item.ticket, text=text[:8000], final=True)
 
     async def share_screen(self, args):
         self.idle()
         if self.ws is None or self.mode != "background" or self.platform != "macos":
-            raise ValueError("Connect Starfall in macOS background mode")
+            raise ValueError("Connect Starglint in macOS background mode")
         stops = self.stops
         before = self.ring.newest()
         seq = before.seq if before else -1
@@ -1417,10 +1417,10 @@ class Session:
         # A background request sees the app it works in, not a whole display
         # scaled down until nothing on it can be read.
         await self.emit(
-            "starfall.frame.request", **(dict(app="last" if self.widget_request.acted else "front") if claude else {})
+            "starglint.frame.request", **(dict(app="last" if self.widget_request.acted else "front") if claude else {})
         )
         if not await self.ring.wait_for(lambda f: f.seq > seq, 6):
-            raise ValueError("No fresh screen. Check Starfall permissions and resume if stopped.")
+            raise ValueError("No fresh screen. Check Starglint permissions and resume if stopped.")
         self.idle()
         if self.mode != "background" or self.frames_held is not None:
             raise ValueError("Screen unavailable")
@@ -1429,7 +1429,7 @@ class Session:
         # The waits above take seconds: a stop, an answer or a newer request
         # in between revokes this one, and its screen must not be shared.
         if self.stops != stops:
-            raise ValueError("Stopped or expired Starfall request")
+            raise ValueError("Stopped or expired Starglint request")
         if "widget_id" in args:
             self.widget_item(args)
         f = self.ring.newest()
@@ -1467,11 +1467,11 @@ class Session:
             raise ValueError("Unsupported action")
         self.idle()
         if self.ws is None or self.mode != "background" or self.platform != "macos":
-            raise ValueError("Connect Starfall in macOS background mode")
+            raise ValueError("Connect Starglint in macOS background mode")
         # After an open only keys and text: nothing can be placed on a picture yet.
         opens = lines[0].startswith("open ") and all(line.partition(" ")[0] in ("press", "type") for line in lines[1:])
         if session is None and opens and self.ring.newest() is None:  # needs no picture first
-            await self.emit("starfall.frame.request")
+            await self.emit("starglint.frame.request")
             await self.ring.wait_for(lambda f: True, 6)
         f = self.ring.newest()
         placed = f and session == self.id and [f.width, f.height] == args.get("size")
@@ -1554,7 +1554,7 @@ class Session:
         return reply if isinstance(reply, dict) else {}
 
     def claude_log(self, what, since=None, **facts):
-        """One line in the app's local log (~/Library/Logs/Starfall/brain.log)
+        """One line in the app's local log (~/Library/Logs/Starglint/brain.log)
         per step: kinds, counts and times, never what is on the screen, typed
         or asked."""
         if since is not None:
@@ -1636,7 +1636,7 @@ class Session:
     async def widget_voice(self, ticket, pcm, early, named=False, model=None, transcript=None):
         """Speech for a Claude Code request. The app listens on after each:
         a noise without words is no error, and with `named` (another app is
-        playing sound) only words that start with Starfall's name count."""
+        playing sound) only words that start with Starglint's name count."""
         try:
             if not is_local(self.cfg.stt):
                 raise ValueError("Local speech required")
@@ -1647,15 +1647,15 @@ class Session:
                 text = await self.transcribe(pcm) if heard_speech(pcm, 24000) else ""
             text = clean_transcript(text)
             if not text:
-                await self.emit("starfall.widget", role="unheard:" + ticket, text="", final=True)
+                await self.emit("starglint.widget", role="unheard:" + ticket, text="", final=True)
                 return
             called = without_name(text)
             if is_stop(called or text):
                 await self.stop()
-                await self.emit("starfall.widget", role="stopped:" + ticket, text="", final=True)
+                await self.emit("starglint.widget", role="stopped:" + ticket, text="", final=True)
                 return
             if named and called is None:
-                await self.emit("starfall.widget", role="unnamed:" + ticket, text="", final=True)
+                await self.emit("starglint.widget", role="unnamed:" + ticket, text="", final=True)
                 return
             text = called or text
             await self.queue_widget(ticket, text, model)
@@ -1710,9 +1710,9 @@ class Session:
             case "input.audio.discard":
                 self.drop_audio()
                 self.audio_overflow = False
-            case "starfall.queue":
+            case "starglint.queue":
                 await self.queue_widget(d["ticket"], d["text"], d.get("model"))
-            case "input.audio.end" | "starfall.audio":
+            case "input.audio.end" | "starglint.audio":
                 if self.audio_overflow:
                     self.audio_overflow = False
                     self.drop_audio()
@@ -1744,7 +1744,7 @@ class Session:
                     early.cancel()
                     early = None
                 pcm, named = bytes(self.audio), d.get("named") is True
-                if event["type"] == "starfall.audio":
+                if event["type"] == "starglint.audio":
                     work = self.widget_voice(d["ticket"], pcm, early, named, d.get("model"), words)
                 else:
                     work = self.listen(pcm, early, words, named)
@@ -2024,7 +2024,7 @@ class Session:
         await self.label("Thinking")
         before = self.ring.newest()
         seq = before.seq if before else -1
-        await self.emit("starfall.frame.request", app="last" if b.acted_any else "front")
+        await self.emit("starglint.frame.request", app="last" if b.acted_any else "front")
         await self.ring.wait_for(lambda f: f.seq > seq, 2)  # else the turn goes on with the newest one
         if b.menus_due:
             b.menus_due = False
@@ -3726,19 +3726,19 @@ class Session:
         """The live widget request these arguments name, or an error."""
         item = self.widget_request
         if not item or item.run is None or args.get("widget_id") != item.run or time.monotonic() >= item.expires:
-            raise ValueError("Stopped or expired Starfall request")
+            raise ValueError("Stopped or expired Starglint request")
         return item
 
     async def call(self, op, **args):
         if "widget_id" in args:
             self.widget_item(args)
-        if op == "starfall_status":
+        if op == "starglint_status":
             return dict(mode=self.mode, connected=self.ws is not None, busy=self.turn_busy(), session=self.id)
-        if op == "starfall_observe":
+        if op == "starglint_observe":
             return await self.claude_keys(await self.share_screen(args))
-        if op == "starfall_steps":
+        if op == "starglint_steps":
             return await self.claude_steps(args)
-        if op == "starfall_act":
+        if op == "starglint_act":
             f = self.ring.newest()
             if (
                 self.ws is None

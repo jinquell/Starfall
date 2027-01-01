@@ -7,7 +7,7 @@ import FreefallCore
 @MainActor @Test func browserLoginLab() async throws {
     guard let value = ProcessInfo.processInfo.environment["LAB_PID"], let pid = Int32(value) else { return }
     let app = try #require(Apps.find("LoginLab"))
-    try #require(app.processIdentifier == pid && app.bundleIdentifier == "ai.starfall.loginlab")
+    try #require(app.processIdentifier == pid && app.bundleIdentifier == "ai.starglint.loginlab")
     let root = AXNode.application(pid: pid)
     let route = ProcessInfo.processInfo.environment["LAB_ROUTE"]
     let rail = route == "ticket" || route == "theme"
@@ -17,7 +17,7 @@ import FreefallCore
     }
     try await Task.sleep(for: .milliseconds(450))
     try #require(rail || Apps.frontmost?.processIdentifier == pid)
-    let w = try #require(root.windows.first { $0.title == "Starfall · LoginLab" })
+    let w = try #require(root.windows.first { $0.title == "Starglint · LoginLab" })
     var area = w.first { $0.role == "AXWebArea" }
     for _ in 0..<6 where area == nil {
         try await Task.sleep(for: .milliseconds(350))
@@ -37,7 +37,7 @@ import FreefallCore
         try #require(theme == nil && find("AXButton", "열차 조회하기") != nil)
         let button = try #require(find("AXButton", "출발역 선택"))
         try #require(button.pid == pid)
-        let executor = Executor(mode: .background, targetApp: "ai.starfall.loginlab")
+        let executor = Executor(mode: .background, targetApp: "ai.starglint.loginlab")
         func press(_ node: AXNode) throws {
             try #require(node.pid == pid && !app.isTerminated)
             let snap = try #require(ElementReader.snapshot(node))
@@ -84,7 +84,7 @@ import FreefallCore
         state.wire(client)
         client.frames[10]=m
         // No commands, credentials or simulated sensitive classification. Only
-        // the point is supplied. Starfall must identify the field locally.
+        // the point is supplied. Starglint must identify the field locally.
         client.handle(Envelope(type: EventType.safetyStarted, ts: 0,
             data: ["cmd_id":"test","frame_seq":10,"target":["x":.number(Double(shot.x)),"y":.number(Double(shot.y))]]))
         client.handle(Envelope(type: EventType.safetyFinished, ts: 1,

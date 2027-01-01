@@ -43,7 +43,7 @@ from ._http import client as pooled
 from .base import ProviderError
 from .openai_responses import OpenAIResponses, inputs
 
-APP_NAME = "Starfall"
+APP_NAME = "Starglint"
 ISSUER = "https://auth.openai.com"
 AUTHORIZE_URL = f"{ISSUER}/api/accounts/authorize"
 TOKEN_URL = f"{ISSUER}/api/accounts/oauth/token"
@@ -97,7 +97,7 @@ class OtherAccount(SignInError):
 
 
 def store_path() -> Path:
-    return Path.home() / ".config" / "starfall" / "chatgpt.json"
+    return Path.home() / ".config" / "starglint" / "chatgpt.json"
 
 
 def load() -> dict[str, Any]:
@@ -265,7 +265,7 @@ def access_token() -> str:
 # --- signing in and out -------------------------------------------------------
 
 PAGE = (
-    "<!doctype html><meta charset=utf-8><title>Starfall</title>"
+    "<!doctype html><meta charset=utf-8><title>Starglint</title>"
     "<body style='font:17px -apple-system,sans-serif;text-align:center;padding-top:20vh'><p>{}</p>"
 )
 
@@ -282,7 +282,9 @@ class _Callback(BaseHTTPRequestHandler):
         if not ours:
             text = "Not found"
         elif "code" in got:
-            text = "Starfall로 돌아가세요. 이 창은 닫아도 됩니다.<br>You can close this window and go back to Starfall."
+            text = (
+                "Starglint로 돌아가세요. 이 창은 닫아도 됩니다.<br>You can close this window and go back to Starglint."
+            )
         else:
             text = "로그인하지 않았습니다. 이 창은 닫아도 됩니다.<br>Not signed in. You can close this window."
         body = PAGE.format(text).encode()
@@ -373,7 +375,7 @@ def login(another: bool = False, show=open_page) -> dict[str, Any]:
             raise SignInError("ChatGPT answered for another registration")
         issued = known["client_id"]
     elif not issued or issued == NEW_CLIENT:
-        raise SignInError("ChatGPT did not finish registering Starfall")
+        raise SignInError("ChatGPT did not finish registering Starglint")
     with _http() as http:
         reply = _token_request(
             http,
@@ -539,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args == ["logout"]:
             if not logout():
                 print(
-                    "Signed out here. OpenAI did not confirm it: you can also disconnect Starfall in ChatGPT's settings."
+                    "Signed out here. OpenAI did not confirm it: you can also disconnect Starglint in ChatGPT's settings."
                 )
                 return 2
         elif args == ["models"]:  # for the widget's menu: id, tab, name

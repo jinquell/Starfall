@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Starfall</string>
+	<string>Starglint</string>
 	<key>CFBundleExecutable</key>
-	<string>Starfall</string>
+	<string>Starglint</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Starfall</string>
+	<string>Starglint</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -29,20 +29,20 @@
 	<key>LSUIElement</key>
 	<false/>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>Starfall uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.</string>
+	<string>Starglint uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Starfall uses Apple Events to control apps on your Mac when you ask it to.</string>
+	<string>Starglint uses Apple Events to control apps on your Mac when you ask it to.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Starfall · Based on Freefall © 2026 Freefall contributors (MIT)</string>
+	<string>Starglint · Based on Freefall © 2026 Freefall contributors (MIT)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Starfall에서 음성 단축키를 누르거나 연속 대화를 켰을 때 목소리를 인식합니다. 대화 중에는 작업이 끝날 때마다 다시 듣습니다.</string>
+	<string>Starglint에서 음성 단축키를 누르거나 연속 대화를 켰을 때 목소리를 인식합니다. 대화 중에는 작업이 끝날 때마다 다시 듣습니다.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Starfall looks at your screen so it can see what you ask about and check its own work.</string>
+	<string>Starglint looks at your screen so it can see what you ask about and check its own work.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>When your speech setting cannot transcribe a push to talk, Starfall uses Apple's speech recognition on this Mac. Nothing is sent for it.</string>
+	<string>When your speech setting cannot transcribe a push to talk, Starglint uses Apple's speech recognition on this Mac. Nothing is sent for it.</string>
 </dict>
 </plist>

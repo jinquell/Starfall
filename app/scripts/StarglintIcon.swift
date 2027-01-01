@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-// Build together with the shared StarfallGeometry.swift file.
-@main struct RenderStarfall {
+// Build together with the shared StarglintGeometry.swift file.
+@main struct RenderStarglint {
     @MainActor static func main() throws {
         let dir = URL(fileURLWithPath: CommandLine.arguments[1])
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -30,7 +30,7 @@ import SwiftUI
                 paint(drop,[0x51EFFF,0x008AFF,0x223BE7,0x4C1BEE,0xAF27FE],CGPoint(x:115,y:105),CGPoint(x:330,y:396))
                 c.setShadow(offset:.zero,blur:13,color:rgb(0x579DFF))
                 c.addPath(drop);c.setStrokeColor(rgb(0xEEFAFF));c.setLineWidth(n<=32 ? 12:6);c.setLineJoin(.round);c.strokePath()
-                let star = StarfallSpark().path(in:CGRect(x:232,y:216,width:130,height:170)).cgPath
+                let star = StarglintSpark().path(in:CGRect(x:232,y:216,width:130,height:170)).cgPath
                 c.setShadow(offset:.zero,blur:16,color:rgb(0xEBA9FF))
                 c.addPath(star);c.setFillColor(rgb(0xFFFFFF));c.fillPath()
                 let name = "icon_\(side)x\(side)" + (factor==2 ? "@2x":"") + ".png"

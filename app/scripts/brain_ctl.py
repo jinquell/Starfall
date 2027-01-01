@@ -4,8 +4,8 @@
     python3 app/scripts/brain_ctl.py tasks
     python3 app/scripts/brain_ctl.py run_task "type Jev in the search field and press Search"
 
-This is the same channel the MCP server uses (~/.starfall/control-<port>.sock),
-with the brain's per-launch token from ~/.starfall/control-<port>.token.
+This is the same channel the MCP server uses (~/.starglint/control-<port>.sock),
+with the brain's per-launch token from ~/.starglint/control-<port>.token.
 """
 
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 
 def call(op, **args):
     port = int(os.getenv("FREEFALL_PORT", "8785"))
-    path = Path.home() / ".starfall" / f"control-{port}.sock"
+    path = Path.home() / ".starglint" / f"control-{port}.sock"
     token = path.with_suffix(".token").read_text(encoding="utf-8").strip()
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         s.settimeout(float(os.getenv("FREEFALL_CTL_TIMEOUT", "120")))

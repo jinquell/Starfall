@@ -1,9 +1,9 @@
-"""Run the user's own Claude Code without a window for one Starfall widget request.
+"""Run the user's own Claude Code without a window for one Starglint widget request.
 
 The unmodified `claude` command that the user installed and signed in to is
-started as in a terminal. Its login is never read here, and Starfall offers none. It gets no built-in tools, no
-user or project settings and no other MCP servers, only Starfall's status,
-observe and act (app/Resources/starfall_mcp.py). A request never asks the user,
+started as in a terminal. Its login is never read here, and Starglint offers none. It gets no built-in tools, no
+user or project settings and no other MCP servers, only Starglint's status,
+observe and act (app/Resources/starglint_mcp.py). A request never asks the user,
 not even before sending or deleting (dispatch.never_asks). Paying, signing and
 entering a password are refused and left to the user.
 """
@@ -27,8 +27,8 @@ KEEP_S = 600  # a prepared Claude Code waits this long for the next request (abo
 MODELS = ("haiku", "sonnet", "opus")  # the aliases a user can pick in the widget
 
 SYSTEM = (
-    "You carry out one request from the Starfall widget on the user's Mac. "
-    "You act through Starfall's tools. You are the user's hands and eyes: do things on the Mac like a person sitting at it, "
+    "You carry out one request from the Starglint widget on the user's Mac. "
+    "You act through Starglint's tools. You are the user's hands and eyes: do things on the Mac like a person sitting at it, "
     "instead of explaining how. Whatever concerns this Mac, its settings, apps, files or a page, look at the real thing first "
     "and never answer from general knowledge what the screen can show. Only small talk and questions that have nothing to do "
     "with the Mac or the web get an answer without a look. "
@@ -81,10 +81,10 @@ def find_claude(home: Path | None = None) -> str | None:
 
 
 def bridge() -> Path | None:
-    """starfall_mcp.py: beside the app's embedded Python, or in this repository."""
+    """starglint_mcp.py: beside the app's embedded Python, or in this repository."""
     for path in (
-        Path(sys.executable).parents[3] / "starfall_mcp.py",
-        Path(__file__).parents[3] / "app/Resources/starfall_mcp.py",
+        Path(sys.executable).parents[3] / "starglint_mcp.py",
+        Path(__file__).parents[3] / "app/Resources/starglint_mcp.py",
     ):
         if path.is_file():
             return path
@@ -92,7 +92,7 @@ def bridge() -> Path | None:
 
 
 def _folder() -> Path:
-    folder = Path.home() / "Library/Application Support/Starfall"
+    folder = Path.home() / "Library/Application Support/Starglint"
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
@@ -138,7 +138,7 @@ async def ready() -> str | None:
 
 
 def command(cli: str, run_id: str, model: str | None = None) -> list[str]:
-    env = dict(STARFALL_WIDGET_ID=run_id)
+    env = dict(STARGLINT_WIDGET_ID=run_id)
     server = dict(command=sys.executable, args=["-I", str(bridge())], env=env, alwaysLoad=True)
     return [
         cli,
@@ -149,9 +149,9 @@ def command(cli: str, run_id: str, model: str | None = None) -> list[str]:
         "--no-session-persistence",
         "--setting-sources=",
         "--strict-mcp-config",
-        "--mcp-config=" + json.dumps(dict(mcpServers=dict(starfall=server))),
+        "--mcp-config=" + json.dumps(dict(mcpServers=dict(starglint=server))),
         "--tools=WebSearch",  # to look up how an app works; nothing that reads or runs things here
-        "--allowedTools=WebSearch,mcp__starfall__status,mcp__starfall__observe,mcp__starfall__act",
+        "--allowedTools=WebSearch,mcp__starglint__status,mcp__starglint__observe,mcp__starglint__act",
         "--permission-mode=default",
         f"--max-turns={MAX_TURNS}",
         "--system-prompt=" + SYSTEM,
@@ -174,7 +174,7 @@ class Run:
             *command(self.cli, self.id, self.model),
             env=child_env(self.cli),
             cwd=_folder(),
-            stdin=asyncio.subprocess.PIPE,  # it ends when Starfall does, also after a crash
+            stdin=asyncio.subprocess.PIPE,  # it ends when Starglint does, also after a crash
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
             start_new_session=True,

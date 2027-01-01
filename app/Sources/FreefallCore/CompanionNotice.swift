@@ -128,7 +128,7 @@ public struct CompanionNotice: Equatable, Sendable {
         let why = fit(reason, limit: 160)
         return CompanionNotice(
             short: "Back online",
-            full: "Starfall is connected to the brain again" + (why.isEmpty ? "" : " (it dropped: \(why))")
+            full: "Starglint is connected to the brain again" + (why.isEmpty ? "" : " (it dropped: \(why))")
                 + ". A task that was running when the connection dropped was stopped; ask again to run it.")
     }
 
@@ -166,7 +166,7 @@ public struct CompanionNotice: Equatable, Sendable {
         }
         return CompanionNotice(
             short: "The brain keeps voice local: Live is off",
-            full: "To use Live, start the brain with a cloud --stt, or set stt in ~/.config/starfall/config.toml. "
+            full: "To use Live, start the brain with a cloud --stt, or set stt in ~/.config/starglint/config.toml. "
                 + "If you just changed Settings > Advanced > Voice, try again in a moment.")
     }
 }

@@ -33,7 +33,7 @@ async def main():
     async with serve(peer, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
         proc = await asyncio.create_subprocess_exec(
-            "env", f"STARFALL_LOOPBACK_PORT={port}", "swift", "test", "--filter", "loopbackDropReconnectAndHandoff"
+            "env", f"STARGLINT_LOOPBACK_PORT={port}", "swift", "test", "--filter", "loopbackDropReconnectAndHandoff"
         )
         status = await proc.wait()
         assert status == 0 and len(connections) == 2 and first == [True] and not unexpected, (status, len(connections), len(unexpected))

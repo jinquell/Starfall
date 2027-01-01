@@ -9,7 +9,7 @@ struct Aside {
 
     /// `soon`: the words began right after the request was sent, so they are
     /// the rest of it. `called`: another app plays sound and only words that
-    /// start with Starfall's name count.
+    /// start with Starglint's name count.
     static func meaning(_ text: String, soon: Bool, needsName: Bool) -> (Meaning, String) {
         let bare = withoutName(text)
         let words = (bare ?? text).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -30,7 +30,7 @@ struct Aside {
     }
 
     private static func withoutName(_ s: String) -> String? {
-        s.range(of: #"^\W*(?:(?:hey|헤이|야)\W+)?(?:스타\s*[폴볼펄홀팔풀]|star\s*fall)(?:[아야](?=\W|$))?(?!\w)\W*"#,
+        s.range(of: #"^\W*(?:(?:hey|헤이|야)\W+)?(?:스타\s*(?:[글그클]린[트드]|[폴볼펄홀팔풀])|star\s*(?:glint|fall))(?:[아야](?=\W|$))?(?!\w)\W*"#,
                 options: [.regularExpression, .caseInsensitive]).map { String(s[$0.upperBound...]) }
     }
 

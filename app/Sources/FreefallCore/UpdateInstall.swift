@@ -75,11 +75,11 @@ public enum UpdateInstall {
         case refuse(String)
     }
 
-    public static let adhocNote = "This build is not notarized. Starfall checked the signed update manifest and the "
+    public static let adhocNote = "This build is not notarized. Starglint checked the signed update manifest and the "
         + "download's SHA-256 instead. After the restart, macOS will ask you to allow Screen Recording, "
         + "Accessibility and Microphone again."
 
-    public static let runningBroken = "Your installed Starfall's signature does not verify; reinstall from the releases page."
+    public static let runningBroken = "Your installed Starglint's signature does not verify; reinstall from the releases page."
 
     /// The rule: a running Developer ID build accepts only the same team ID,
     /// and the signed manifest must name that team too. A running ad-hoc build
@@ -120,16 +120,16 @@ public enum UpdateInstall {
         public var message: String {
             switch self {
             case .translocated:
-                return "macOS is running Starfall from a temporary copy. Move Starfall to Applications, open it "
+                return "macOS is running Starglint from a temporary copy. Move Starglint to Applications, open it "
                     + "from there, then check again."
             case .readOnlyVolume:
-                return "Starfall is running from a read-only disk, such as its disk image. Move Starfall to "
+                return "Starglint is running from a read-only disk, such as its disk image. Move Starglint to "
                     + "Applications, open it from there, then check again."
             case .folderNotWritable(let folder):
                 let next = folder == "/Applications"
                     ? "Ask an administrator to install the update, or download it from the releases page."
-                    : "Move Starfall to Applications, open it from there, then check again."
-                return "Starfall cannot replace itself because you cannot change the folder \(folder). \(next)"
+                    : "Move Starglint to Applications, open it from there, then check again."
+                return "Starglint cannot replace itself because you cannot change the folder \(folder). \(next)"
             }
         }
     }
@@ -233,7 +233,7 @@ public enum UpdateInstall {
 }
 
 /// Stages, installs and rolls back. `profile` is the app's own folder
-/// (~/Library/Application Support/Starfall, or a test folder): the DMG
+/// (~/Library/Application Support/Starglint, or a test folder): the DMG
 /// mount point, the previous app and the state live there.
 public final class UpdateInstaller {
     public let profile: URL
@@ -306,7 +306,7 @@ public final class UpdateInstaller {
             throw f
         } catch {
             try? fm.removeItem(at: staged)
-            throw UpdateInstall.Failure("Could not copy the new version next to Starfall: \(error.localizedDescription)")
+            throw UpdateInstall.Failure("Could not copy the new version next to Starglint: \(error.localizedDescription)")
         }
         do {
             try check(staged: staged, runningApp: runningApp, expectedVersion: expectedVersion,
@@ -325,7 +325,7 @@ public final class UpdateInstaller {
     func check(staged: URL, runningApp: URL, expectedVersion: String, manifestTeamID: String?) throws {
         let new = Self.bundleInfo(staged), old = Self.bundleInfo(runningApp)
         guard let id = new.id, id == old.id else {
-            throw UpdateInstall.Failure("The downloaded app is not Starfall (\(new.id ?? "no bundle id")), so it was not installed.")
+            throw UpdateInstall.Failure("The downloaded app is not Starglint (\(new.id ?? "no bundle id")), so it was not installed.")
         }
         guard new.version == expectedVersion else {
             throw UpdateInstall.Failure("The downloaded app is version \(new.version ?? "?"), not \(expectedVersion), so it was not installed.")
@@ -382,7 +382,7 @@ public final class UpdateInstaller {
             _ = try fm.replaceItemAt(runningApp, withItemAt: staged.app, backupItemName: backupName,
                                      options: [.withoutDeletingBackupItem])
         } catch {
-            throw UpdateInstall.Failure("Could not replace Starfall (\(error.localizedDescription)). Nothing was changed.")
+            throw UpdateInstall.Failure("Could not replace Starglint (\(error.localizedDescription)). Nothing was changed.")
         }
         if fm.fileExists(atPath: backup.path) { try fm.moveItem(at: backup, to: previousApp) }
         let state = UpdateInstall.State(fromVersion: fromVersion, toVersion: staged.version, appPath: runningApp.path,

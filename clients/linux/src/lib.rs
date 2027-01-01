@@ -554,7 +554,7 @@ mod tests {
         assert!(disclosure(&private, &x11).contains("only the windows of gedit"));
         // Wayland without a bound shortcut names only what works.
         let file_only = StopMethods {
-            stop_file: Some("/h/.starfall/stop".into()),
+            stop_file: Some("/h/.starglint/stop".into()),
             ..Default::default()
         };
         let d = disclosure(&private, &file_only);
@@ -628,7 +628,7 @@ mod tests {
         // public #820, #2392: no shortcut bound (an app id is required, or
         // Hyprland bound no keys). The stop file alone is a way to stop.
         let d = scratch("file");
-        let path = d.join(".starfall").join(stopfile::FILE);
+        let path = d.join(".starglint").join(stopfile::FILE);
         let mut stops = StopMethods::default();
         stops
             .missing

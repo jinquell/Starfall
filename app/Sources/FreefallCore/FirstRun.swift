@@ -7,10 +7,10 @@ import Foundation
 /// (docs/onboarding.md, Permissions).
 public enum PermissionPrompt {
     /// Every row: the switch to turn on is Freefall's, the rest of the list is not ours.
-    public static let onlyFreefall = "Turn on only the switch next to Starfall. Leave the other apps in the list as they are."
+    public static let onlyFreefall = "Turn on only the switch next to Starglint. Leave the other apps in the list as they are."
 
     /// macOS asks for the Mac's password (or Touch ID) to change a privacy switch.
-    public static let password = "macOS may ask for your Mac password to change the switch. That goes to macOS, never to Starfall."
+    public static let password = "macOS may ask for your Mac password to change the switch. That goes to macOS, never to Starglint."
 
     /// An open macOS alert was brought to the front instead of asking again.
     public static let answerOpenAlert = "A macOS alert was waiting behind your windows and is in front now. "
@@ -18,23 +18,23 @@ public enum PermissionPrompt {
     // The command box closes when it brings the alert forward, since it floats above it.
 
     /// When Freefall is not in the list on the page that opened.
-    public static let notListed = "Starfall not in the list? Click + under the list and pick Starfall in Applications, "
-        + "or drag Starfall in from the Finder window that Show in Finder opens."
+    public static let notListed = "Starglint not in the list? Click + under the list and pick Starglint in Applications, "
+        + "or drag Starglint in from the Finder window that Show in Finder opens."
 
     /// What happens after the click, in order, for `p`.
     public static func steps(_ p: OnboardingPermission) -> String {
         switch p {
         case .accessibility:
             return "macOS shows an alert first: click Open System Settings. " + onlyFreefall + " " + password
-                + " Starfall comes back here by itself."
+                + " Starglint comes back here by itself."
         case .screenRecording:
             return "System Settings opens on Screen & System Audio Recording. " + onlyFreefall + " " + password
-                + " macOS then asks to quit and reopen Starfall: click Quit & Reopen, setup comes back here."
+                + " macOS then asks to quit and reopen Starglint: click Quit & Reopen, setup comes back here."
         case .microphone:
             return "macOS asks once in its own alert: click Allow. Nothing is recorded until you hold the talk keys."
         case .inputMonitoring:
             return "System Settings opens on Input Monitoring. " + onlyFreefall + " " + password
-                + " Starfall comes back here by itself."
+                + " Starglint comes back here by itself."
         }
     }
 
@@ -196,7 +196,7 @@ public enum FirstTask {
         if let open {
             return "Start a task: type it below and click Start, or press \(open) in any app to open this box."
         }
-        return "Start a task: type it below and click Start, or click Starfall in the menu bar. Hold \(talk) to say it."
+        return "Start a task: type it below and click Start, or click Starglint in the menu bar. Hold \(talk) to say it."
     }
 
     /// A first task refused for a missing permission: one line saying which,
@@ -215,7 +215,7 @@ public enum FirstTask {
         case "input-monitoring": (name, pane) = ("Input Monitoring", "Privacy_ListenEvent")
         default: return nil
         }
-        return Fix(line: "Not started: \(name) is off for Starfall. Turn it on, then click Start again.",
+        return Fix(line: "Not started: \(name) is off for Starglint. Turn it on, then click Start again.",
                    button: "Open \(name)", pane: pane)
     }
 
@@ -233,7 +233,7 @@ public enum FirstTask {
         switch state {
         case "done":
             if dryRun {
-                return "Done: \(name) ran as a dry run. Starfall planned it and clicked nothing, so nothing opened. "
+                return "Done: \(name) ran as a dry run. Starglint planned it and clicked nothing, so nothing opened. "
                     + "The Demo model always runs this way; pick a real model in Settings > AI to get work done."
             }
             return "Done: \(name) finished."

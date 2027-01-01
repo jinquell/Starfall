@@ -166,7 +166,7 @@ def test_release_fills_the_cask_version_and_sha256():
         fill(cask.replace('  version "0.0.0"\n', ""), "1.2.3", "ab" * 32)
 
 
-@pytest.mark.parametrize("path", ["packaging/homebrew/freefall.rb", "Casks/starfall.rb"])
+@pytest.mark.parametrize("path", ["packaging/homebrew/freefall.rb", "Casks/starglint.rb"])
 def test_the_real_cask_can_be_filled(path):
     cask = ROOT / path
     if not cask.is_file():

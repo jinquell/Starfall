@@ -68,7 +68,7 @@ public final class SecureFieldMask: @unchecked Sendable {
             case .webFieldUnknown: return "Freefall can't check this page for password fields. Click into the page to continue."
             case .webPageTooLarge: return "This page is too large to check for password fields. Click into a field to continue."
             case .webPageHidden: return "Freefall can't see this page's content, so it can't check it for password fields."
-            case .webPageMoved: return "Starfall is checking this page for password fields again after it moved."
+            case .webPageMoved: return "Starglint is checking this page for password fields again after it moved."
             }
         }
     }

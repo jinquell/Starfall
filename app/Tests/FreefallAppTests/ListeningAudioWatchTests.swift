@@ -479,13 +479,13 @@ private final class FakeSpeech: LiveSpeech {
 
 @Test func whatIsSaidMeanwhileIsUnderstood() {
     func m(_ t: String, soon: Bool = false, name: Bool = false) -> Aside.Meaning { Aside.meaning(t, soon: soon, needsName: name).0 }
-    #expect(m("그만해.") == .stop && m("멈춰 줘", soon: true) == .stop && m("스타폴, 중지", name: true) == .stop && m("멈춰", name: true) == .stop)
+    #expect(m("그만해.") == .stop && m("멈춰 줘", soon: true) == .stop && m("스타글린트, 중지", name: true) == .stop && m("멈춰", name: true) == .stop)
     #expect(m("침착맨 영상 틀어 줘", soon: true) == .addTo)
     #expect(m("아니, 부산 말고 대전", soon: true) == .instead)
     #expect(m("멈춰 주세요.", soon: true) == .stop)
     #expect(m("아니, 계산기 열어 줘") == .instead && m("메모장도 열어 줘") == .next)
     #expect(m("  .") == .ignore && m("오늘의 뉴스입니다", name: true) == .ignore)
-    #expect(Aside.meaning("스타폴 메모장 열어 줘", soon: false, needsName: true) == (.next, "메모장 열어 줘"))
+    #expect(Aside.meaning("스타글린트 메모장 열어 줘", soon: false, needsName: true) == (.next, "메모장 열어 줘"))
 }
 
 /// A sentence goes on after a pause, a second request waits its turn, and
@@ -562,7 +562,7 @@ private final class FakeSpeech: LiveSpeech {
     state.takeAside("아니, 부산 말고 대전으로 바꿔 주세요.", began: state.audioClock())
     #expect(state.claudeTicket != nil && state.claudeTicket != first && state.nextRequest == nil)
     #expect(state.lastRequest.contains("대전") && state.conversation)
-    state.takeAside("스타폴, 작업을 중단해 주세요.", began: state.audioClock())
+    state.takeAside("스타글린트, 작업을 중단해 주세요.", began: state.audioClock())
     #expect(!state.conversation && state.claudeTicket == nil && state.aside == nil)
     #expect(Aside.meaning("작업을 중단해주세요.", soon: true, needsName: false).0 == .stop)
     #expect(Aside.meaning("중단 버튼을 찾아줘", soon: true, needsName: false).0 != .stop)
@@ -571,7 +571,7 @@ private final class FakeSpeech: LiveSpeech {
 
 // Only a disposable loopback peer. Never capture or use the real microphone.
 @MainActor @Test func loopbackDropReconnectAndHandoff() async throws {
-    guard let raw = ProcessInfo.processInfo.environment["STARFALL_LOOPBACK_PORT"], let port = UInt16(raw) else { return }
+    guard let raw = ProcessInfo.processInfo.environment["STARGLINT_LOOPBACK_PORT"], let port = UInt16(raw) else { return }
     let mic = FakeMic()
     let state = watchState(mic)
     state.autoStartBrain = false
@@ -604,7 +604,7 @@ private final class FakeSpeech: LiveSpeech {
 
 // Actual PCM conversion, endpointing, AppleLiveSpeech and AppState. No transport.
 @MainActor @Test func syntheticKoreanInterruption() async throws {
-    guard ProcessInfo.processInfo.environment["STARFALL_SYNTHETIC_ONLY"] == "1" else { return }
+    guard ProcessInfo.processInfo.environment["STARGLINT_SYNTHETIC_ONLY"] == "1" else { return }
     try #require(await AppleSpeech.state(AppleSpeech.locale(voiceLanguage: "ko")) == .ready)
     let mic = FakeMic()
     let (state, session) = try claudeConversation(mic, model: LocalSpeechModel.apple.id)
@@ -695,7 +695,7 @@ private final class FakeSpeech: LiveSpeech {
 
 #if DEBUG
 @MainActor @Test func isolatedComposerPanel() async throws {
-    guard ProcessInfo.processInfo.environment["STARFALL_COMPOSER_PANEL"] == "1" else { return }
+    guard ProcessInfo.processInfo.environment["STARGLINT_COMPOSER_PANEL"] == "1" else { return }
     let mic = FakeMic()
     let state = watchState(mic, speechModel: "whisper:turbo")
     state.quietSessions = true
@@ -788,7 +788,7 @@ import ScreenCaptureKit
 
 @MainActor @Test func placeholderPanel() async throws {
     guard #available(macOS 14.4, *),
-          let folder = ProcessInfo.processInfo.environment["STARFALL_SETTINGS_PREVIEW"] else { return }
+          let folder = ProcessInfo.processInfo.environment["STARGLINT_SETTINGS_PREVIEW"] else { return }
     let defaults = UserDefaults.standard
     let old = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
     var args = old
@@ -822,7 +822,7 @@ import ScreenCaptureKit
         cfg.ignoreShadowsSingleWindow = true
         let image = try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: target), configuration: cfg)
         let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-        try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("Starfall-input-" + name + ".png"))
+        try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("Starglint-input-" + name + ".png"))
     }
     try await Task.sleep(for: .milliseconds(420))
     try await capture("empty")
@@ -904,7 +904,7 @@ import ScreenCaptureKit
 
 #if DEBUG
 @MainActor @Test func earlyVoiceFeedbackDoesNotSubmit() async throws {
-    guard ProcessInfo.processInfo.environment["STARFALL_COMPOSER_PANEL"] == "1" else { return }
+    guard ProcessInfo.processInfo.environment["STARGLINT_COMPOSER_PANEL"] == "1" else { return }
     let mic = FakeMic()
     let (state, s) = try claudeConversation(mic)
     state.quietSessions = true

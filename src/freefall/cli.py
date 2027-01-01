@@ -494,7 +494,7 @@ KEY_ENV_FOR = {
     "vercel": "AI_GATEWAY_API_KEY",
 }
 
-# Starfall.app: provider names in Settings -> brain vendor. Keys live in the
+# Starglint.app: provider names in Settings -> brain vendor. Keys live in the
 # login Keychain (service local.starfall.desktop, account = env var name) and reach
 # only the brain the app starts, as that process's environment.
 APP_ID = "local.starfall.desktop"

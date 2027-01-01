@@ -59,7 +59,7 @@ private struct GlassBackdrop: View {
     return VStack(spacing: 16) {
         HStack {
             Image(systemName: "sparkle").font(.system(size: 22, weight: .medium))
-            Text("Starfall").font(.system(size: 23, weight: .semibold, design: .rounded))
+            Text("Starglint").font(.system(size: 23, weight: .semibold, design: .rounded))
             Spacer()
             Text(dark ? "다크 모드" : "라이트 모드").font(.system(size: 13, weight: .medium))
         }.padding(.horizontal, 40).padding(.bottom, 8)
@@ -86,7 +86,7 @@ private struct GlassBackdrop: View {
 }
 
 @MainActor @Test func captureGlassPanel() async throws {
-    guard #available(macOS 14.4, *), let folder = ProcessInfo.processInfo.environment["STARFALL_GLASS_PREVIEW"] else { return }
+    guard #available(macOS 14.4, *), let folder = ProcessInfo.processInfo.environment["STARGLINT_GLASS_PREVIEW"] else { return }
     // Pin the mock provider without persisting a preference in any app domain.
     let defaults = UserDefaults.standard
     let previous = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
@@ -124,6 +124,6 @@ private struct GlassBackdrop: View {
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg)
         #expect(image.width == cfg.width && image.height == cfg.height)
         let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-        try png.write(to: root.appendingPathComponent("Starfall-glass-" + name + ".png"))
+        try png.write(to: root.appendingPathComponent("Starglint-glass-" + name + ".png"))
     }
 }

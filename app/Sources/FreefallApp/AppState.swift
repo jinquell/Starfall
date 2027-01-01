@@ -296,7 +296,7 @@ final class AppState: ObservableObject {
     @Published var interfaceLanguage = InterfaceLanguage.current {
         didSet {
             UserDefaults.standard.set(interfaceLanguage.rawValue, forKey: InterfaceLanguage.key)
-            NotificationCenter.default.post(name: .init("StarfallLanguageChanged"), object: nil)
+            NotificationCenter.default.post(name: .init("StarglintLanguageChanged"), object: nil)
         }
     }
     @Published var widgetDock: WidgetDock {
@@ -470,7 +470,7 @@ final class AppState: ObservableObject {
     /// "Play a test reply" (onboarding and Settings > Advanced > Voice): one fixed line in
     /// the picked voice. No microphone, no brain. The cloud voice sends only
     /// this line to OpenAI, and only with its key saved; otherwise it plays on this Mac.
-    static let testReplyText = "Hi, I'm Starfall. Hold the talk keys and tell me what to do."
+    static let testReplyText = "Hi, I'm Starglint. Hold the talk keys and tell me what to do."
     var testVoice: SpeechEngine?
 
     func playTestReply(_ text: String = AppState.testReplyText) {
@@ -693,7 +693,7 @@ final class AppState: ObservableObject {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                 withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try Data(kind.rawValue.utf8).write(to: url, options: .atomic)
-        } catch { NSLog("Starfall: pause marker unavailable, retaining preferences lock") }
+        } catch { NSLog("Starglint: pause marker unavailable, retaining preferences lock") }
     }
 
     private var unlock: LAContext?
@@ -731,7 +731,7 @@ final class AppState: ObservableObject {
         #endif
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { finish(false); return }
         context.evaluatePolicy(.deviceOwnerAuthentication,
-            localizedReason: "Starfall 보호를 해제하고 새 지시 입력을 엽니다. 이전 작업은 재개하지 않습니다.") { ok, _ in
+            localizedReason: "Starglint 보호를 해제하고 새 지시 입력을 엽니다. 이전 작업은 재개하지 않습니다.") { ok, _ in
             Task { @MainActor in finish(ok) }
         }
     }
@@ -994,7 +994,7 @@ final class AppState: ObservableObject {
     }
 
     var brainConfigText: String? {
-        let config = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/starfall/config.toml")
+        let config = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/starglint/config.toml")
         return try? String(contentsOf: config, encoding: .utf8)
     }
 
@@ -1260,7 +1260,7 @@ final class AppState: ObservableObject {
         if firstLook, !OnboardingFlow.firstLookAllowed(autoStartBrain: autoStartBrain, brainURL: url.absoluteString,
                                                        sessionOpen: false) {
             status = .off
-            failPending("The first look needs Starfall to start its own brain on this Mac (Settings > Advanced > Brain).")
+            failPending("The first look needs Starglint to start its own brain on this Mac (Settings > Advanced > Brain).")
             return
         }
         status = .connecting
@@ -1642,7 +1642,7 @@ final class AppState: ObservableObject {
                     self.overlay.model.set(state: .idle)
                     if t.role == "unnamed:" + id, !self.toldAboutName {
                         self.toldAboutName = true
-                        self.subtitle = Caption(title: "안내", text: sfText("Sound is playing. Say \"Starfall\" first."), point: nil)
+                        self.subtitle = Caption(title: "안내", text: sfText("Sound is playing. Say \"Starglint\" first."), point: nil)
                     }
                     self.resumeConversation(after: 0.1)
                     return
@@ -1829,8 +1829,8 @@ final class AppState: ObservableObject {
     /// (another app kept it), so typing would go to that app: say so.
     func keyboardMissed() {
         SessionLog.write("command box open without the keyboard (another app kept it)")
-        notify(CompanionNotice(short: "Typing is not reaching Starfall",
-                               full: "The app in front kept the keyboard. Click the Starfall box, then type."),
+        notify(CompanionNotice(short: "Typing is not reaching Starglint",
+                               full: "The app in front kept the keyboard. Click the Starglint box, then type."),
                state: .error)
     }
 
@@ -2384,7 +2384,7 @@ final class AppState: ObservableObject {
     /// Esc from the shortcut that is held only while `canStop`. The input tap
     /// sees no keys without Input Monitoring; this needs no permission. One
     /// Esc goes on to the app in front (`passOn`), but only once no second one
-    /// followed: Esc twice is Starfall's alone, and must not also stop what
+    /// followed: Esc twice is Starglint's alone, and must not also stop what
     /// that app is doing.
     func escapeKey(passOn: @escaping () -> Void) {
         session?.stopSpeaking()
@@ -2456,7 +2456,7 @@ final class AppState: ObservableObject {
         guard let session, status == .connected else {
             if status != .connecting { connect() }
             if case .unreachable = status {
-                overlay.model.showError("Open Starfall to retry the connection.")
+                overlay.model.showError("Open Starglint to retry the connection.")
             } else {
                 overlay.model.showError("Connecting. Talk again when ready.")
             }
@@ -2910,7 +2910,7 @@ enum HistoryStore {
     /// Off for `--self-test`: its dry run never reads or joins the user's history.
     static var enabled = true
     static var url: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Starfall")
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Starglint")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("history.json")
     }

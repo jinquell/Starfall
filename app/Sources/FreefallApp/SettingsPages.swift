@@ -39,7 +39,7 @@ struct SettingsPage: View {
         .frame(width: 560, height: kind == .advanced ? 600 : 520)
         .onExitCommand { dismiss() }
         .onAppear {
-            // An open page must not keep Starfall from quitting. Its window exists one turn later.
+            // An open page must not keep Starglint from quitting. Its window exists one turn later.
             DispatchQueue.main.async { NSApp.windows.filter(\.isSheet).forEach { $0.preventsApplicationTerminationWhenModal = false } }
         }
     }
@@ -61,8 +61,8 @@ struct SettingsPage: View {
         Section {
             Text(sfMessage(state.sendingText) + ".").font(T.callout).foregroundStyle(P.ink2)
             Text(state.captureMode == .screen
-                 ? sfText("Starfall sees your whole screen, not just one page or window, so it can work across apps. It also reads the text and controls of the app you ask it to use, even when another window covers it, and your voice.")
-                 : sfText("Only that app's windows are sent; everything else is blacked out, and Starfall reads and acts in that app only.") + " " + sfText(Disclosure.privateModeMultiAppNote))
+                 ? sfText("Starglint sees your whole screen, not just one page or window, so it can work across apps. It also reads the text and controls of the app you ask it to use, even when another window covers it, and your voice.")
+                 : sfText("Only that app's windows are sent; everything else is blacked out, and Starglint reads and acts in that app only.") + " " + sfText(Disclosure.privateModeMultiAppNote))
                 .font(T.callout).foregroundStyle(P.ink2)
             if state.companion.memoryEnabled {
                 Text(sfText(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent))
@@ -138,7 +138,7 @@ struct SettingsPage: View {
         Toggle(isOn: $state.autoStartBrain) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(sfText("Start the brain automatically"))
-                Text(sfText("When none is running on this Mac, Starfall starts its own.")).font(T.callout).foregroundStyle(P.ink2)
+                Text(sfText("When none is running on this Mac, Starglint starts its own.")).font(T.callout).foregroundStyle(P.ink2)
             }
         }
     }
@@ -184,7 +184,7 @@ struct SettingsPage: View {
             }
         }
         if keyDraft.saveFailed { Text(sfText("Could not save to Keychain. Try again.")).foregroundStyle(P.cutawayText) }
-        Text(sfText("Keys stay in your login Keychain, never in files or logs. Starfall gives them only to the brain it starts on this Mac, and restarts it when you save one."))
+        Text(sfText("Keys stay in your login Keychain, never in files or logs. Starglint gives them only to the brain it starts on this Mac, and restarts it when you save one."))
             .font(T.callout).foregroundStyle(P.ink2)
     }
 

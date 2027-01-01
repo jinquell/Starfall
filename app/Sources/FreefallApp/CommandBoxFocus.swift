@@ -9,7 +9,7 @@ import AppKit
 /// popover is shown), so the focus is set now and again once the app becomes
 /// active, for at most `wait` seconds.
 enum CommandBoxFocus {
-    static var placeholder: String { sfText("Ask Starfall to do something") }
+    static var placeholder: String { sfText("Ask Starglint to do something") }
 
     /// The ask field in `view`'s hierarchy: the editable text field with the
     /// ask placeholder, else the first editable text field.

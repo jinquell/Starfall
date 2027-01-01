@@ -41,7 +41,7 @@ fn brain(provider: &str, name: &str) -> Option<(Brain, String)> {
         .arg("--data-dir")
         .arg(&data)
         .current_dir(&root)
-        // Its own home: the acting lock (~/.starfall) is per user, and
+        // Its own home: the acting lock (~/.starglint) is per user, and
         // these brains run side by side.
         .env("HOME", &data)
         .env("USERPROFILE", &data)

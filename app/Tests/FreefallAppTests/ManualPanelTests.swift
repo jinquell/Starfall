@@ -22,7 +22,7 @@ import Testing
 
 // Optional local UI check, no clicks, no keys. Never inspect any other application.
 @MainActor @Test func verifyDisposableHandoffPanels() async throws {
-    guard let value = ProcessInfo.processInfo.environment["STARFALL_HANDOFF_FIXTURE_PID"],
+    guard let value = ProcessInfo.processInfo.environment["STARGLINT_HANDOFF_FIXTURE_PID"],
           let pid = Int32(value) else { return }
     let app = try #require(Apps.find("FixtureApp"))
     try #require(app.processIdentifier == pid && app.bundleIdentifier == "ai.freefall.fixture")

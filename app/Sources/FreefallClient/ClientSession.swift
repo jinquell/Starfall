@@ -1181,7 +1181,7 @@ public final class ClientSession {
         send(EventType.widgetText, ["text": text, "ticket": ticket, "model": model])
     }
 
-    /// `named`: take the request only when it starts with Starfall's name.
+    /// `named`: take the request only when it starts with Starglint's name.
     public func endAudio(claudeTicket: String? = nil, named: Bool = false, model: String = "") {
         guard !sealed, !stopped else { return }
         let turn = voiceTurn

@@ -11,7 +11,7 @@ public enum ChatGPTPlan {
 
     /// The one line shown next to the option.
     public static let explainer =
-        "Requests use the usage included in your ChatGPT plan. No API key. You sign in on OpenAI's page; Starfall keeps its sign-in on this Mac only."
+        "Requests use the usage included in your ChatGPT plan. No API key. You sign in on OpenAI's page; Starglint keeps its sign-in on this Mac only."
 
     public enum SignIn: Equatable, Sendable {
         case unchecked, missing, chatgpt, apiKey, signedOut, unknown

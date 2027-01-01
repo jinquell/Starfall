@@ -1329,7 +1329,7 @@ WINDOW_SITES = {
     ("Shots.swift", "level"): 1,
     ("Overlay.swift", "level"): 1,
     ("DrawOverlay.swift", "level"): 1,
-    # Starfall's own panels: all sized to their card, never full-display
+    # Starglint's own panels: all sized to their card, never full-display
     ("ManualPanel.swift", "contentRect"): 2,
     ("ManualPanel.swift", "level"): 2,
     ("ModelPickerPanel.swift", "contentRect"): 1,

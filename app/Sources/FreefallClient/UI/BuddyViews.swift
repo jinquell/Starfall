@@ -19,7 +19,7 @@ public struct DropShape: Shape {
     }
 }
 
-public struct StarfallSpark: Shape {
+public struct StarglintSpark: Shape {
     public init() {}
     public func path(in rect: CGRect) -> Path {
         var p = Path()
@@ -51,7 +51,7 @@ struct BuddyGlyph: View {
             case .done:
                 Image(systemName: "checkmark").font(.system(size: 7.5, weight: .heavy))
             default:
-                StarfallSpark().fill(.white).frame(width: 10, height: 13).shadow(color: .white.opacity(0.65), radius: 1.5)
+                StarglintSpark().fill(.white).frame(width: 10, height: 13).shadow(color: .white.opacity(0.65), radius: 1.5)
             }
         }
         .foregroundStyle(.white)
@@ -183,7 +183,7 @@ public struct LabelPill: View {
                 .opacity(state == .listening ? 0.55 + 0.45 * cos(2 * .pi * time / 1.2) : 1)
             labelText
                 .accessibilityLabel(showsWholeScreenBadge
-                                    ? "Starfall, \(text). \(ActivityIndicator.wholeScreenAccessibilityLabel)"
+                                    ? "Starglint, \(text). \(ActivityIndicator.wholeScreenAccessibilityLabel)"
                                     : "Freefall, \(text)")
             if showsWholeScreenBadge {
                 HStack(spacing: 3) {
@@ -212,7 +212,7 @@ public struct LabelPill: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Stop Starfall")
+            .accessibilityLabel("Stop Starglint")
             .background(GeometryReader { g in
                 Color.clear.preference(key: StopFrameKey.self, value: g.frame(in: .named("overlay")))
             })

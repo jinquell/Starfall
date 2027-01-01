@@ -115,8 +115,8 @@ public final class LaunchAtLogin {
     public var note: String? {
         if let lastError { return lastError }
         switch service.state {
-        case .needsApproval: return "Approve Starfall in System Settings > General > Login Items."
-        case .unavailable: return "Available once Starfall runs as an app from its bundle."
+        case .needsApproval: return "Approve Starglint in System Settings > General > Login Items."
+        case .unavailable: return "Available once Starglint runs as an app from its bundle."
         default: return nil
         }
     }

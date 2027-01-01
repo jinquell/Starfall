@@ -177,7 +177,7 @@ extension AppState {
     static func planWelcome() {
         let alert = NSAlert()
         alert.messageText = sfText("You're using your ChatGPT plan")
-        alert.informativeText = sfText("Requests to ChatGPT in Starfall use the usage included in your plan. You can see and limit it in ChatGPT's settings.")
+        alert.informativeText = sfText("Requests to ChatGPT in Starglint use the usage included in your plan. You can see and limit it in ChatGPT's settings.")
         alert.addButton(withTitle: sfText("Got it"))
         alert.addButton(withTitle: sfText("Manage usage"))
         if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(ChatGPTPlan.usagePage) }
@@ -190,7 +190,7 @@ extension AppState {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.chatgptSigningIn = ended ? .idle
-                    : .failed(sfText("Signed out on this Mac, but OpenAI did not confirm it. You can also disconnect Starfall in ChatGPT's settings."))
+                    : .failed(sfText("Signed out on this Mac, but OpenAI did not confirm it. You can also disconnect Starglint in ChatGPT's settings."))
                 self.checkChatGPTPlan { [weak self] in
                     guard let self, self.useChatGPTPlan, self.brainIsRunning() else { return }
                     self.restartBrainForNewSignIn()

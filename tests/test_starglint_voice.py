@@ -1,4 +1,4 @@
-"""Speech in Starfall: the app's own transcript, and the language the user set."""
+"""Speech in Starglint: the app's own transcript, and the language the user set."""
 
 import asyncio
 import json
@@ -78,15 +78,15 @@ def heard(**data):
 
 def test_the_apps_words_start_the_request_at_once():
     assert heard(type="input.audio.end", data={"text": "사파리 열어 줘"})[-1] == ("start", "사파리 열어 줘")
-    assert heard(type="starfall.audio", data={"ticket": "t", "text": "다음"}) == [("claude", "t", "다음")]
+    assert heard(type="starglint.audio", data={"ticket": "t", "text": "다음"}) == [("claude", "t", "다음")]
     assert heard(type="input.audio.end", data={"text": ""}) == [("error", "audio", "No speech heard")]
 
 
-def test_while_another_app_plays_only_words_for_starfall_count():
+def test_while_another_app_plays_only_words_for_starglint_count():
     assert heard(type="input.audio.end", data={"text": "오늘의 뉴스입니다", "named": True}) == [
         ("error", "audio", "No speech heard")
     ]
-    assert heard(type="input.audio.end", data={"text": "스타폴 소리 줄여 줘", "named": True})[-1] == (
+    assert heard(type="input.audio.end", data={"text": "스타글린트 소리 줄여 줘", "named": True})[-1] == (
         "start",
         "소리 줄여 줘",
     )
@@ -114,7 +114,7 @@ def test_korean_stop_words_with_an_ending_stop_too():
     assert all(
         is_stop(w)
         for w in (
-            "스타폴, 작업을 중단해 주세요.",
+            "스타글린트, 작업을 중단해 주세요.",
             "작업을 중단해주세요.",
             "멈춰 주세요",
             "그만해.",

@@ -5,23 +5,23 @@ import Testing
 @Suite struct DisclosureTests {
     @Test func firstRunTextNamesTheProvider() {
         #expect(Disclosure.firstRun(recipients: ["OpenAI"])
-            == "Starfall sees your whole screen — not just one page or window — and sends screenshots to OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, and your voice, while it is running.")
+            == "Starglint sees your whole screen — not just one page or window — and sends screenshots to OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, and your voice, while it is running.")
         #expect(Disclosure.firstRun(recipients: ["OpenRouter", "Google", "OpenAI"])
-            == "Starfall sees your whole screen — not just one page or window — and sends screenshots to OpenRouter, Google and OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, and your voice, while it is running.")
+            == "Starglint sees your whole screen — not just one page or window — and sends screenshots to OpenRouter, Google and OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, and your voice, while it is running.")
         #expect(Disclosure.firstRun(recipients: []).contains("on this Mac only"))
         #expect(Disclosure.firstRun(recipients: []).contains("whole screen — not just one page or window"))
     }
 
     @Test func voiceThatStaysOnTheMacIsNotListedAsSent() {
         #expect(Disclosure.firstRun(recipients: ["OpenAI"], voiceLocal: true)
-            == "Starfall sees your whole screen — not just one page or window — and sends screenshots to OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, while it is running. Your voice stays on this Mac.")
+            == "Starglint sees your whole screen — not just one page or window — and sends screenshots to OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, while it is running. Your voice stays on this Mac.")
         // Live is refused while voice stays local, so its company is not a recipient.
         #expect(Disclosure.recipients(provider: "Anthropic", liveProvider: "gemini-live:gemini-4-live", openAIKey: true, voiceLocal: true)
             == ["Anthropic", "OpenAI"])
         #expect(Disclosure.recipients(provider: "Anthropic", liveProvider: "gemini-live:gemini-4-live", openAIKey: true)
             == ["Anthropic", "Google", "OpenAI"])
         #expect(Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"], voiceLocal: true)
-            == "Starfall is sharing your whole screen and app text with OpenAI; your voice stays on this Mac")
+            == "Starglint is sharing your whole screen and app text with OpenAI; your voice stays on this Mac")
         #expect(Disclosure.indicator(capture: .app, targetApp: "Safari", recipients: ["OpenAI"], active: false, voiceLocal: true)
             == "Private: Safari only, shared with OpenAI when you ask; your voice stays on this Mac")
         #expect(!Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"], voiceLocal: true).contains("voice and"))
@@ -49,21 +49,21 @@ import Testing
         let anthropicDefault = BrainLaunch.provider(named: "Anthropic").defaultModel
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:x", liveOn: true,
                                     openAIKey: false, voiceLocal: true)
-            == "Starfall sees your whole screen — not just one page or window — and sends screenshots to Anthropic (\(anthropicDefault)) so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, while it is running. Your voice stays on this Mac.")
+            == "Starglint sees your whole screen — not just one page or window — and sends screenshots to Anthropic (\(anthropicDefault)) so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, while it is running. Your voice stays on this Mac.")
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:x", liveOn: true, openAIKey: false)
             .contains("to Anthropic (\(anthropicDefault)) and Google"))
     }
 
     @Test func localVoiceAndMemoryBothShow() {
         let both = Disclosure.firstRun(recipients: ["OpenAI"], voiceLocal: true, memoryOn: true)
-        #expect(both == "Starfall sees your whole screen — not just one page or window — and sends screenshots to OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, while it is running. Your voice stays on this Mac. "
+        #expect(both == "Starglint sees your whole screen — not just one page or window — and sends screenshots to OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, while it is running. Your voice stays on this Mac. "
             + Disclosure.memorySent)
         #expect(!both.contains("your voice and"))
         // The setup-level overload passes both through.
         let anthropicDefault = BrainLaunch.provider(named: "Anthropic").defaultModel
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:x", liveOn: true,
                                     openAIKey: false, voiceLocal: true, memoryOn: true)
-            == "Starfall sees your whole screen — not just one page or window — and sends screenshots to Anthropic (\(anthropicDefault)) so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, while it is running. Your voice stays on this Mac. "
+            == "Starglint sees your whole screen — not just one page or window — and sends screenshots to Anthropic (\(anthropicDefault)) so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, while it is running. Your voice stays on this Mac. "
             + Disclosure.memorySent)
     }
 
@@ -73,7 +73,7 @@ import Testing
         #expect(off == Disclosure.firstRun(recipients: ["OpenAI"]))  // unchanged when off
         #expect(!off.contains("Memory"))
         #expect(on == off + " " + Disclosure.memorySent)
-        #expect(on.contains("recent tasks and stated preferences") && on.contains("~/.starfall"))
+        #expect(on.contains("recent tasks and stated preferences") && on.contains("~/.starglint"))
         // A model on this Mac: memory stays there too.
         let local = Disclosure.firstRun(recipients: [], memoryOn: true)
         #expect(local.hasSuffix(Disclosure.memoryLocal))
@@ -103,7 +103,7 @@ import Testing
                                     liveOn: true, openAIKey: false).contains("to Google so it can work across apps"))
         #expect(Disclosure.firstRun(provider: "OpenAI", model: "gpt-6-luna", liveProvider: "gemini-live:gemini-4-live",
                                     liveOn: false, openAIKey: true)
-            == "Starfall sees your whole screen — not just one page or window — and sends screenshots to OpenAI (gpt-6-luna) so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, and your voice, while it is running.")
+            == "Starglint sees your whole screen — not just one page or window — and sends screenshots to OpenAI (gpt-6-luna) so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, and your voice, while it is running.")
         let anthropicDefault = BrainLaunch.provider(named: "Anthropic").defaultModel
         #expect(Disclosure.firstRun(provider: "Anthropic", model: nil, liveProvider: "gemini-live:gemini-4-live",
                                     liveOn: true, openAIKey: false).contains("to Anthropic (\(anthropicDefault)) and Google"))
@@ -117,7 +117,7 @@ import Testing
         let chatGPTDefault = BrainLaunch.provider(named: ChatGPTPlan.providerName).defaultModel
         let text = Disclosure.firstRun(provider: ChatGPTPlan.providerName, model: nil, liveProvider: "gemini-live:gemini-4-live",
                                        liveOn: false, openAIKey: false)
-        #expect(text == "Starfall sees your whole screen — not just one page or window — and sends screenshots to OpenAI (\(chatGPTDefault)) so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, and your voice, while it is running.")
+        #expect(text == "Starglint sees your whole screen — not just one page or window — and sends screenshots to OpenAI (\(chatGPTDefault)) so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, and your voice, while it is running.")
         #expect(Disclosure.menuBarTitle(capture: .screen, targetApp: nil,
                                         recipients: Disclosure.recipients(provider: ChatGPTPlan.providerName, liveProvider: nil,
                                                                           openAIKey: false)) == "Whole screen → OpenAI")
@@ -259,7 +259,7 @@ import Testing
         #expect(Disclosure.plannerName(provider: "OpenAI", model: "gpt-6-luna") == "OpenAI")
         #expect(Disclosure.plannerName(provider: "Local", model: "qwen/qwen2.5vl") == nil)  // stays on the Mac
         #expect(Disclosure.firstRun(recipients: ["OpenRouter (Google model)", "OpenAI"])
-            == "Starfall sees your whole screen — not just one page or window — and sends screenshots to OpenRouter (Google model) and OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, and your voice, while it is running.")
+            == "Starglint sees your whole screen — not just one page or window — and sends screenshots to OpenRouter (Google model) and OpenAI so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, and your voice, while it is running.")
     }
 
     /// Idle: frames stay with the brain on this Mac until you ask.
@@ -277,7 +277,7 @@ import Testing
 
     @Test func indicatorSaysWhatAndToWhom() {
         #expect(Disclosure.indicator(capture: .screen, targetApp: nil, recipients: ["OpenAI"])
-            == "Starfall is sharing your whole screen, voice and app text with OpenAI")
+            == "Starglint is sharing your whole screen, voice and app text with OpenAI")
         #expect(Disclosure.indicator(capture: .app, targetApp: "Safari", recipients: ["OpenAI", "Google"])
             == "Private: sending only Safari to OpenAI and Google")
         #expect(Disclosure.indicator(capture: .app, targetApp: nil, recipients: ["OpenAI"]).contains("pick an app"))
@@ -585,7 +585,7 @@ import Testing
     @Test func wholeScreenAwarenessAndKeepGoingButtonsAreExplicit() {
         let routed = Disclosure.firstRun(provider: "OpenRouter", model: "openai/gpt-6.1-terra",
                                          liveProvider: "gemini-live:gemini-4-live", liveOn: false, openAIKey: false)
-        #expect(routed.contains("Starfall sees your whole screen — not just one page or window —"))
+        #expect(routed.contains("Starglint sees your whole screen — not just one page or window —"))
         #expect(routed.contains("OpenRouter (OpenAI model, openai/gpt-6.1-terra)"))
         #expect(routed.contains("so it can work across apps"))
         #expect(Disclosure.confirmButtonTitle(capture: .screen) == "Share whole screen & keep going")

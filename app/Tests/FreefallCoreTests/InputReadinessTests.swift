@@ -22,8 +22,8 @@ import Testing
             let problem = InputReadiness.blocking(p, for: input)
             #expect(problem?.id == "screen-recording")
             #expect(problem?.full.contains("Screen & System Audio Recording") == true)
-            #expect(problem?.full.contains("turn on Starfall (not your terminal)") == true)
-            #expect(problem?.full.contains("quit and reopen Starfall") == true)
+            #expect(problem?.full.contains("turn on Starglint (not your terminal)") == true)
+            #expect(problem?.full.contains("quit and reopen Starglint") == true)
         }
     }
 
@@ -32,7 +32,7 @@ import Testing
         p.accessibility = false
         let old = InputReadiness.blocking(p, for: .typed, controlName: "Accessibility", page: "Accessibility")
         #expect(old?.id == "accessibility")
-        #expect(old?.short == "Allow Accessibility for Starfall")
+        #expect(old?.short == "Allow Accessibility for Starglint")
         #expect(old?.full.contains("Privacy & Security > Accessibility") == true)
         #expect(old?.full.contains("add this copy with +") == true)
         let new = InputReadiness.blocking(p, for: .spoken, controlName: ControlPermission.overrideName,
@@ -53,11 +53,11 @@ import Testing
         for version in [v(27, 0), v(27, 2)] {
             let problem = InputReadiness.blocking(p, for: .typed, controlName: ControlPermission.name(version),
                                                   page: ControlPermission.page(version))
-            #expect(problem?.short == "Allow Accessibility for Starfall")
-            #expect(problem?.full == "Starfall cannot read or use other apps: Accessibility is off for Starfall, "
+            #expect(problem?.short == "Allow Accessibility for Starglint")
+            #expect(problem?.full == "Starglint cannot read or use other apps: Accessibility is off for Starglint, "
                 + "so no screen is sent and nothing is clicked or typed. Open System Settings > Privacy & Security > "
-                + "Device Control and Data Access, turn on Starfall (not your terminal). If it is already on, turn it "
-                + "off and on again, or remove Starfall with - and add this copy with +.")
+                + "Device Control and Data Access, turn on Starglint (not your terminal). If it is already on, turn it "
+                + "off and on again, or remove Starglint with - and add this copy with +.")
         }
     }
 
@@ -73,8 +73,8 @@ import Testing
         for version in [v(27, 3), v(28, 0)] {
             let problem = InputReadiness.blocking(p, for: .typed, controlName: ControlPermission.name(version),
                                                   page: ControlPermission.page(version))
-            #expect(problem?.short == "Allow Starfall in Protection Override")
-            #expect(problem?.full.contains("System & App Protection Override is off for Starfall") == true)
+            #expect(problem?.short == "Allow Starglint in Protection Override")
+            #expect(problem?.full.contains("System & App Protection Override is off for Starglint") == true)
             #expect(problem?.full.contains("Privacy & Security > System & App Protection Override, turn on") == true)
         }
     }
@@ -162,13 +162,13 @@ import Testing
         var p = all
         p.screenRecording = false
         let screen = InputReadiness.staleGrantNote(p, page: "Accessibility")
-        #expect(screen?.contains("In Screen Recording, select Starfall, remove it with -, add this copy with +") == true)
+        #expect(screen?.contains("In Screen Recording, select Starglint, remove it with -, add this copy with +") == true)
         #expect(screen?.contains("an older copy after an update or a rebuild") == true)
         p.screenFramesSeen = true
         #expect(InputReadiness.staleGrantNote(p, page: "Accessibility") == nil, "capture works: nothing to fix")
         p.accessibility = false
         let control = InputReadiness.staleGrantNote(p, page: ControlPermission.overrideName)
-        #expect(control?.contains("In \(ControlPermission.overrideName), select Starfall") == true)
+        #expect(control?.contains("In \(ControlPermission.overrideName), select Starglint") == true)
         p.screenFramesSeen = false
         #expect(InputReadiness.staleGrantNote(p, page: "Accessibility")?
             .contains("In Screen Recording and Accessibility") == true)
@@ -180,13 +180,13 @@ import Testing
         var p = all
         p.accessibility = false
         let note = InputReadiness.staleGrantNote(p, page: ControlPermission.page(v(27, 2)))
-        #expect(note?.contains("In Device Control and Data Access, select Starfall") == true)
+        #expect(note?.contains("In Device Control and Data Access, select Starglint") == true)
         #expect(InputReadiness.staleGrantNote(p, page: ControlPermission.page(v(26, 6)))?
-            .contains("In Accessibility, select Starfall") == true)
+            .contains("In Accessibility, select Starglint") == true)
     }
 
     @Test func screenRecordingProblemSaysWhatToDoWhenTheSwitchIsAlreadyOn() {
-        #expect(InputReadiness.screenRecording().full.contains("If it is already on, remove Starfall with - and add this copy with +.") == true)
+        #expect(InputReadiness.screenRecording().full.contains("If it is already on, remove Starglint with - and add this copy with +.") == true)
     }
 
     @Test func statusFileRecordsAPreflightThatDisagreesWithCapture() throws {
@@ -202,7 +202,7 @@ import Testing
 
     @Test func statusPathIsInFreefallsApplicationSupport() {
         let home = URL(fileURLWithPath: "/Users/" + "someone")  // split: the export drops a file with a home path
-        #expect(InputReadiness.statusURL(home: home).path == home.path + "/Library/Application Support/Starfall/readiness.json")
+        #expect(InputReadiness.statusURL(home: home).path == home.path + "/Library/Application Support/Starglint/readiness.json")
     }
 
     /// Drive and Live need Input Monitoring (public #2862, #2379); typed and
@@ -216,7 +216,7 @@ import Testing
             #expect(problem?.id == "input-monitoring")
             #expect(problem?.full.hasPrefix(InputReadiness.driveNeedsInputMonitoring) == true)
             #expect(problem?.full.contains("Privacy & Security > Input Monitoring") == true)
-            #expect(problem?.full.contains("turn on Starfall (not your terminal)") == true)
+            #expect(problem?.full.contains("turn on Starglint (not your terminal)") == true)
             #expect(problem.map { $0.short.count <= 40 } == true)
         }
         #expect(InputReadiness.blocking(all, for: .typed, driveOrLive: true) == nil)

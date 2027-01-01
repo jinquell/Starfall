@@ -85,14 +85,14 @@ final class CommandPanelFit {
         let p = CommandBoxPanel.make(size: host.view.frame.size)
         p.contentViewController = host
         p.setContentSize(host.view.frame.size)
-        p.title = "Starfall"
+        p.title = "Starglint"
         p.titleVisibility = .hidden
         p.titlebarAppearsTransparent = true
         p.level = .floating
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
         p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        p.setAccessibilityLabel("Starfall command box")
+        p.setAccessibilityLabel("Starglint command box")
         p.setFrameOrigin(CommandBox.floatingOrigin(size: p.frame.size, visibleFrame: initial))
         panel = p
         let check: @Sendable (Notification) -> Void = { [weak self] _ in

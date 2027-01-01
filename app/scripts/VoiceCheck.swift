@@ -121,7 +121,7 @@ struct Content: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 17) {
       HStack {
-        Label("Starfall   한국어 음성 검사", systemImage: "waveform").font(.title2.bold())
+        Label("Starglint   한국어 음성 검사", systemImage: "waveform").font(.title2.bold())
         Spacer()
         Text("기기 내 처리").foregroundStyle(.secondary)
       }
@@ -179,7 +179,7 @@ MainActor.assumeIsolated {
   let window = NSWindow(
     contentViewController: NSHostingController(rootView: Content(t: delegate.test)))
   window.delegate = delegate
-  window.title = "Starfall · 로컬 검사"
+  window.title = "Starglint · 로컬 검사"
   window.styleMask = [.titled, .closable, .miniaturizable]
   window.isReleasedWhenClosed = false
   window.center()

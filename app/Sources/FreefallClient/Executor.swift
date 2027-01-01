@@ -1407,7 +1407,7 @@ public final class Executor {
     /// The windows over a point for `realInput`. Replaceable in tests.
     public lazy var windowsInFront: (pid_t) -> [StackedWindow] = { [unowned self] pid in
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        // Starfall's own panels step aside for the click (`OwnPanels`).
+        // Starglint's own panels step aside for the click (`OwnPanels`).
         let others = info.filter { ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value != self.ownPID }
         return Self.clickStack(others, target: pid, own: self.ownPID, ownClickThrough: [], ownTakingClicks: OwnWindows.snapshot().takingClicks)
     }
@@ -1415,7 +1415,7 @@ public final class Executor {
     /// The app whose window takes a click at a point (Quartz), as the window
     /// server decides it. The window list cannot tell: Notification Center
     /// keeps a clear window over the whole screen that every click goes
-    /// through. Starfall's own panels are looked through. Replaceable in tests.
+    /// through. Starglint's own panels are looked through. Replaceable in tests.
     public lazy var clickOwner: (CGPoint) -> pid_t? = { [unowned self] p in
         let at = NSPoint(x: p.x, y: CGDisplayBounds(CGMainDisplayID()).height - p.y)
         var below = 0

@@ -1,4 +1,4 @@
-"""The ChatGPT plan planner in Starfall: it looks at the app it works in, never asks, and says what it left."""
+"""The ChatGPT plan planner in Starglint: it looks at the app it works in, never asks, and says what it left."""
 
 import asyncio
 from pathlib import Path
@@ -189,7 +189,7 @@ def test_the_app_a_line_went_to_is_pictured_at_once(monkeypatch, shows_app, line
         for line in lines:
             cmd = parse_line(line)
             await b._dispatch(cmd, SimpleNamespace(extra={}), None)
-        return [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
+        return [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starglint.frame.request"]
 
     monkeypatch.setattr(Brain, "_dispatch", ran)
     assert asyncio.run(go()) == [dict(app="last")] * pictures
@@ -223,7 +223,7 @@ def test_a_focus_read_keeps_one_picture_until_a_table_for_it_is_here(monkeypatch
         task = asyncio.create_task(screen())
         got = await b._screen_after_read(s.clock.now(), old)
         task.cancel()
-        requests = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starfall.frame.request"]
+        requests = [c.kwargs for c in s.emit.await_args_list if c.args[0] == "starglint.frame.request"]
         assert requests == [dict(app="last")]
         return got and got[1].frame_seq >= got[0].seq > old.seq
 

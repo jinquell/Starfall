@@ -176,7 +176,7 @@ def claude_stepping(session) -> bool:
 
 
 def in_language_of(request: str, korean: str, english: str) -> str:
-    """What Starfall itself tells the user, in the language they asked in."""
+    """What Starglint itself tells the user, in the language they asked in."""
     return korean if re.search("[가-힣]", request) else english
 
 
@@ -209,8 +209,8 @@ def runs_unasked(reason: str) -> bool:
 
 
 LEFT_TO_USER_SAID = (
-    "결제, 서명, 비밀번호 입력은 Starfall이 하지 않습니다. 이 단계는 직접 해 주세요.",
-    "Starfall does not pay, sign or enter passwords. Please do this step yourself.",
+    "결제, 서명, 비밀번호 입력은 Starglint가 하지 않습니다. 이 단계는 직접 해 주세요.",
+    "Starglint does not pay, sign or enter passwords. Please do this step yourself.",
 )
 SENT_ONCE_SAID = (
     "이미 보낸 것 같아 다시 보내지 않았습니다. 화면을 확인해 주세요.",
@@ -218,7 +218,7 @@ SENT_ONCE_SAID = (
 )
 # The same for Claude, which tells the user in its answer.
 SENT_ONCE = "A message was already sent, so this was not sent again. Check the screen, and say so in the answer"
-LEFT_TO_USER = "Starfall does not pay, sign or enter passwords. Leave this step to the user and say so in the answer"
+LEFT_TO_USER = "Starglint does not pay, sign or enter passwords. Leave this step to the user and say so in the answer"
 
 
 class WireGate(SafetyGate):
@@ -742,7 +742,7 @@ RECOVERY_HINTS = {
     # An app that is busy opening does not show its menus yet.
     "shortcut_not_available": "the app's menu item for this shortcut could not be chosen, so nothing was pressed. "
     "If the shortcut is still needed, wait 800 and press it again before anything that depends on it.",
-    "menu_not_available": "nothing in the menus was chosen. Choose an item with menu \"File > Save\". Menu and item names must be exactly as the app shows them, "
+    "menu_not_available": 'nothing in the menus was chosen. Choose an item with menu "File > Save". Menu and item names must be exactly as the app shows them, '
     "in its language. If the item cannot be chosen now, wait 800 and try once more, or use a listed element or the "
     "item's shortcut instead.",
     "input_not_focused": "the text was not typed: no text field had keyboard focus, focus was in a different "
@@ -2104,7 +2104,7 @@ class SessionBrain(Brain):
                 if self.shows_app:
                     # Now, not at the next turn: a new window behind others is
                     # seen, and the settle does not watch the app in front.
-                    await s.emit("starfall.frame.request", app="last")
+                    await s.emit("starglint.frame.request", app="last")
             if self.recording is not None and timing.extra.get("verdict") in ("allow", "confirm"):
                 if cmd.args.get("promoted"):
                     self.recording.eligible = False
@@ -2256,7 +2256,7 @@ class SessionBrain(Brain):
         t0, asked, got = time.monotonic(), 0, None
         while got is None and not self._stopping() and (left := t0 + SCREEN_AFTER_READ_S - time.monotonic()) > 0:
             asked += 1
-            await self.executor.s.emit("starfall.frame.request", app="last")
+            await self.executor.s.emit("starglint.frame.request", app="last")
             f = await self.ring.wait_next_after(frame.seq, read_t, min(left, loop_mod.FRESH_SCREEN_WAIT_S), None)
             if f is not None:
                 left = max(0.0, t0 + SCREEN_AFTER_READ_S - time.monotonic())

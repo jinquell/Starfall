@@ -19,7 +19,7 @@ final class UpdateController: NSObject {
         case installing
     }
 
-    /// Starfall has no releases of its own yet, and src/freefall/update.py asks
+    /// Starglint has no releases of its own yet, and src/freefall/update.py asks
     /// for Freefall's: until both change, nothing in the app offers an update.
     static let offered = false
 
@@ -40,7 +40,7 @@ final class UpdateController: NSObject {
             return URL(fileURLWithPath: p)
         }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Starfall")
+            .appendingPathComponent("Starglint")
     }
 
     init(state: AppState, appURL: URL = Bundle.main.bundleURL,
@@ -98,9 +98,9 @@ final class UpdateController: NSObject {
         switch phase {
         case .idle: return "Check for Updates…"
         case .checking: return "Checking for Updates…"
-        case .available(let o): return "Download Starfall \(o.version)…"
-        case .downloading(let o, let pct): return "Downloading Starfall \(o.version)… \(pct)%"
-        case .ready(let o, _): return "Restart to Install Starfall \(o.version)…"
+        case .available(let o): return "Download Starglint \(o.version)…"
+        case .downloading(let o, let pct): return "Downloading Starglint \(o.version)… \(pct)%"
+        case .ready(let o, _): return "Restart to Install Starglint \(o.version)…"
         case .installing: return "Installing…"
         }
     }
@@ -155,7 +155,7 @@ final class UpdateController: NSObject {
         case .notifyOnly:
             if case .available(let o) = outcome {
                 phase = .available(o)
-                state.updateNote = "Starfall \(o.version) is available (you have \(o.current))."
+                state.updateNote = "Starglint \(o.version) is available (you have \(o.current))."
             }
         case .tellUser(let words):
             switch outcome {
@@ -173,17 +173,17 @@ final class UpdateController: NSObject {
         // Say so before the user agrees to a download that could never install.
         if let problem = UpdateInstall.locationProblem(runningApp: appURL) {
             phase = .idle
-            return fail("Starfall \(o.version) is available, but this copy cannot update itself. \(problem.message)",
+            return fail("Starglint \(o.version) is available, but this copy cannot update itself. \(problem.message)",
                         releases: o.releasesURL)
         }
-        let a = alert("Starfall \(o.version) is available (you have \(o.current)). Download?",
+        let a = alert("Starglint \(o.version) is available (you have \(o.current)). Download?",
                       "\(ByteCountFormatter.string(fromByteCount: o.asset.size, countStyle: .file)) from GitHub. "
-                      + "Starfall checks its signature before anything is installed.",
+                      + "Starglint checks its signature before anything is installed.",
                       buttons: ["Download", "Later", "Release notes"])
         switch a {
         case .alertFirstButtonReturn: download(o)
         case .alertThirdButtonReturn: if let u = o.notesURL { NSWorkspace.shared.open(u) }
-        default: break  // Later: stays in the menu as "Download Starfall X…"
+        default: break  // Later: stays in the menu as "Download Starglint X…"
         }
     }
 
@@ -231,7 +231,7 @@ final class UpdateController: NSObject {
     }
 
     func askToRestart(_ o: UpdateCheck.Offer, _ s: UpdateInstaller.Staged) {
-        var info = "Starfall \(o.version) is downloaded and verified. Starfall quits and opens again."
+        var info = "Starglint \(o.version) is downloaded and verified. Starglint quits and opens again."
         if let note = s.note { info += "\n\n" + note }
         let a = alert("Ready. Restart and install?", info, buttons: ["Restart", "Later"], safeDefault: 1)
         guard a == .alertFirstButtonReturn else { return }
@@ -285,8 +285,8 @@ final class UpdateController: NSObject {
 
     func askToRollback() {
         guard let old = installer.rollbackVersion else { return }
-        let a = alert("Go back to Starfall \(old)?",
-                      "Starfall \(current)'s brain did not start twice in a row. Going back restores the version you "
+        let a = alert("Go back to Starglint \(old)?",
+                      "Starglint \(current)'s brain did not start twice in a row. Going back restores the version you "
                       + "had before the update.", buttons: ["Go back to \(old)", "Keep \(current)"], safeDefault: 1)
         guard a == .alertFirstButtonReturn else { return }
         if case .waitForTask(let why) = UpdateCheck.installGate(taskRunning: taskRunning) { return tell(why, releases: nil) }
@@ -304,7 +304,7 @@ final class UpdateController: NSObject {
     // MARK: - Words
 
     func fail(_ words: String, releases: URL?) {
-        if alert("Starfall could not update", words, buttons: releases == nil ? ["OK"] : ["OK", "View releases"])
+        if alert("Starglint could not update", words, buttons: releases == nil ? ["OK"] : ["OK", "View releases"])
             == .alertSecondButtonReturn, let releases {
             NSWorkspace.shared.open(releases)
         }

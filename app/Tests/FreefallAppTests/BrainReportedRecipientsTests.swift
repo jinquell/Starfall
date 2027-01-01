@@ -161,7 +161,7 @@ struct BrainReportedRecipientsTests {
         #expect(voice(screenLocal: false, decider: "openai:gpt-6-luna").menuBarTitle
             == "Whole screen → OpenAI, \(Self.byBrain)")
         #expect(voice(screenLocal: nil).sendingText
-            == "Starfall is sharing your whole screen, voice and app text with OpenAI and \(Self.byBrain)")
+            == "Starglint is sharing your whole screen, voice and app text with OpenAI and \(Self.byBrain)")
 
         // A brain on another computer receives the frames, whatever it keeps there.
         let remote = voice(screenLocal: true, brain: "wss://gpu-box.lan:8785/v1/session")

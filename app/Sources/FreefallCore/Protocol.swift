@@ -27,10 +27,10 @@ public enum EventType {
     public static let answerInsert = "answer.insert"
     /// The user cleared, dismissed or paused drawings, or one moved (docs/draw.md).
     public static let drawEvent = "draw.event"
-    // Starfall's own: the Rust clients do not have these six.
+    // Starglint's own: the Rust clients do not have these six.
     public static let inputAudioDiscard = "input.audio.discard"
-    public static let widgetText = "starfall.queue"
-    public static let widgetAudio = "starfall.audio"
+    public static let widgetText = "starglint.queue"
+    public static let widgetAudio = "starglint.audio"
     // brain -> client
     public static let liveState = "live.state"
     public static let liveTranscript = "live.transcript"
@@ -56,8 +56,8 @@ public enum EventType {
     public static let clockReport = "clock.report"
     public static let modelCall = "model.call"
     public static let error = "error"
-    public static let frameRequest = "starfall.frame.request"
-    public static let widgetUpdate = "starfall.widget"
+    public static let frameRequest = "starglint.frame.request"
+    public static let widgetUpdate = "starglint.widget"
     public static let speechCaption = "speech.caption"
 }
 
@@ -977,7 +977,7 @@ public enum Freefall {
     /// listen-only tap can tell agent input from user input. Same as the Python core.
     public static let eventTag: Int64 = 0x05C7_D1FE
     public static let defaultBrainURL = "ws://127.0.0.1:8785/v1/session"
-    /// Starfall speaks back: spoken replies and Live's voice (upstream turned
+    /// Starglint speaks back: spoken replies and Live's voice (upstream turned
     /// both off in v0.5.0). Off, the client never claims voice.out and makes
     /// no speaker.
     public static let voiceOutput = true

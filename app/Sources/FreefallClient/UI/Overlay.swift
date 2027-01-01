@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 /// The same tip (2, 1) is used for the layer sprite and the working overlay.
-private struct StarfallPointer: View {
+private struct StarglintPointer: View {
     static let tip = CGPoint(x: 2, y: 1)
     static let size = CGSize(width: 22, height: 26)
     var body: some View {
@@ -64,7 +64,7 @@ final class OverlayPanel: NSPanel {
             let surface = NSView(frame: CGRect(origin: .zero, size: size))
             surface.layer = CALayer()
             surface.wantsLayer = true
-            let icon = NSHostingView(rootView: StarfallPointer().frame(width: 56, height: 56))
+            let icon = NSHostingView(rootView: StarglintPointer().frame(width: 56, height: 56))
             icon.frame = CGRect(x: 0, y: 0, width: 56, height: 56)
             icon.wantsLayer = true
             surface.addSubview(icon)
@@ -194,7 +194,7 @@ struct OverlayRootView: View {
             if !model.ink.isEmpty { InkLayer(inks: model.ink, origin: origin, time: pose.time) }
             if let r = model.ripple {
                 let k = max(0, (pose.time - r.time) / 0.6)
-                StarfallSpark().stroke(Theme.Palette.canopyHi, lineWidth: 1.6)
+                StarglintSpark().stroke(Theme.Palette.canopyHi, lineWidth: 1.6)
                     .frame(width: 24, height: 32)
                     .scaleEffect(0.4 + 1.2 * k)
                     .opacity(max(0, 0.7 * (1 - k)))
@@ -202,7 +202,7 @@ struct OverlayRootView: View {
                     .allowsHitTesting(false)
             }
             if model.visible && onThisScreen {
-                StarfallPointer()
+                StarglintPointer()
                     .scaleEffect(pose.scale, anchor: UnitPoint(x: 2.0 / 22, y: 1.0 / 26))
                     .position(x: tip.x + 9, y: tip.y + 12)
                     .allowsHitTesting(false)
@@ -334,7 +334,7 @@ struct PillContent: View {
                             hovering: c.hoverStart != nil, armed: c.armed(at: time),
                             onApprove: { model.answerConfirm(true, source: $0, from: control) },
                             onCancel: { model.answerConfirm(false) })
-                    // Every move, so a move Starfall posts restarts the rest Now needs.
+                    // Every move, so a move Starglint posts restarts the rest Now needs.
                     .onContinuousHover { phase in
                         if case .active = phase { model.hoverConfirm(true, on: control) } else { model.hoverConfirm(false, on: control) }
                     }

@@ -49,7 +49,7 @@ struct SettingsView: View {
             VStack(spacing: 15) {
                 Divider()
                 HStack {
-                    Text(sfText("Starfall never pays, signs or enters passwords. Press Esc twice to stop it."))
+                    Text(sfText("Starglint never pays, signs or enters passwords. Press Esc twice to stop it."))
                         .font(.callout).foregroundStyle(.secondary)
                     Spacer()
                     Button(sfText("Advanced…")) { state.settingsPage = .advanced }
@@ -63,7 +63,7 @@ struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(Color(nsColor: .windowBackgroundColor))
         .sheet(item: $state.settingsPage, onDismiss: { setUp = nil }) { SettingsPage(kind: $0, state: state, ai: setUp) }
-        .confirmationDialog(sfText("Clear everything Starfall remembers?"), isPresented: $clearsMemory, titleVisibility: .visible) {
+        .confirmationDialog(sfText("Clear everything Starglint remembers?"), isPresented: $clearsMemory, titleVisibility: .visible) {
             Button(sfText("Clear memory"), role: .destructive) { state.clearMemory() }
             Button(sfText("Cancel"), role: .cancel) {}
         } message: {
@@ -204,7 +204,7 @@ struct SettingsView: View {
         return apps
     }
 
-    // MARK: - What keeps Starfall from working
+    // MARK: - What keeps Starglint from working
 
     struct Problem: Identifiable, Equatable {
         enum Fix: Equatable { case retry, setUpAI, page(String) }
@@ -216,7 +216,7 @@ struct SettingsView: View {
     static func problems(_ state: AppState, permissions: InputReadiness.Permissions?, microphoneRefused: Bool) -> [Problem] {
         var found: [Problem] = []
         if case .unreachable = state.status {
-            found.append(Problem(text: state.brainNote ?? "Starfall's brain is not answering.", button: "Retry", fix: .retry))
+            found.append(Problem(text: state.brainNote ?? "Starglint's brain is not answering.", button: "Retry", fix: .retry))
         }
         if let codex = state.agentAccounts[.codex], codex != .checking {
             let ai = ModelSettings.inUse(state)
@@ -224,14 +224,14 @@ struct SettingsView: View {
         }
         if let p = permissions {
             if !p.screenRecordingWorks {
-                found.append(Problem(text: "macOS does not let Starfall see the screen.", button: "Open Settings", fix: .page("Privacy_ScreenCapture")))
+                found.append(Problem(text: "macOS does not let Starglint see the screen.", button: "Open Settings", fix: .page("Privacy_ScreenCapture")))
             }
             if !p.accessibility {
-                found.append(Problem(text: "macOS does not let Starfall press buttons and type.", button: "Open Settings", fix: .page("Privacy_Accessibility")))
+                found.append(Problem(text: "macOS does not let Starglint press buttons and type.", button: "Open Settings", fix: .page("Privacy_Accessibility")))
             }
         }
         if microphoneRefused {
-            found.append(Problem(text: "macOS does not let Starfall use the microphone.", button: "Open Settings", fix: .page("Privacy_Microphone")))
+            found.append(Problem(text: "macOS does not let Starglint use the microphone.", button: "Open Settings", fix: .page("Privacy_Microphone")))
         }
         return found
     }

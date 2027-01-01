@@ -75,7 +75,7 @@ import Testing
     #expect(state.mode == .background && !state.driveConsent && state.modeChosen)
 }
 
-/// Settings names what stops Starfall, and nothing it has not looked up yet.
+/// Settings names what stops Starglint, and nothing it has not looked up yet.
 @MainActor @Test func settingsShowsOnlyRealProblems() throws {
     let suite = UUID().uuidString
     let store = try #require(UserDefaults(suiteName: suite))
@@ -100,7 +100,7 @@ import Testing
     defer { store.removePersistentDomain(forName: suite) }
     let state = plainState(store)
     #expect(SettingsSky.words(state).title.contains("ChatGPT"))
-    state.shareOneApp(windowOwners: ["Starfall", "Mail", "Notes"], apps: ["Notes", "Mail"])
+    state.shareOneApp(windowOwners: ["Starglint", "Mail", "Notes"], apps: ["Notes", "Mail"])
     #expect(state.captureMode == .app && state.privateApp == "Mail")
     state.shareOneApp(windowOwners: ["Notes"], apps: ["Notes", "Mail"])
     #expect(state.privateApp == "Mail")  // the one picked before is kept
@@ -110,11 +110,11 @@ import Testing
     #expect(SettingsSky.words(state).title == sfText("Your screen\nstays on this Mac"))
 }
 
-/// Draws every page to STARFALL_SETTINGS_PREVIEW, in STARFALL_PREVIEW_LANG and both looks.
+/// Draws every page to STARGLINT_SETTINGS_PREVIEW, in STARGLINT_PREVIEW_LANG and both looks.
 @MainActor @Test func settingsWindowPreview() async throws {
     let env = ProcessInfo.processInfo.environment
-    guard let folder = env["STARFALL_SETTINGS_PREVIEW"] else { return }
-    let lang = env["STARFALL_PREVIEW_LANG"] ?? "ko"
+    guard let folder = env["STARGLINT_SETTINGS_PREVIEW"] else { return }
+    let lang = env["STARGLINT_PREVIEW_LANG"] ?? "ko"
     let defaults = UserDefaults.standard
     let old = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
     var args = old

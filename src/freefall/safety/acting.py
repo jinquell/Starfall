@@ -67,7 +67,7 @@ def lock_path() -> Path:
     """Fixed per user: a run cannot pick another lock with --data-dir. Freefall's
     own lock where Freefall has run, so the two apps never act at the same time."""
     freefall = Path.home() / ".freefall"
-    return (freefall if freefall.is_dir() else Path.home() / ".starfall") / FILE_NAME
+    return (freefall if freefall.is_dir() else Path.home() / ".starglint") / FILE_NAME
 
 
 def _try_lock(fd: int) -> bool:

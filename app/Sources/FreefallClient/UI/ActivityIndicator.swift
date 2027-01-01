@@ -28,7 +28,7 @@ public enum ActivityIndicator {
     /// capture is active.
     public static let wholeScreenBadge = "Whole screen"
     /// Tooltip and VoiceOver accessibility label for the whole-screen badge.
-    public static let wholeScreenAccessibilityLabel = "Starfall is sharing your whole screen"
+    public static let wholeScreenAccessibilityLabel = "Starglint is sharing your whole screen"
 
     /// Whether the live overlay pill should display the whole-screen sharing
     /// badge: true while whole-screen capture is active and a session or task

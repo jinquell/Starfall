@@ -69,10 +69,10 @@ public enum InputReadiness {
     static let settings = "System Settings > Privacy & Security"
 
     public static func screenRecording() -> Problem {
-        Problem(id: "screen-recording", short: "Allow Screen Recording for Starfall",
-                full: "Starfall cannot see the screen: Screen Recording is off for Starfall. Open \(settings) > "
-                    + "Screen & System Audio Recording, turn on Starfall (not your terminal), then quit and reopen Starfall. "
-                    + "If it is already on, remove Starfall with - and add this copy with +.")
+        Problem(id: "screen-recording", short: "Allow Screen Recording for Starglint",
+                full: "Starglint cannot see the screen: Screen Recording is off for Starglint. Open \(settings) > "
+                    + "Screen & System Audio Recording, turn on Starglint (not your terminal), then quit and reopen Starglint. "
+                    + "If it is already on, remove Starglint with - and add this copy with +.")
     }
 
     /// Settings note for a switch that is on in System Settings but does not
@@ -85,9 +85,9 @@ public enum InputReadiness {
         if !p.screenRecordingWorks { off.append("Screen Recording") }
         if !p.accessibility { off.append(page) }
         guard !off.isEmpty else { return nil }
-        return "Already on for Starfall in System Settings? macOS can keep the entry of an older copy after an "
-            + "update or a rebuild. In \(off.joined(separator: " and ")), select Starfall, remove it with -, "
-            + "add this copy with +, then quit and reopen Starfall."
+        return "Already on for Starglint in System Settings? macOS can keep the entry of an older copy after an "
+            + "update or a rebuild. In \(off.joined(separator: " and ")), select Starglint, remove it with -, "
+            + "add this copy with +, then quit and reopen Starglint."
     }
 
     /// `page` is where the switch is: on macOS 27.0 to 27.2 the permission is
@@ -96,10 +96,10 @@ public enum InputReadiness {
     public static func accessibility(controlName: String = ControlPermission.name(),
                                      page: String = ControlPermission.page()) -> Problem {
         Problem(id: "accessibility",
-                short: controlName == "Accessibility" ? "Allow Accessibility for Starfall" : "Allow Starfall in Protection Override",
-                full: "Starfall cannot read or use other apps: \(controlName) is off for Starfall, so no screen is sent "
-                    + "and nothing is clicked or typed. Open \(settings) > \(page), turn on Starfall "
-                    + "(not your terminal). If it is already on, turn it off and on again, or remove Starfall with - "
+                short: controlName == "Accessibility" ? "Allow Accessibility for Starglint" : "Allow Starglint in Protection Override",
+                full: "Starglint cannot read or use other apps: \(controlName) is off for Starglint, so no screen is sent "
+                    + "and nothing is clicked or typed. Open \(settings) > \(page), turn on Starglint "
+                    + "(not your terminal). If it is already on, turn it off and on again, or remove Starglint with - "
                     + "and add this copy with +.")
     }
 
@@ -108,12 +108,12 @@ public enum InputReadiness {
         case .allowed, .notAsked:
             return nil  // not asked yet: starting the mic asks macOS
         case .denied:
-            return Problem(id: "microphone", short: "Allow the microphone for Starfall",
-                           full: "Starfall cannot hear you: the microphone is off for Starfall. Open \(settings) > "
-                               + "Microphone and turn on Starfall, or type your request instead.")
+            return Problem(id: "microphone", short: "Allow the microphone for Starglint",
+                           full: "Starglint cannot hear you: the microphone is off for Starglint. Open \(settings) > "
+                               + "Microphone and turn on Starglint, or type your request instead.")
         case .restricted:
             return Problem(id: "microphone", short: "The microphone is blocked here",
-                           full: "Starfall cannot hear you: the microphone is restricted on this Mac (by a profile "
+                           full: "Starglint cannot hear you: the microphone is restricted on this Mac (by a profile "
                                + "or Screen Time). Type your request instead.")
         }
     }
@@ -123,9 +123,9 @@ public enum InputReadiness {
     /// Monitoring, so they refuse to start (public #2862, #2379).
     public static func inputMonitoring() -> Problem {
         Problem(id: "input-monitoring", short: "Allow Input Monitoring for Drive",
-                full: driveNeedsInputMonitoring + ": Starfall must notice when you touch the mouse or keyboard, to stop "
-                    + "at once. Open \(settings) > Input Monitoring, turn on Starfall (not your terminal), then quit and "
-                    + "reopen Starfall. Background mode works without it.")
+                full: driveNeedsInputMonitoring + ": Starglint must notice when you touch the mouse or keyboard, to stop "
+                    + "at once. Open \(settings) > Input Monitoring, turn on Starglint (not your terminal), then quit and "
+                    + "reopen Starglint. Background mode works without it.")
     }
 
     /// The reason a Drive session gives when its input tap cannot start.
@@ -202,7 +202,7 @@ public enum InputReadiness {
     }
 
     public static func statusURL(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
-        home.appendingPathComponent("Library/Application Support/Starfall/readiness.json")
+        home.appendingPathComponent("Library/Application Support/Starglint/readiness.json")
     }
 
     /// Writes the status, readable by this user only. Never throws: a status

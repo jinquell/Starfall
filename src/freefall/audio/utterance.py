@@ -224,14 +224,15 @@ _TRAIL = re.compile(rf"(?:\s+(?:{_POLITE}))+$")
 # this clean, and a stop must never be lost by a wider tag list.
 _ASCII_TAGS = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|[♪♫]+")
 
-# "스타폴, ..." and the ways a recogniser writes it.
+# "스타글린트, ..." and the ways a recogniser writes it. Starfall, its name before 1.0.0, still counts.
 _NAME = re.compile(
-    r"^\W*(?:(?:hey|헤이|야)\W+)?(?:스타\s*[폴볼펄홀팔풀]|star\s*fall)(?:[아야](?=\W|$))?(?!\w)\W*", re.I
+    r"^\W*(?:(?:hey|헤이|야)\W+)?(?:스타\s*(?:[글그클]린[트드]|[폴볼펄홀팔풀])|star\s*(?:glint|fall))(?:[아야](?=\W|$))?(?!\w)\W*",
+    re.I,
 )
 
 
 def without_name(text: str) -> str | None:
-    """What follows Starfall's name at the start of `text`; None without it."""
+    """What follows Starglint's name at the start of `text`; None without it."""
     m = _NAME.match(text)
     return text[m.end() :] if m else None
 

@@ -67,7 +67,7 @@ import Testing
     #expect(reply == nil)
     attempt(id)
     let late = try #require(reply)
-    if ProcessInfo.processInfo.environment["STARFALL_PAUSE_WAIT"] == "1" {
+    if ProcessInfo.processInfo.environment["STARGLINT_PAUSE_WAIT"] == "1" {
         for _ in 0..<31 {
             s.connect()
             s.ask("FAKE")

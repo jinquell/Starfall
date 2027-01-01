@@ -98,7 +98,7 @@ import FreefallCore
 
 // Opt in only with the disposable FixtureApp running FIXTURE_SCENARIO=handoff.
 @MainActor @Test func verifyDisposableHandoffTargets() throws {
-    guard let value = ProcessInfo.processInfo.environment["STARFALL_HANDOFF_FIXTURE_PID"],
+    guard let value = ProcessInfo.processInfo.environment["STARGLINT_HANDOFF_FIXTURE_PID"],
           let pid = Int32(value) else { return }
     let app = try #require(Apps.find("FixtureApp"))
     try #require(app.processIdentifier == pid && app.bundleIdentifier == "ai.freefall.fixture")

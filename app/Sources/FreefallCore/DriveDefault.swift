@@ -37,7 +37,7 @@ public enum DriveDefault {
     }
 
     /// The step's words: short enough to read in one look.
-    public static let title = "Starfall works in Drive"
+    public static let title = "Starglint works in Drive"
     public static let lines = [
         "It uses your real mouse and keyboard while it acts.",
         "While it acts, its pill with Stop stays on screen.",

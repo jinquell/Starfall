@@ -13,7 +13,7 @@ let window = NSWindow(
     contentRect: NSRect(x: 0, y: 0, width: min(1250, screen.width - 100), height: min(1080, screen.height - 90)),
     styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
 window.contentView = web
-window.title = "Starfall · LoginLab"
+window.title = "Starglint · LoginLab"
 window.center()
 window.makeKeyAndOrderFront(nil)
 app.activate(ignoringOtherApps: true)

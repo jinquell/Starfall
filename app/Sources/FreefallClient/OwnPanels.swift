@@ -1,7 +1,7 @@
 import AppKit
 
-/// Starfall's own floating panels (the widget, the answer lines). They let a
-/// click of Starfall's through to the app below them, for that click only.
+/// Starglint's own floating panels (the widget, the answer lines). They let a
+/// click of Starglint's through to the app below them, for that click only.
 enum OwnPanels {
     private final class Aside { var windows: [NSWindow] = [] }  // main thread only
 

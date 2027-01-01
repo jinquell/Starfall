@@ -151,9 +151,9 @@ import Testing
 
     @Test func aDamagedBundledBrainAsksForAFreshDownload() {
         let tail = "ModuleNotFoundError: No module named 'websockets'"
-        #expect(BrainLaunch.explain(logTail: tail, port: 8785, bundled: true).contains("Download Starfall again"))
+        #expect(BrainLaunch.explain(logTail: tail, port: 8785, bundled: true).contains("Download Starglint again"))
         #expect(BrainLaunch.explain(logTail: "dyld: Library not loaded: @executable_path/../lib/libpython3.13.dylib",
-                                    port: 8785, bundled: true).contains("Download Starfall again"))
+                                    port: 8785, bundled: true).contains("Download Starglint again"))
         #expect(BrainLaunch.explain(logTail: tail, port: 8785).contains("make app"))  // source builds keep their fix
         #expect(BrainLaunch.explain(logTail: "error: port 8785 is already in use.", port: 8785, bundled: true).hasPrefix("Port 8785"))
     }
@@ -219,7 +219,7 @@ import Testing
     @Test func explainsCommonFailuresInPlainWords() {
         #expect(BrainLaunch.explain(logTail: "ModuleNotFoundError: No module named 'websockets'", port: 8785).contains("make app"))
         #expect(BrainLaunch.explain(logTail: "error: port 8785 is already in use.", port: 8785).hasPrefix("Port 8785 is taken"))
-        #expect(BrainLaunch.explain(logTail: "PermissionError: ~/.starfall must be private (0700)", port: 1).contains("chmod 700"))
+        #expect(BrainLaunch.explain(logTail: "PermissionError: ~/.starglint must be private (0700)", port: 1).contains("chmod 700"))
         #expect(BrainLaunch.explain(logTail: "boom\nValueError: bad provider\n\n", port: 1) == "The brain stopped: ValueError: bad provider")
         #expect(BrainLaunch.explain(logTail: "", port: 1).contains("brain.log"))
     }

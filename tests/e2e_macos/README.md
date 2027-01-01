@@ -727,7 +727,7 @@ python3 scripts/e2e_suite.py --backend local --live \
   needs Drive consent (`defaults write ai.freefall.app mode drive` and
   `driveConsent -bool true`), and the brain the runner starts, which the app
   did not start, needs `drive_allowed = true` in
-  `~/.config/starfall/config.toml`. Without it every Drive session is
+  `~/.config/starglint/config.toml`. Without it every Drive session is
   refused and the app shows Not reachable. In Background a session acts only
   in its target app, so cases that open another app or type into the front
   app are refused there.

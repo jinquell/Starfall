@@ -267,17 +267,17 @@ struct OnboardingView: View {
 
     var copy: Copy {
         switch flow.step {
-        case .agent: return Copy(title: "Choose the AI Starfall uses", subtitle: "You can change it later in Settings.")
+        case .agent: return Copy(title: "Choose the AI Starglint uses", subtitle: "You can change it later in Settings.")
         case .share: return Copy(title: "What is sent, and to whom", subtitle: "Nothing is sent until you agree.")
         case .permissions:
             if neededCount > 3 {
                 return allNeededGranted ? Copy(title: "All permissions are on", subtitle: "")
-                    : Copy(title: "Starfall needs these permissions", subtitle: "")
+                    : Copy(title: "Starglint needs these permissions", subtitle: "")
             }
             return allNeededGranted
                 ? Copy(title: "All three permissions are on", subtitle: "")
-                : Copy(title: "Starfall needs three permissions", subtitle: "")
-        case .voice: return Copy(title: "Talking to Starfall", subtitle: "")
+                : Copy(title: "Starglint needs three permissions", subtitle: "")
+        case .voice: return Copy(title: "Talking to Starglint", subtitle: "")
         case .practice: return Copy(title: "Setup is done", subtitle: "")
         }
     }
@@ -376,7 +376,7 @@ struct OnboardingView: View {
         PermissionInfo(name: "Microphone",
                        why: "Hear you when you talk to it.", pane: "Privacy_Microphone"),
         PermissionInfo(name: "Input Monitoring",
-                       why: "Drive and Live only: notice when you touch the mouse or keyboard, so Starfall stops at once.",
+                       why: "Drive and Live only: notice when you touch the mouse or keyboard, so Starglint stops at once.",
                        pane: "Privacy_ListenEvent"),
     ]
 
@@ -417,7 +417,7 @@ struct OnboardingView: View {
         let isMic = i == OnboardingPermission.microphone.rawValue
         let isListen = i == OnboardingPermission.inputMonitoring.rawValue
         let button = isMic && mic.status == .notDetermined ? "Allow" : "Open Settings"
-        let settingsHint = i == 0 ? ControlPermission.settingsHint() : "Opens this page in System Settings. Turn on Starfall there."
+        let settingsHint = i == 0 ? ControlPermission.settingsHint() : "Opens this page in System Settings. Turn on Starglint there."
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(sfText(p.name)).font(.system(.body, weight: .medium)).foregroundStyle(OB.ink)
@@ -442,7 +442,7 @@ struct OnboardingView: View {
                                 NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
                             }
                             .buttonStyle(OBTextButton(accent: true))
-                            .obControl("Show Starfall in Finder", hint: "Opens Finder with Starfall selected, to drag it into the list")
+                            .obControl("Show Starglint in Finder", hint: "Opens Finder with Starglint selected, to drag it into the list")
                         }
                     }
                 }
@@ -475,7 +475,7 @@ struct OnboardingView: View {
 
     var micNote: String? {
         switch mic.status {
-        case .denied: return "Turn on Starfall in Privacy & Security > Microphone."
+        case .denied: return "Turn on Starglint in Privacy & Security > Microphone."
         case .restricted: return "Your Mac restricts microphone access."
         default: return nil
         }
@@ -493,7 +493,7 @@ struct OnboardingView: View {
                 .buttonStyle(OBSecondaryButton())
                 .disabled(guide.running)
                 .obControl(guide == .idle ? "Show me" : "Run again",
-                           hint: "Starfall searches a practice directory in the picture above. Nothing on your Mac is touched.")
+                           hint: "Starglint searches a practice directory in the picture above. Nothing on your Mac is touched.")
                 Text(sfText(guide.caption)).font(.system(.body, weight: .medium)).foregroundStyle(OB.ink2)
                     .obLabel(sfText("Practice") + ": " + sfText(guide.caption))
             }
@@ -504,7 +504,7 @@ struct OnboardingView: View {
                 .buttonStyle(OBTextButton(accent: true))
                 .disabled(!flow.maySend(facts) || state.demo == .running)
                 .obControl(hasKey ? "Try a dry run on your own screen" : "Try \(AppState.instantDemoText) on your screen",
-                           hint: "Dry run: Starfall looks and plans on your real screen, and clicks nothing. Uses the model you picked.")
+                           hint: "Dry run: Starglint looks and plans on your real screen, and clicks nothing. Uses the model you picked.")
                 if let line = demoLine { Text(line).font(.callout).foregroundStyle(OB.ink2).lineLimit(2) }
             }
             HStack(spacing: 12) {
@@ -523,12 +523,12 @@ struct OnboardingView: View {
                             : "Asking first is off. Turn it on in Settings > Advanced.")
             }
             VStack(spacing: 10) {
-                OBSwitch(title: "Open Starfall at login", detail: launchNote,
+                OBSwitch(title: "Open Starglint at login", detail: launchNote,
                          isOn: Binding(get: { launchAtLogin }, set: { on in
                              state.loginItem.set(on)
                              launchAtLogin = state.loginItem.isOn
                              launchNote = state.loginItem.note
-                         }), hint: "Starts Starfall when you log in")
+                         }), hint: "Starts Starglint when you log in")
                 OBSwitch(title: "Remember my recent tasks", detail: "Kept on this Mac. A short summary goes with each request.",
                          isOn: $state.companion.memoryEnabled, hint: "Memory of your recent tasks and stated preferences")
             }
@@ -547,11 +547,11 @@ struct OnboardingView: View {
     /// Only a shortcut that works on this Mac is offered; a clash is said plainly.
     var openLine: some View {
         let open = state.workingOpenShortcut
-        let fallback = "Open Starfall any time from its menu-bar icon, or open the app again from Finder."
+        let fallback = "Open Starglint any time from its menu-bar icon, or open the app again from Finder."
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 if let open { OBKeycap(text: open.display, small: true) }
-                Text(sfText(open == nil ? fallback : "opens Starfall from any app, even when its menu-bar icon is hidden."))
+                Text(sfText(open == nil ? fallback : "opens Starglint from any app, even when its menu-bar icon is hidden."))
                     .font(.body).foregroundStyle(OB.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -562,7 +562,7 @@ struct OnboardingView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .obLabel((open.map { $0.words + ": " + sfText("opens Starfall from any app, even when its menu-bar icon is hidden.") }
+        .obLabel((open.map { $0.words + ": " + sfText("opens Starglint from any app, even when its menu-bar icon is hidden.") }
                   ?? sfText(fallback)) + (state.openShortcutNote.map { " " + sfMessage($0) } ?? ""))
     }
 

@@ -1,6 +1,6 @@
 """Owner-only data folders on every OS.
 
-~/.starfall holds the brain's control endpoint (a unix socket on POSIX, a
+~/.starglint holds the brain's control endpoint (a unix socket on POSIX, a
 token file on Windows), the task store, app notes and run logs with typed
 text, so nobody else on the machine may write there, or read it.
 
@@ -110,7 +110,7 @@ def _ensure_private_dir_windows(path: Path, label: str) -> None:
         _warn(f"{label} could not be made private: other accounts can still read it")
     elif verdict != "none":
         # Often write inherited from the parent folder (a domain group on an
-        # upgraded ~/.starfall): a new folder Freefall makes is private.
+        # upgraded ~/.starglint): a new folder Freefall makes is private.
         raise PermissionError(
             f"{label} must be private: only you, SYSTEM and Administrators may open it. Other accounts can write "
             "to it: rename it and start Freefall again to get a new private folder"

@@ -98,7 +98,7 @@ def openai(tmp_path, monkeypatch):
 def test_first_sign_in_registers_and_keeps_the_tokens_private(openai, capsys):
     cp.login(show=openai.browser())
     q = openai.query
-    assert (q["client_id"], q["agent_name_hint"], q["resource"]) == (cp.NEW_CLIENT, "Starfall", cp.API)
+    assert (q["client_id"], q["agent_name_hint"], q["resource"]) == (cp.NEW_CLIENT, "Starglint", cp.API)
     assert q["redirect_uri"].startswith("http://127.0.0.1:") and q["redirect_uri"].endswith(cp.CALLBACK)
     assert q["ext_agent_host_id"].startswith("urn:uuid:") and q["code_challenge_method"] == "S256"
     form = next(f for u, f, _ in openai.calls if u == cp.TOKEN_URL)

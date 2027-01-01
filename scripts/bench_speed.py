@@ -1241,7 +1241,7 @@ def launch_runs(args) -> dict:
     brain process (`python -m freefall serve`, fake planner and decider,
     nothing hosted) with HOME inside the scratch folder (or, when that path is
     too long for its control socket, a short temporary one: launch_home), so
-    it reads no user config and writes nothing to the real ~/.starfall or the
+    it reads no user config and writes nothing to the real ~/.starglint or the
     app's brain.json. A simulated client connects as soon as the port
     answers, opens a session and sends its first frame. Clocks are ms from
     just before the process was started."""
@@ -1259,7 +1259,7 @@ SOCKET_PATH_MAX = 103  # sun_path holds 104 bytes on macOS, the trailing NUL inc
 
 
 def socket_fits(home: Path, port: int) -> bool:
-    return len(str(home / ".starfall" / f"control-{port}.sock").encode()) <= SOCKET_PATH_MAX
+    return len(str(home / ".starglint" / f"control-{port}.sock").encode()) <= SOCKET_PATH_MAX
 
 
 def launch_home(scratch: Path, port: int) -> tuple[Path, bool]:

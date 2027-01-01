@@ -33,17 +33,17 @@ public enum ControlPermission {
     /// One line under the permission row, nil where the link opens the page its name says.
     public static func note(_ v: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> String? {
         if opensDeviceControl(v) {
-            return "On this macOS, System Settings shows this permission under \(deviceControlName). Turn on Starfall there."
+            return "On this macOS, System Settings shows this permission under \(deviceControlName). Turn on Starglint there."
         }
         guard movesToOverride(v) else { return nil }
-        return "On this macOS, Accessibility for apps like Starfall is called \(overrideName). "
-            + "You can choose only the apps Starfall may control (Ask First or At Any Time) "
+        return "On this macOS, Accessibility for apps like Starglint is called \(overrideName). "
+            + "You can choose only the apps Starglint may control (Ask First or At Any Time) "
             + "instead of Bypass System Protections."
     }
 
     /// The VoiceOver hint of the button that opens System Settings for it.
     public static func settingsHint(_ v: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> String {
         let page = opensDeviceControl(v) ? deviceControlName : "Privacy & Security > \(name(v))"
-        return "Opens \(page). Turn on Starfall there."
+        return "Opens \(page). Turn on Starglint there."
     }
 }

@@ -53,9 +53,9 @@ struct AdvancedSettings: View {
         }
         SettingRow(title: "On screen") {
             Toggle(sfText("Draw arrows and notes on the screen"), isOn: $state.drawingOn)
-            Toggle(sfText("Show Starfall pointer at action location"), isOn: $state.showBuddy)
+            Toggle(sfText("Show Starglint pointer at action location"), isOn: $state.showBuddy)
             // No longer offered; whoever has it on can still turn it off.
-            if state.letModelSeeFreefall { Toggle(sfText("Let the model see Starfall"), isOn: $state.letModelSeeFreefall) }
+            if state.letModelSeeFreefall { Toggle(sfText("Let the model see Starglint"), isOn: $state.letModelSeeFreefall) }
         }
         SettingRow(title: "Interface language") {
             Picker(sfText("Interface language"), selection: $state.interfaceLanguage) {
@@ -112,13 +112,13 @@ struct AdvancedSettings: View {
             Toggle(sfText("Ask before sending, deleting, paying or entering a password"), isOn: $state.confirmRisky)
             note(sfText(neverAsks
                 ? "Requests with your ChatGPT or Claude plan never ask, and payments, signatures and passwords are left to you. This is for Live and requests from other apps."
-                : "Off: Starfall asks only before quitting an app or closing a window or tab."))
+                : "Off: Starglint asks only before quitting an app or closing a window or tab."))
         }
     }
 
     @ViewBuilder private var startup: some View {
         SettingRow(title: "Startup") {
-            Toggle(sfText("Open Starfall at login"), isOn: Binding(get: { launchAtLogin }, set: { on in
+            Toggle(sfText("Open Starglint at login"), isOn: Binding(get: { launchAtLogin }, set: { on in
                 state.loginItem.set(on)
                 launchAtLogin = state.loginItem.isOn
                 launchNote = state.loginItem.note
@@ -146,7 +146,7 @@ struct AdvancedSettings: View {
                     .help(sfText(DiagnosticReport.contents))
                 note(reportNote ?? sfText("Leaves out keys and what you asked"))
             }
-            note("Starfall " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Freefall.version))
+            note("Starglint " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Freefall.version))
         }
     }
 }

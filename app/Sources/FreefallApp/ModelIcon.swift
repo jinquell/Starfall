@@ -42,7 +42,7 @@ struct ModelIcon: View {
         .frame(width: size, height: size)
     }
 
-    /// A two-pin silhouette keeps the Starfall spark legible at 15 pt.
+    /// A two-pin silhouette keeps the Starglint spark legible at 15 pt.
     /// The enclosing button or row supplies the model's accessible name.
     private struct LocalChip: View {
         let size: CGFloat

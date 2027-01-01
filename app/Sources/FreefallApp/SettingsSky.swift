@@ -78,7 +78,7 @@ struct SettingsSky: View {
                 p.addEllipse(in: CGRect(x: 537, y: 80, width: 34, height: 34))
             }
             .fill(.white, style: FillStyle(eoFill: false))
-            StarfallSpark().fill(Self.blue).frame(width: 20, height: 24).offset(x: 544, y: 85)
+            StarglintSpark().fill(Self.blue).frame(width: 20, height: 24).offset(x: 544, y: 85)
         }
     }
 

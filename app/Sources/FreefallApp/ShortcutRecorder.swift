@@ -14,7 +14,7 @@ struct ShortcutRecorder: View {
     var caption = ""  // beside the keys
     var onSet: (Shortcut?) -> Void
 
-    /// Turns Starfall's own shortcuts off and on: a registered one never reaches the recorder.
+    /// Turns Starglint's own shortcuts off and on: a registered one never reaches the recorder.
     static var pause: (Bool) -> Void = { _ in }
     private static var cancel: (() -> Void)?  // the recorder in use; there is one at a time
 

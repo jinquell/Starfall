@@ -86,7 +86,7 @@ import Testing
     @Test func backOnlineKeepsTheDropReason() {
         let n = CompanionNotice.backOnline(after: "closed by the brain (1011): keepalive ping timeout")
         #expect(n.short == "Back online")
-        #expect(n.full == "Starfall is connected to the brain again (it dropped: closed by the brain (1011): keepalive ping timeout)."
+        #expect(n.full == "Starglint is connected to the brain again (it dropped: closed by the brain (1011): keepalive ping timeout)."
             + " A task that was running when the connection dropped was stopped; ask again to run it.")
         #expect(CompanionNotice.backOnline(after: "  ").full == CompanionNotice.reconnected.full)
         #expect(!CompanionNotice.reconnected.full.contains("dropped:"))

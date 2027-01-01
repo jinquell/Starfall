@@ -216,8 +216,8 @@ def models_root() -> Path:
     if root:
         return Path(root).expanduser()
     if sys.platform == "darwin":
-        return Path.home() / "Library/Application Support/Starfall/models"
-    return Path.home() / ".starfall/models"
+        return Path.home() / "Library/Application Support/Starglint/models"
+    return Path.home() / ".starglint/models"
 
 
 def model_dir(spec: str) -> Path:

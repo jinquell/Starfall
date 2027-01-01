@@ -32,7 +32,7 @@ import FreefallCore
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        window.title = "Starfall · 한국어 음성 검사"
+        window.title = "Starglint · 한국어 음성 검사"
         window.isReleasedWhenClosed = false
         window.center()
         let header = NSTextField(labelWithString: "독립 검사 5건  ·  합성 음성 및 가상 화면")
@@ -112,7 +112,7 @@ import FreefallCore
     func exercise(_ tool: String, text: String) async throws {
         let web = tool == "login"
         let name = web ? "LoginLab" : "FixtureApp"
-        let id = "local.starfall.lab." + name
+        let id = "local.starglint.lab." + name
         let binary = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/\(name).app/Contents/MacOS/\(name)")
         let p = Process()
         p.executableURL = binary
@@ -132,7 +132,7 @@ import FreefallCore
         try await Task.sleep(for: .milliseconds(700))
         func find(_ key: String) throws -> AXNode {
             guard verified(), let w = root.windows.first,
-                  w.title == (web ? "Starfall · LoginLab" : "FixtureApp"),
+                  w.title == (web ? "Starglint · LoginLab" : "FixtureApp"),
                   let n = w.first(where: { web ? $0.role == "AXTextField" && $0.isSecure : $0.identifier == key }),
                   n.pid == pid else { throw Failure("대상 확인 실패 " + key) }
             return n

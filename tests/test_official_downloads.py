@@ -12,8 +12,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 # Dev tree: the public README and site sources; the public tree serves them as
-# README.md and docs/ with {{REPO_URL}} filled in. Starfall keeps that README as
-# README-Freefall.md; its own README names Starfall's releases.
+# README.md and docs/ with {{REPO_URL}} filled in. Starglint keeps that README as
+# README-Freefall.md; its own README names Starglint's releases.
 PUBLIC = ROOT / "scripts" / "public"
 README = PUBLIC / "README.md" if PUBLIC.is_dir() else ROOT / "README-Freefall.md"
 SITE_DIR = PUBLIC / "site" if PUBLIC.is_dir() else ROOT / "docs"

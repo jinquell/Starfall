@@ -378,7 +378,7 @@ mod tests {
         assert_eq!(none.lines(), vec!["stop: no way to stop the agent is active"]);
         let x11 = StopMethods {
             esc_twice: true,
-            stop_file: Some("/home/u/.starfall/stop".into()),
+            stop_file: Some("/home/u/.starglint/stop".into()),
             signal_pid: Some(42),
             ..Default::default()
         };
@@ -386,7 +386,7 @@ mod tests {
             x11.lines(),
             vec![
                 "stop: press Esc twice; or run `freefall-linux stop` (or `freefall stop`; it creates \
-                 /home/u/.starfall/stop); or run `kill -USR1 42`"
+                 /home/u/.starglint/stop); or run `kill -USR1 42`"
             ]
         );
         let hyprland = StopMethods {

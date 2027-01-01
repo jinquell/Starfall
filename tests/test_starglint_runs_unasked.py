@@ -1,4 +1,4 @@
-"""Starfall asks for nothing: what runs without a question, and what is left to the user."""
+"""Starglint asks for nothing: what runs without a question, and what is left to the user."""
 
 from freefall.server.dispatch import CANNOT_TELL, CLOSE_REASON, EFFECTS, runs_unasked
 

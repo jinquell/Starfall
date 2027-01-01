@@ -360,12 +360,12 @@ public enum Disclosure {
                                 provider: String? = nil, model: String? = nil,
                                 words: (String) -> String = { $0 }) -> String {
         guard !recipients.isEmpty else {
-            let base = words("Starfall sees your whole screen — not just one page or window — on this Mac only so it can work across apps. It also reads the text and controls of the app you ask Starfall to use, even when another window covers it, and your voice, on this Mac only, while it is running.")
+            let base = words("Starglint sees your whole screen — not just one page or window — on this Mac only so it can work across apps. It also reads the text and controls of the app you ask Starglint to use, even when another window covers it, and your voice, on this Mac only, while it is running.")
             return memoryOn ? base + " " + words(memoryLocal) : base
         }
         let base = words(voiceLocal
-            ? "Starfall sees your whole screen — not just one page or window — and sends screenshots to %@ so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, while it is running. Your voice stays on this Mac."
-            : "Starfall sees your whole screen — not just one page or window — and sends screenshots to %@ so it can work across apps. It also sends the text and controls of the app you ask Starfall to use, even when another window covers it, and your voice, while it is running.")
+            ? "Starglint sees your whole screen — not just one page or window — and sends screenshots to %@ so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, while it is running. Your voice stays on this Mac."
+            : "Starglint sees your whole screen — not just one page or window — and sends screenshots to %@ so it can work across apps. It also sends the text and controls of the app you ask Starglint to use, even when another window covers it, and your voice, while it is running.")
             .replacingOccurrences(of: "%@", with: wholeScreenDestination(recipients: recipients, provider: provider, model: model, words: words))
         return memoryOn ? base + " " + words(memorySent) : base
     }
@@ -392,13 +392,13 @@ public enum Disclosure {
         guard let recipient else {
             return "Notes for one app stay on this Mac: the model you picked runs here."
         }
-        return "Notes for one app go to \(recipient) with requests while that app is the one Starfall works in or the one in front."
+        return "Notes for one app go to \(recipient) with requests while that app is the one Starglint works in or the one in front."
     }
 
     /// Memory (Settings), when the model is remote.
-    public static let memorySent = "Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.starfall."
+    public static let memorySent = "Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.starglint."
     /// Memory with a model on this Mac: nothing leaves it.
-    public static let memoryLocal = "Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.starfall."
+    public static let memoryLocal = "Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.starglint."
 
     /// The first-run screen for the current setup. The Live model's company
     /// is named only while Live is on: with Live off nothing goes to it, so
@@ -523,10 +523,10 @@ public enum Disclosure {
                     : "Your voice is shared with \(list(recipients)) when you talk; your screen and app text stay on this Mac"
             }
             if voiceLocal {
-                return active ? "Starfall is sharing your whole screen and app text with \(list(recipients))\(stays)"
+                return active ? "Starglint is sharing your whole screen and app text with \(list(recipients))\(stays)"
                     : "Shared with \(list(recipients)) when you ask: your whole screen and app text\(stays)"
             }
-            return active ? "Starfall is sharing your whole screen, voice and app text with \(list(recipients))"
+            return active ? "Starglint is sharing your whole screen, voice and app text with \(list(recipients))"
                 : "Shared with \(list(recipients)) when you ask: your whole screen, voice and app text"
         case .app:
             guard let app = targetApp, !app.isEmpty else { return "Private mode: pick an app to share in Settings" }

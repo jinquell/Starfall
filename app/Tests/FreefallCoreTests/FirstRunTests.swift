@@ -13,8 +13,8 @@ import Testing
     }
     for p in [OnboardingPermission.accessibility, .screenRecording, .inputMonitoring] {
         let s = PermissionPrompt.steps(p)
-        #expect(s.contains(PermissionPrompt.onlyFreefall), "only Starfall's switch, never other apps' rows")
-        #expect(s.contains("password") && s.contains("never to Starfall"))
+        #expect(s.contains(PermissionPrompt.onlyFreefall), "only Starglint's switch, never other apps' rows")
+        #expect(s.contains("password") && s.contains("never to Starglint"))
     }
     #expect(PermissionPrompt.steps(.screenRecording).contains("Quit & Reopen"))
     #expect(PermissionPrompt.steps(.microphone).contains("Allow"))
@@ -67,7 +67,7 @@ final class AskLog {
     let opened = await PermissionAsk.ask(alreadyAllowed: false, request: { log.events.append("request") },
                                          wait: {}, alertShown: { false }, openSettings: { log.events.append("open") })
     #expect(opened == .openedPage)
-    #expect(log.events == ["request", "open"], "asked once before (no alert): the page opens, and lists Starfall")
+    #expect(log.events == ["request", "open"], "asked once before (no alert): the page opens, and lists Starglint")
 }
 
 @MainActor @Test func aLateAlertIsStillTheOnlyWayIn() async {
@@ -78,7 +78,7 @@ final class AskLog {
                                          wait: {}, alertShown: { looks += 1; return looks >= 3 }, alertOpen: { true },
                                          poll: { log.events.append("poll") }, openSettings: { log.events.append("open") })
     #expect(opened == .alertShown)
-    #expect(!log.events.contains("open"), "the alert came up late: Starfall does not open the page over it")
+    #expect(!log.events.contains("open"), "the alert came up late: Starglint does not open the page over it")
     #expect(Array(log.events.prefix(3)) == ["request", "poll", "poll"])
 }
 

@@ -5,7 +5,7 @@ import Foundation
 /// looked like a first install. API keys are in the Keychain, never in here.
 enum SettingsCopy {
     static var file: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/starfall/settings.plist")
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/starglint/settings.plist")
     }
 
     /// Puts the copy back when the settings are gone. Only a finished setup is

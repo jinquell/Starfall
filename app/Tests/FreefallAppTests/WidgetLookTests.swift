@@ -262,7 +262,7 @@ import FreefallCore
 
 extension WidgetLookTests {
     @Test func composerPreview() async throws {
-        guard let path = ProcessInfo.processInfo.environment["STARFALL_COMPOSER_PREVIEW"] else { return }
+        guard let path = ProcessInfo.processInfo.environment["STARGLINT_COMPOSER_PREVIEW"] else { return }
         func sample(_ draft: String, _ level: Double, orb: Bool = false) -> some View {
             let state = modelState(UUID().uuidString)
             state.draft = draft
@@ -331,7 +331,7 @@ extension WidgetLookTests {
     #expect(list.cursor == 29)
     list.move(1)
     #expect(list.cursor == 0)
-    guard ProcessInfo.processInfo.environment["STARFALL_COMPOSER_PANEL"] == "1" else { return }
+    guard ProcessInfo.processInfo.environment["STARGLINT_COMPOSER_PANEL"] == "1" else { return }
     let panel = ModelPickerPanel()
     let screen = try #require(NSScreen.main).visibleFrame
     let anchor = WidgetDock.bottomRight.rect(in: screen, expanded: false)

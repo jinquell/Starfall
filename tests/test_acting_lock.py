@@ -80,7 +80,7 @@ def test_the_lock_is_fixed_per_user_not_per_data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
-    assert real_lock_path() == tmp_path / ".starfall" / "acting.lock"
+    assert real_lock_path() == tmp_path / ".starglint" / "acting.lock"
     (tmp_path / ".freefall").mkdir()  # Freefall has run here: one lock for both apps
     assert real_lock_path() == tmp_path / ".freefall" / "acting.lock"
 

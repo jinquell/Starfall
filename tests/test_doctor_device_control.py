@@ -59,9 +59,9 @@ APP_STATUS = {
 def test_app_status_names_device_control_on_27_before_point_3(mac):
     _, fixes = app_status.report(APP_STATUS, None, now=1_800_000_000.0, mac=mac)
     assert fixes == [
-        "Starfall.app cannot read or use other apps, so no screen is sent and nothing is clicked or typed: "
-        "Accessibility is off for Starfall. Open System Settings > Privacy & Security > Device Control and Data "
-        "Access, turn on Starfall (not this terminal), then quit and reopen Starfall. Already on? Remove Starfall "
+        "Starglint.app cannot read or use other apps, so no screen is sent and nothing is clicked or typed: "
+        "Accessibility is off for Starglint. Open System Settings > Privacy & Security > Device Control and Data "
+        "Access, turn on Starglint (not this terminal), then quit and reopen Starglint. Already on? Remove Starglint "
         "with - and add this copy with +."
     ]
 
@@ -72,7 +72,7 @@ def test_app_status_text_is_unchanged_elsewhere(mac):
     assert len(fixes) == 1
     assert (
         "Open System Settings > Privacy & Security > Accessibility (on macOS 27.3 and later: System & App "
-        "Protection Override), turn on Starfall" in fixes[0]
+        "Protection Override), turn on Starglint" in fixes[0]
     )
     assert "Device Control" not in fixes[0]
 

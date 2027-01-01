@@ -9,18 +9,18 @@ from freefall.mcp import Tools
 from freefall.server import socket_path
 from mcp.types import ImageContent, TextContent
 
-mcp = Tools("Starfall")
+mcp = Tools("Starglint")
 last = None
-# Set when Starfall itself runs Claude Code without a window for one request
+# Set when Starglint itself runs Claude Code without a window for one request
 # (server/claude_code.py): `act` then takes several steps and returns the new
 # screen, which saves a model turn for each.
-headless = os.environ.get("STARFALL_WIDGET_ID")
+headless = os.environ.get("STARGLINT_WIDGET_ID")
 VERBS = {"click", "double", "scroll", "press", "type", "open"}
-ACT_S = 120  # Starfall may first wait for the user's answer, up to 60 s, and twice for a risky action
+ACT_S = 120  # Starglint may first wait for the user's answer, up to 60 s, and twice for a risky action
 
 
 async def request(op, **data):
-    async with asyncio.timeout(ACT_S if op in ("starfall_act", "starfall_steps", "starfall_observe") else 40):
+    async with asyncio.timeout(ACT_S if op in ("starglint_act", "starglint_steps", "starglint_observe") else 40):
         reader, writer = await asyncio.open_unix_connection(socket_path(8785), limit=16 << 20)
         try:
             writer.write(json.dumps(dict(op=op, **data)).encode() + b"\n")
@@ -30,7 +30,7 @@ async def request(op, **data):
             writer.close()
             await writer.wait_closed()
     if "value" not in response:
-        raise ValueError(response.get("error", "Open Starfall first"))
+        raise ValueError(response.get("error", "Open Starglint first"))
     return response["value"]
 
 
@@ -56,17 +56,17 @@ def shown(frame):
 @mcp.tool()
 async def status() -> dict:
     """Check local connection and background mode without taking a screenshot."""
-    state = await request("starfall_status")
+    state = await request("starglint_status")
     state.pop("session", None)
     return state
 
 
 @mcp.tool()
 async def observe():
-    """Share a new Starfall screen image with Claude for an authorized desktop task."""
+    """Share a new Starglint screen image with Claude for an authorized desktop task."""
     global last
     last = None
-    return shown(await request("starfall_observe", **owned()))
+    return shown(await request("starglint_observe", **owned()))
 
 
 async def act(command: str) -> list[str]:
@@ -78,9 +78,9 @@ async def act(command: str) -> list[str]:
     if not command or len(command) > 2048 or len(command.splitlines()) != 1 or command.partition(" ")[0] not in VERBS:
         raise ValueError("Unsupported action")
     try:
-        return await request("starfall_act", session=prior[1], size=prior[2], lines=[command])
+        return await request("starglint_act", session=prior[1], size=prior[2], lines=[command])
     except TimeoutError:
-        raise ValueError("No reply from Starfall. The action may still have run: observe before trying again") from None
+        raise ValueError("No reply from Starglint. The action may still have run: observe before trying again") from None
 
 
 async def act_and_look(commands: str) -> list:
@@ -101,11 +101,11 @@ async def act_and_look(commands: str) -> list:
         raise ValueError("Observe again first")
     try:
         done = await request(
-            "starfall_steps", session=prior and prior[1], size=prior and prior[2], lines=lines, **owned()
+            "starglint_steps", session=prior and prior[1], size=prior and prior[2], lines=lines, **owned()
         )
     except TimeoutError:
         raise ValueError(
-            "No reply from Starfall. The actions may still have run: observe before trying again"
+            "No reply from Starglint. The actions may still have run: observe before trying again"
         ) from None
     return shown(done)
 
