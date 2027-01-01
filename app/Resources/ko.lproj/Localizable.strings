@@ -365,6 +365,7 @@
 "Press" = "단축키";
 "to talk, again to stop." = "한 번 누르면 듣고, 다시 누르면 멈춥니다.";
 "Also speak replies" = "답변도 소리로 듣기";
+"Off by default. Answers are always written on screen; this reads them out loud too." = "기본은 꺼짐입니다. 답변은 항상 화면에 글로 표시되고, 켜면 소리로도 읽어 줍니다.";
 "Turns spoken replies on or off. Answers stay written on screen either way." = "음성 답변을 켜거나 끕니다. 답변은 항상 화면에도 표시됩니다.";
 "Reply voice" = "답변 음성";
 "Spoken on this Mac. Nothing leaves it." = "이 Mac에서 읽으며 밖으로 보내지 않습니다.";

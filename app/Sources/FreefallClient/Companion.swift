@@ -88,12 +88,14 @@ public enum LoginItemState: Equatable { case off, on, needsApproval, unavailable
 
 public final class MainAppLoginItem: LoginItemService {
     public init() {}
-    public var state: LoginItemState {
-        switch SMAppService.mainApp.status {
+    public var state: LoginItemState { Self.state(SMAppService.mainApp.status, isApp: Bundle.main.bundleURL.pathExtension == "app") }
+    /// macOS answers `notFound`, not `notRegistered`, for an app that never registered.
+    static func state(_ status: SMAppService.Status, isApp: Bool) -> LoginItemState {
+        switch status {
         case .enabled: return .on
         case .requiresApproval: return .needsApproval
         case .notRegistered: return .off
-        case .notFound: return .unavailable
+        case .notFound: return isApp ? .off : .unavailable
         @unknown default: return .off
         }
     }

@@ -1,4 +1,5 @@
 import Foundation
+import ServiceManagement
 import Testing
 @testable import FreefallClient
 @testable import FreefallCore
@@ -203,6 +204,12 @@ final class FakeInputs: AudioInputListing {
         #expect(fake.calls == ["register"])
         #expect(l.set(false))
         #expect(!l.isOn && fake.calls == ["register", "unregister"])
+    }
+
+    @Test func neverRegisteredAppIsJustOff() {
+        #expect(MainAppLoginItem.state(.notFound, isApp: true) == .off)
+        #expect(MainAppLoginItem.state(.notFound, isApp: false) == .unavailable)
+        #expect(MainAppLoginItem.state(.enabled, isApp: true) == .on)
     }
 
     @Test func launchAtLoginExplainsApprovalAndErrors() {

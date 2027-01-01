@@ -22,6 +22,20 @@ struct InterfaceLanguageTests {
         #expect(ko["Click to stop"] == "클릭하여 중지" && ko["Taken as the next thing to do: %@"]?.contains("%@") == true)
     }
 
+    /// The lines under the switches of the first setup were once left in English.
+    @Test func setupDetailsAreTranslated() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../..").standardizedFileURL
+        let ko = try #require(NSDictionary(contentsOf: app.appendingPathComponent("Resources/ko.lproj/Localizable.strings")) as? [String: String])
+        let sources = app.appendingPathComponent("Sources/FreefallApp")
+        var details: [String] = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: sources.path) where name.hasPrefix("Onboarding") {
+            let text = try String(contentsOf: sources.appendingPathComponent(name), encoding: .utf8)
+            details += text.matches(of: #/detail: "([^"]+)"/#).map { String($0.1) }
+        }
+        #expect(details.contains { $0.hasPrefix("Off by default.") })
+        #expect(details.filter { ko[$0] == nil }.isEmpty)
+    }
+
     /// What Settings shows from FreefallCore reads as Korean, names in the middle included.
     @Test func messagesFromTheCoreAreTranslated() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

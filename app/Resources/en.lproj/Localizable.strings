@@ -363,6 +363,7 @@
 "Press" = "Press";
 "to talk, again to stop." = "to talk, again to stop.";
 "Also speak replies" = "Also speak replies";
+"Off by default. Answers are always written on screen; this reads them out loud too." = "Off by default. Answers are always written on screen; this reads them out loud too.";
 "Turns spoken replies on or off. Answers stay written on screen either way." = "Turns spoken replies on or off. Answers stay written on screen either way.";
 "Reply voice" = "Reply voice";
 "Spoken on this Mac. Nothing leaves it." = "Spoken on this Mac. Nothing leaves it.";
