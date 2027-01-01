@@ -3032,6 +3032,8 @@ public final class ClientSession {
         if let note = out.localNote {
             events.log("cmd \(id: cmd.cmd_id): \(note)")
             if let o = overlay { o.model.showError(o.visibleToCapture ? "Blocked by another app" : note.text) }
+        } else if out.error == "stale_target", let why = out.observed["detail"] {
+            events.log("cmd \(id: cmd.cmd_id): stale_target: \(id: why)")
         }
         events.commandDone(cmd, out)
         if !queue.isEmpty {

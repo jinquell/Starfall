@@ -106,6 +106,31 @@ enum MailComposeBody {
         return false
     }
 
+    /// Mail behind another app names nothing focused while its message body
+    /// has focus (its other fields it does name): the body of the focused
+    /// compose window then. nil in any other app, with a sheet or dialog in
+    /// front, or when `app` names its focus.
+    static func unnamedFocus(_ app: AXNode) -> AXNode? {
+        guard app.focused == nil, NSRunningApplication(processIdentifier: app.pid)?.bundleIdentifier?.lowercased() == bundleID,
+              let window = app.node(kAXFocusedWindowAttribute),
+              !ElementContext.isDialog(role: window.role, subrole: window.subrole, title: window.title),
+              !window.children.contains(where: { $0.role == "AXSheet" }) else { return nil }
+        return body(in: window, isBody: { webAreaTakesTyping($0) }, children: { $0.children })
+    }
+
+    /// The only body in a window (breadth-first, at most `limit` elements);
+    /// two cannot be told apart, so they are none.
+    static func body<N>(in window: N, isBody: (N) -> Bool, children: (N) -> [N], limit: Int = searchLimit) -> N? {
+        var queue = [window], found: [N] = []
+        var i = 0
+        while i < queue.count, i < limit {
+            let n = queue[i]
+            i += 1
+            if isBody(n) { found.append(n) } else { queue += children(n) }
+        }
+        return found.count == 1 ? found[0] : nil
+    }
+
     /// The live read for `pid`, off the main thread (AX calls).
     static func read(pid: pid_t) -> Read {
         var r = Read()

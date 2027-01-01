@@ -953,6 +953,9 @@ public final class Executor {
             default: break
             }
         }
+        if case .type(let text) = cmd, !text.isEmpty, let body = mailBody(pid) {
+            return typeInMailBody(text, body, planned: planned, pid: pid, cursor: cursor)
+        }
         // A page takes keys only while its app is in front; the user's app
         // gets the front back when they are sent.
         var giveBack: () -> Void = {}
@@ -1047,6 +1050,60 @@ public final class Executor {
         if let f = app.focused { observed.merge(f.summary.mapValues { $0 }, uniquingKeysWith: { a, _ in a }) }
         observed.merge(copiedText(copy)) { a, _ in a }
         return ExecOutcome(ok: true, via: planned.isEmpty ? "noop" : "pid-events", postedAt: t, observed: observed, planned: planned, cursor: cursor)
+    }
+
+    /// Mail's message body when typing goes there, and what puts focus back in
+    /// it. Replaceable in tests.
+    var mailBody: (pid_t) -> (input: FocusedInput, focus: () -> Void)? = { pid in
+        let app = AXNode.application(pid: pid)
+        guard let node = app.focused ?? MailComposeBody.unnamedFocus(app), MailComposeBody.webAreaTakesTyping(node) else { return nil }
+        return (FocusedInput(node), { _ = node.set(kAXFocusedAttribute, kCFBooleanTrue) })
+    }
+
+    /// Mail behind another app takes the keys for its message body on some
+    /// tries and drops them all on others. The body's own text tells (its
+    /// AXValue stays empty): only when nothing of the text arrived is Mail
+    /// brought forward for one more try, and the user's app goes back in front.
+    private func typeInMailBody(_ text: String, _ body: (input: FocusedInput, focus: () -> Void), planned: [OSEvent],
+                                pid: pid_t, cursor: CGPoint?) -> ExecOutcome {
+        // Of a text with line breaks the first line is looked for.
+        let line = Self.checksLanding(text) ? text
+            : text.split(whereSeparator: \.isNewline).first { Self.checksLanding(String($0.prefix(200))) }.map { String($0.prefix(200)) }
+        let before = body.input.readWebText?()
+        func post() -> ExecOutcome { backgroundTypeFallback(text, planned: planned, pid: pid, field: nil, cursor: cursor) }
+        func landed() -> Bool { textLanded(line ?? "", before: nil, webBefore: before, in: body.input) != false }
+        func confirmed(_ out: ExecOutcome) -> ExecOutcome {
+            var out = out
+            if line == text { (out.observed["confirm"], out.observed["detail"]) = (nil, nil) }
+            out.observed["focus_verified"] = "true"
+            return out
+        }
+        var out = post()
+        guard out.ok, line != nil, before != nil else { return out }
+        if landed() { return confirmed(out) }
+        if body.input.readWebText?() == before {
+            guard let giveBack = borrowFront(pid, mayStay: false) else {
+                return ExecOutcome(ok: false, error: Self.notInFront, via: "none", planned: planned, cursor: cursor)
+            }
+            defer { giveBack() }
+            for _ in 0..<10 where !mailComposeBody(pid) {
+                body.focus()
+                focusSleep(30_000)
+            }
+            // Keys that only waited for Mail to come forward are not sent twice.
+            if body.input.readWebText?() == before {
+                guard mailComposeBody(pid) else {
+                    return ExecOutcome(ok: false, error: "\(Self.inputNotFocused): the message body did not take keyboard focus; "
+                        + "nothing was typed", via: "none", planned: planned, cursor: cursor)
+                }
+                out = post()
+            }
+            if !out.ok || landed() { return out.ok ? confirmed(out) : out }
+        }
+        out.ok = false
+        out.error = "\(Self.typedTextNotSeen): the keys were sent but \(body.input.describe) does not show the text; "
+            + "check the screen before typing again"
+        return out
     }
 
     static let notInFront = "target_not_front: the app did not come to the front, so nothing was sent"
@@ -1171,15 +1228,16 @@ public final class Executor {
     /// Brings the app forward for one input, between two of the user's own
     /// strokes. The result gives the front back to the app they were in; nil
     /// when the app did not come. A page no window part of which would show
-    /// stops drawing, so it stays in front while the user does nothing else.
-    func borrowFront(_ pid: pid_t) -> (() -> Void)? {
+    /// stops drawing, so it stays in front while the user does nothing else
+    /// (`mayStay`).
+    func borrowFront(_ pid: pid_t, mayStay: Bool = true) -> (() -> Void)? {
         let user = frontmostPID()
         if user == pid { return {} }
         let working = userIsWorking, shown = showsWindow(pid)
         let limit = Date().addingTimeInterval(2)
         while (sinceUserKey() < 0.4 && working) || userDragging(), Date() < limit { usleep(20_000) }
         guard comeForward(pid) else { return nil }
-        guard let user, user != ownPID, shown || working else {
+        guard let user, user != ownPID, shown || working || !mayStay else {
             leftInFront = pid
             return {}
         }

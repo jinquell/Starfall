@@ -143,4 +143,69 @@ import Testing
         #expect(Self.gather(tree, limit: 10) == nil)
         #expect(Self.gather(tree, limit: 60) == "late")
     }
+
+    /// Mail behind another app names nothing focused while its body has focus.
+    @Test func theOnlyBodyOfTheWindowIsFoundAndTwoAreNone() {
+        let tree = [0: [1, 2], 1: [3], 2: [4, 5]]
+        func find(_ bodies: Set<Int>, limit: Int = 300) -> Int? {
+            MailComposeBody.body(in: 0, isBody: { bodies.contains($0) }, children: { tree[$0] ?? [] }, limit: limit)
+        }
+        #expect(find([4]) == 4 && find([]) == nil && find([3, 4]) == nil && find([5], limit: 3) == nil)
+    }
+
+    /// Behind another app the body takes the keys on some tries and drops
+    /// them on others, and the line said ok either way.
+    @Test func inBackgroundMailComesForwardOnlyWhenTheKeysWereDropped() {
+        // takesAt: the post the body takes; 0 never, -1 a part of the first.
+        for (takesAt, text, shows) in [(1, Self.typedText, Self.typedText), (2, Self.typedText, Self.typedText),
+                                       (2, "First line\nSecond", "First line\nSecond"),
+                                       (0, Self.typedText, ""), (-1, Self.typedText, "Hel")] {
+            let poster = RecordingPoster()
+            let perPost = EventPlannerCount.keys(of: text)
+            let body = Self.body {
+                let posts = poster.log.filter { $0.0.kind == .unicode || $0.0.kind == .keyDown }.count / perPost
+                return takesAt != 0 && posts >= abs(takesAt) ? shows : ""
+            }
+            let ex = executor(poster, focus: body)
+            ex.mode = .background
+            ex.resolveOpen = { _ in .app(path: "/tmp/FixtureApp.app") }
+            ex.performOpen = { _, _ in nil }
+            ex.runningPID = { _ in 42 }
+            ex.webContentApp = { _ in false }
+            ex.drawsWebPages = { _ in false }
+            ex.mailBody = { $0 == 42 ? (body, {}) : nil }
+            ex.mailComposeBody = { _ in true }
+            ex.showsWindow = { _ in false }
+            ex.sinceUserKey = { 1_000 }
+            ex.userDragging = { false }
+            ex.settleBeforeGivingBack = 0
+            var front: pid_t = 7, asked: [pid_t] = []
+            ex.frontmostPID = { front }
+            ex.activate = { asked.append($0); front = $0 }
+            _ = ex.execute(.open(target: "FixtureApp"), mapping: nil)
+            (front, asked) = (7, [])
+            let out = ex.execute(.type(text: text), mapping: nil)
+            #expect(out.ok == (takesAt > 0), "\(takesAt) \(out.error ?? "")")
+            #expect(asked == (takesAt == 1 || takesAt == -1 ? [] : [42, 7]), "\(takesAt) \(asked)")
+            #expect(out.ok || out.error?.hasPrefix("typed_text_not_seen") == true)
+        }
+    }
+}
+
+private enum EventPlannerCount {
+    /// Key and text events one post of `text` makes.
+    static func keys(of text: String) -> Int {
+        let poster = RecordingPoster()
+        let ex = Executor(mode: .background, poster: poster)
+        ex.runningPID = { _ in 42 }
+        ex.resolveOpen = { _ in .app(path: "/tmp/FixtureApp.app") }
+        ex.performOpen = { _, _ in nil }
+        ex.typesIntoSecureField = { false }
+        ex.webContentApp = { _ in false }
+        ex.drawsWebPages = { _ in false }
+        ex.frontmostPID = { 42 }
+        _ = ex.execute(.open(target: "FixtureApp"), mapping: nil)
+        _ = ex.execute(.type(text: text), mapping: nil)
+        return max(1, poster.log.filter { $0.0.kind == .unicode || $0.0.kind == .keyDown }.count)
+    }
 }

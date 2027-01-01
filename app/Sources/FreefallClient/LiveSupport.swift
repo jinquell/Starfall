@@ -609,7 +609,7 @@ public enum AXSearch {
     /// `keyboardFocus`, and the pop-up button whose open menu holds it
     /// (nil for the app's focused element and for an app-level menu).
     static func keyboardTarget(_ root: AXNode) -> (focus: AXNode, opener: AXNode?)? {
-        let focused = root.focused
+        let focused = root.focused ?? MailComposeBody.unnamedFocus(root)
         let (menus, opener) = openMenus(root, focused: focused)
         let pick = menuSelection(Array(menus.prefix(4)), items: { Array($0.children.prefix(200)) }, role: { $0.role },
                                  selected: { ($0.attr(kAXSelectedAttribute) as? Bool) == true })
