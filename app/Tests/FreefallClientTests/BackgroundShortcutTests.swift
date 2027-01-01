@@ -75,4 +75,40 @@ import Testing
         #expect(!out.ok && out.error == Executor.shortcutUnread && count() == 1)
         #expect(poster.log.isEmpty)
     }
+
+    /// Mail comes to the front by itself on New Message; letters the user was
+    /// typing elsewhere went into its To field.
+    @Test func anAppThatComesForwardWhenPressedGivesTheFrontBack() async throws {
+        final class Box: @unchecked Sendable {
+            let lock = NSLock()
+            var front: pid_t = 7, back: [pid_t] = []
+        }
+        for (clicked, mode) in [(false, InputMode.background), (true, .background), (false, .drive)] {
+            let (e, _, _) = executor()
+            let box = Box()
+            e.mode = mode
+            e.frontmostPID = { box.lock.withLock { box.front } }
+            e.userSwitched = { _ in clicked }
+            e.activate = { pid in box.lock.withLock { box.back.append(pid); box.front = pid } }
+            e.keepFront(from: 42)
+            box.lock.withLock { box.front = 42 }  // the app comes forward
+            let end = Date().addingTimeInterval(clicked || mode == .drive ? 0.3 : 5)
+            while box.lock.withLock({ box.back.isEmpty }), Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+            #expect(box.lock.withLock { box.back } == (clicked || mode == .drive ? [] : [7]))
+        }
+    }
+
+    @Test func thePressOfAShortcutIsWatched() async throws {
+        let (e, _, _) = executor()
+        final class Box: @unchecked Sendable { let lock = NSLock(); var front: pid_t = 7, back: pid_t? }
+        let box = Box()
+        e.frontmostPID = { box.lock.withLock { box.front } }
+        e.userSwitched = { _ in false }
+        e.activate = { pid in box.lock.withLock { box.back = pid } }
+        e.pressMenuItem = { _ in box.lock.withLock { box.front = 42 }; return true }
+        #expect(e.execute(.press(keys: ["cmd", "n"]), mapping: nil).ok)
+        let end = Date().addingTimeInterval(5)
+        while box.lock.withLock({ box.back == nil }), Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(box.lock.withLock { box.back } == 7)
+    }
 }

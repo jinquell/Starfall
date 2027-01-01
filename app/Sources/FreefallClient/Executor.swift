@@ -680,6 +680,7 @@ public final class Executor {
         if mode == .drive || mode == .background, case .click(_, _, let button, let count) = cmd,
            button == .left, count == 1, held.isEmpty, let p = cursor, let item = openMenuItemAt(p), menuItemInTarget(item),
            !(mode == .drive && inWebPage(item)) {
+            keepFront(from: item.pid)
             if pressMenuItem(item) {
                 return ExecOutcome(ok: true, via: "ax", postedAt: clock.now(), observed: item.summary, cursor: cursor)
             }
@@ -1070,12 +1071,54 @@ public final class Executor {
     }
 
     func comeForward(_ pid: pid_t) -> Bool {
+        frontWatch?.stop()  // this line wants the app in front
         if frontmostPID() == pid { return true }
         activate(pid)
         return waitFrontmost(pid)
     }
 
     // MARK: sharing the front with the user
+
+    /// Ends a watch of `keepFront` early.
+    final class FrontWatch: @unchecked Sendable {
+        private let lock = NSLock()
+        private var ended = false
+        func stop() { lock.withLock { ended = true } }
+        var stopped: Bool { lock.withLock { ended } }
+    }
+    private var frontWatch: FrontWatch?
+    /// How long an app may take to come forward after a press. Replaceable in tests.
+    var frontWatchTime: TimeInterval = 1.5
+    /// The user switched apps since `seconds` ago: a click, or Command held
+    /// now (Command-Tab). Replaceable in tests.
+    var userSwitched: (TimeInterval) -> Bool = { seconds in
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .leftMouseDown) <= seconds
+            || CGEventSource.flagsState(.hidSystemState).contains(.maskCommand)
+    }
+
+    /// Call right before a Background press. Some apps bring themselves to
+    /// the front when pressed (Mail, about 0.1 s after New Message), and what
+    /// the user was typing then goes into them: the app the user was in gets
+    /// the front back at once. Once per press, and not when the user went
+    /// there. It runs beside the press, which can take as long as the app does.
+    /// shortcut: keys typed in the moment before the front is back still land
+    /// in the app, only the app itself could prevent that.
+    func keepFront(from pid: pid_t) {
+        guard mode == .background, let user = frontmostPID(), user != pid, user != ownPID else { return }
+        frontWatch?.stop()
+        let watch = FrontWatch(), began = Date(), limit = frontWatchTime
+        frontWatch = watch
+        let front = frontmostPID, switched = userSwitched, activate = activate
+        DispatchQueue.global(qos: .userInteractive).async {
+            while !watch.stopped, Date().timeIntervalSince(began) < limit {
+                if front() == pid {
+                    if !switched(Date().timeIntervalSince(began)), !watch.stopped { activate(user) }
+                    return
+                }
+                usleep(10_000)
+            }
+        }
+    }
 
     /// Seconds since the user last pressed a key (Background posts its own
     /// keys to the app's process, so they do not count), and whether a mouse
@@ -1150,6 +1193,7 @@ public final class Executor {
     /// is out of sight and the user is not working elsewhere.
     func showPage(_ pid: pid_t) {
         guard frontmostPID() != pid, drawsWebPages(pid), !userIsWorking, !showsWindow(pid) else { return }
+        frontWatch?.stop()
         activate(pid)
         if waitFrontmost(pid) { leftInFront = pid }
     }
@@ -1632,6 +1676,7 @@ public final class Executor {
         let before = opens ? focusedWindow(pid) : nil
         let t = clock.now()
         var observed = item.summary
+        keepFront(from: pid)
         // An item that opens a dialog can answer late: never post the keys too.
         if !pressMenuItem(item) {
             observed["confirm"] = Self.unconfirmed
@@ -1662,6 +1707,11 @@ public final class Executor {
     }
     /// How long a shortcut that opens a window waits for it. Replaceable in tests.
     var newWindowWait: TimeInterval = 1.5
+
+    private func pressInPlace(_ node: AXNode, _ pid: pid_t) -> Bool {
+        keepFront(from: pid)
+        return node.perform(kAXPressAction)
+    }
 
     /// Presses a menu item. Replaceable in tests.
     var pressMenuItem: (AXNode) -> Bool = { $0.perform(kAXPressAction) }
@@ -2373,6 +2423,7 @@ public final class Executor {
             }
             if web || AXNode.pressRoles.contains(n.role), n.actions.contains(kAXPressAction) {
                 let t = clock.now()
+                keepFront(from: n.pid)
                 guard n.perform(kAXPressAction) else { return nil }
                 return ExecOutcome(ok: true, via: "ax-press", postedAt: t, observed: n.summary, planned: planned, cursor: cursor)
             }
@@ -3495,7 +3546,7 @@ public final class Executor {
                         out.observed["row"] = "\(r.x),\(r.y),\(r.w),\(r.h)"
                     }
                 }
-            } else if !node.isText, !(inPage && web == .item), node.actions.contains(kAXPressAction), node.perform(kAXPressAction) {
+            } else if !node.isText, !(inPage && web == .item), node.actions.contains(kAXPressAction), pressInPlace(node, pid) {
                 out = ExecOutcome(ok: true, via: "ax-press", postedAt: t, observed: node.summary, cursor: center)
             } else {
                 // A page's menu item is clicked only where it holds still and
