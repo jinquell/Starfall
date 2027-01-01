@@ -679,7 +679,10 @@ public final class ClientSession {
             c.secureFields = { [weak self] scope in
                 SecureFieldMask.shared.verdict(scope, onSecure: {
                     DispatchQueue.main.async { [weak self] in
-                        guard let self, self.captureEpoch == epoch else { return }
+                        guard let self, self.captureEpoch == epoch, !self.sealed else { return }
+                        // The app only, never the field or the screen: a lock left no way to tell what set it.
+                        let app = self.focusedAppPID().flatMap(self.bundleOfPID) ?? "an app that gave no name"
+                        self.events.log("handed to you: a password field has the focus in \(public: app)")
                         self.handoff(.credentials, commandID: nil)
                     }
                 })
