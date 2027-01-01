@@ -8,7 +8,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.5.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.5.0-6b5bff" alt="Based on Freefall 0.5.0"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.6.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.6.0-6b5bff" alt="Based on Freefall 0.6.0"></a>
 </p>
 
 <p align="center"><b>すでに契約しているAIプランで、頼めばすぐに動くMacアシスタントです。</b></p>
@@ -17,7 +17,7 @@
 
 <img align="right" src="assets/starfall-icon.png" width="108" alt="Starfallのアプリアイコン">
 
-**Starfall**は、声や文字でMacのアプリを操作する無料のオープンソースベータ版です。オープンソースの画面・音声エージェント[Freefall](https://github.com/walidboulanouar/freefall) 0.5.0をもとにしています。ウィジェットに「Macのキーボードショートカット一覧を探して」と頼むと、Apple公式の案内ページを探してブラウザで開き、結果を画面下の字幕で知らせます。クリックが必要な作業では、専用のポインタが押す位置を示します。
+**Starfall**は、声や文字でMacのアプリを操作する無料のオープンソースアプリです。オープンソースの画面・音声エージェント[Freefall](https://github.com/walidboulanouar/freefall) 0.6.0をもとにしています。ウィジェットに「Macのキーボードショートカット一覧を探して」と頼むと、Apple公式の案内ページを探してブラウザで開き、結果を画面下の字幕で知らせます。クリックが必要な作業では、専用のポインタが押す位置を示します。
 
 **すでに契約しているプランやローカルLLMで**、誰でも簡単にすばやくコンピュータを操作できるようにすることが目標です。WindowsとLinux用のコードは元のプロジェクトのもので、StarfallはMacでのみ確認しています。
 
@@ -28,6 +28,13 @@
 1. [Releases](https://github.com/jinquell/Starfall/releases)から`Starfall-…-arm64.dmg`をダウンロードします。
 2. DMGを開き、**Starfall**を**Applications**フォルダにドラッグします。
 3. Starfallを開きます。初回は、開発元を確認できないアプリとしてmacOSにブロックされます。警告を閉じ、**システム設定 → プライバシーとセキュリティ**の下のほうにある**このまま開く**を押して、もう一度確認します。
+
+[Homebrew](https://brew.sh/ja/)を使う場合は、手順1と2を次の2つのコマンドで置き換えられます。手順3は同じです。
+
+```sh
+brew tap jinquell/starfall https://github.com/jinquell/Starfall
+brew install --cask jinquell/starfall/starfall
+```
 
 警告が出るのは、Appleの有料の開発者証明書による署名も、Appleによる公証も受けていないためです。必ず上のReleasesからダウンロードしたファイルだけを開いてください。ファイルが本物かどうかは、ターミナルで`shasum -a 256 ファイル名`を実行し、リリースに書かれた値と比べて確認できます。
 
@@ -87,6 +94,6 @@ StarfallはClaudeのログインを提供せず、ログイン情報も読み取
 
 ## クレジットとライセンス
 
-Starfallは[Freefall 0.5.0](https://github.com/walidboulanouar/freefall/tree/v0.5.0)をもとにした独立したプロジェクトで、Freefallの公式版ではありません。元の著作権表示と[MITライセンス](LICENSE)を引き継いでいます。
+Starfallは[Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0)をもとにした独立したプロジェクトで、Freefallの公式版ではありません。元の著作権表示と[MITライセンス](LICENSE)を引き継いでいます。
 
 OpenAI、Anthropic、Googleとは関係のない個人のプロジェクトで、各社の保証や後援は受けていません。ChatGPT、Claude、Geminiなどの名前は各社の商標で、接続先のサービスを示すためだけに使っています。

@@ -8,7 +8,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.5.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.5.0-6b5bff" alt="Based on Freefall 0.5.0"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.6.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.6.0-6b5bff" alt="Based on Freefall 0.6.0"></a>
 </p>
 
 <p align="center"><b>用你已经订阅的 AI，一开口就能帮你操作 Mac 的助手。</b></p>
@@ -17,7 +17,7 @@
 
 <img align="right" src="assets/starfall-icon.png" width="108" alt="Starfall 应用图标">
 
-**Starfall** 是一款免费的开源测试版应用，可以用语音或文字操作 Mac 应用。它基于开源的屏幕与语音智能体 [Freefall](https://github.com/walidboulanouar/freefall) 0.5.0。对小组件说“帮我找 Mac 键盘快捷键列表”，它就会找到 Apple 官方说明页面，在浏览器中打开，并用屏幕底部的字幕告诉你结果。需要点击时，一个单独的指针会显示点击的位置。
+**Starfall** 是一款免费的开源应用，可以用语音或文字操作 Mac 应用。它基于开源的屏幕与语音智能体 [Freefall](https://github.com/walidboulanouar/freefall) 0.6.0。对小组件说“帮我找 Mac 键盘快捷键列表”，它就会找到 Apple 官方说明页面，在浏览器中打开，并用屏幕底部的字幕告诉你结果。需要点击时，一个单独的指针会显示点击的位置。
 
 目标是让每个人都能**用已经订阅的方案或本地 LLM**，轻松、快速地操作电脑。Windows 和 Linux 的代码来自原项目，Starfall 只在 Mac 上做过验证。
 
@@ -28,6 +28,13 @@
 1. 从 [Releases](https://github.com/jinquell/Starfall/releases) 下载 `Starfall-…-arm64.dmg`。
 2. 打开 DMG，把 **Starfall** 拖到 **Applications** 文件夹。
 3. 打开 Starfall。第一次打开时，macOS 会因为无法验证开发者而阻止它。关闭警告，前往**系统设置 → 隐私与安全性**，在靠近底部的位置点按**仍要打开**，然后再次确认。
+
+如果使用 [Homebrew](https://brew.sh/zh-cn/)，可以用下面两条命令代替第 1 步和第 2 步，第 3 步不变：
+
+```sh
+brew tap jinquell/starfall https://github.com/jinquell/Starfall
+brew install --cask jinquell/starfall/starfall
+```
 
 出现警告，是因为这个应用没有使用 Apple 的付费开发者证书签名，也没有经过 Apple 公证。请只打开从上面的 Releases 下载的文件。想确认文件是否为原版，可以在终端运行 `shasum -a 256 文件名`，再与发布页上的值对比。
 
@@ -87,6 +94,6 @@ Starfall 不提供 Claude 登录，也不会读取你的登录信息。Anthropic
 
 ## 致谢与许可
 
-Starfall 是基于 [Freefall 0.5.0](https://github.com/walidboulanouar/freefall/tree/v0.5.0) 的独立项目，不是 Freefall 的官方版本。它保留了原项目的版权声明和 [MIT 许可证](LICENSE)。
+Starfall 是基于 [Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0) 的独立项目，不是 Freefall 的官方版本。它保留了原项目的版权声明和 [MIT 许可证](LICENSE)。
 
 这是一个与 OpenAI、Anthropic、Google 无关的个人项目，未获得这些公司的认可或赞助。ChatGPT、Claude、Gemini 等名称是各公司的商标，仅用于说明应用连接的服务。

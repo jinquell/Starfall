@@ -8,7 +8,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.5.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.5.0-6b5bff" alt="Based on Freefall 0.5.0"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.6.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.6.0-6b5bff" alt="Based on Freefall 0.6.0"></a>
 </p>
 
 <p align="center"><b>A Mac assistant that acts the moment you ask, on the AI plan you already pay for.</b></p>
@@ -19,7 +19,7 @@
 
 <img align="right" src="assets/starfall-icon.png" width="108" alt="Starfall app icon">
 
-**Starfall** is a free, open source beta that controls Mac apps from what you say or type. It is based on [Freefall](https://github.com/walidboulanouar/freefall) 0.5.0, an open source screen and voice agent. Tell the widget "find Apple's list of Mac keyboard shortcuts": it looks for the page, opens it in your browser and says so in a caption at the bottom of the screen. When a task needs clicks, a separate pointer shows where they go.
+**Starfall** is a free, open source app that controls Mac apps from what you say or type. It is based on [Freefall](https://github.com/walidboulanouar/freefall) 0.6.0, an open source screen and voice agent. Tell the widget "find Apple's list of Mac keyboard shortcuts": it looks for the page, opens it in your browser and says so in a caption at the bottom of the screen. When a task needs clicks, a separate pointer shows where they go.
 
 ### Goal
 
@@ -29,7 +29,7 @@ Anyone should be able to control their computer easily and quickly **with a plan
 - **Light on usage.** It cuts the tokens each task takes.
 - **With what you have.** It is not tied to one plan: choose ChatGPT, Claude, a local LLM or another agent.
 
-It is still a beta, and work on speed and token use continues.
+Work on speed and token use continues.
 
 | From Freefall | Added or changed in Starfall |
 | --- | --- |
@@ -46,6 +46,13 @@ You need **Apple silicon (M1 or later) and macOS 14 or later**. It does not run 
 1. Download `Starfall-…-arm64.dmg` from [Releases](https://github.com/jinquell/Starfall/releases).
 2. Open the DMG and drag **Starfall** to the **Applications** folder.
 3. Open Starfall. The first time, macOS blocks it as an app from an unidentified developer. Close the warning, go to **System Settings → Privacy & Security**, click **Open Anyway** near the bottom, and confirm.
+
+With [Homebrew](https://brew.sh), these two commands replace steps 1 and 2; step 3 stays the same:
+
+```sh
+brew tap jinquell/starfall https://github.com/jinquell/Starfall
+brew install --cask jinquell/starfall/starfall
+```
 
 The warning appears because the app is not signed with a paid Apple developer certificate or notarized by Apple. Only open files you downloaded from the Releases page above. To check that a file is the original, run `shasum -a 256 <file>` in Terminal and compare the result with the value in the release.
 
@@ -160,7 +167,7 @@ Widget requests do not use this feature. Starfall's payment and delete confirmat
 
 - **With an API key or a local model, it asks before actions that are hard to undo:** sending messages, deleting, paying and entering sign-in details. You can turn this off in **Settings → Safety**, but quitting apps and closing windows or tabs always asks.
 - **Requests on a ChatGPT or Claude plan are never asked about.** Sending and deleting also run without a dialog, so be clear about what you want. It does not pay, sign or enter passwords, and tells you to do those yourself.
-- **No answer means no action.** An ordinary confirmation counts as refused once the approval time you set has passed (1 to 10 seconds, 3 by default).
+- **No answer means no action.** An ordinary confirmation counts as refused once the approval time you set has passed (1 to 10 seconds, 10 by default).
 - **You can stop it at any time.** Press Esc twice within a second or click the widget.
 - **What it types is not logged.** Logs keep only the number and kind of characters.
 
@@ -203,6 +210,6 @@ The command grammar, MCP connection and terminal commands are the same as in Fre
 
 ## Credits and license
 
-Starfall is an independent project based on [Freefall 0.5.0](https://github.com/walidboulanouar/freefall/tree/v0.5.0), not an official version of Freefall. It keeps the original copyright and the [MIT license](LICENSE). Some modules and build targets keep their original names so that settings stay compatible. The original README is in [README-Freefall.md](README-Freefall.md), and the original website is in [docs](docs/README.md).
+Starfall is an independent project based on [Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0), not an official version of Freefall. It keeps the original copyright and the [MIT license](LICENSE). Some modules and build targets keep their original names so that settings stay compatible. The original README is in [README-Freefall.md](README-Freefall.md), and the original website is in [docs](docs/README.md).
 
 Starfall is a personal project with no connection to OpenAI, Anthropic or Google, and is not endorsed or sponsored by them. ChatGPT, Claude, Gemini and other names are trademarks of their owners, used only to say which service the app connects to.

@@ -7,7 +7,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14 이상">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.5.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.5.0-6b5bff" alt="Freefall 0.5.0 기반"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.6.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.6.0-6b5bff" alt="Freefall 0.6.0 기반"></a>
 </p>
 
 <p align="center"><b>이미 구독한 AI로, 말하면 바로 움직이는 Mac 비서입니다.</b></p>
@@ -18,7 +18,7 @@
 
 <img align="right" src="assets/starfall-icon.png" width="108" alt="Starfall 앱 아이콘">
 
-**Starfall**은 음성이나 글로 Mac 앱을 조작하는 무료 오픈소스 베타입니다. 오픈소스 화면·음성 에이전트 [Freefall](https://github.com/walidboulanouar/freefall) 0.5.0을 바탕으로 만들었습니다. 위젯에 “맥 단축키 목록을 찾아 줘”라고 말하면 Apple 공식 안내 페이지를 찾아 브라우저에 열고, 결과를 화면 아래 자막으로 알려 줍니다. 클릭이 필요한 작업에서는 별도의 작업 포인터가 누르는 위치를 보여 줍니다.
+**Starfall**은 음성이나 글로 Mac 앱을 조작하는 무료 오픈소스 앱입니다. 오픈소스 화면·음성 에이전트 [Freefall](https://github.com/walidboulanouar/freefall) 0.6.0을 바탕으로 만들었습니다. 위젯에 “맥 단축키 목록을 찾아 줘”라고 말하면 Apple 공식 안내 페이지를 찾아 브라우저에 열고, 결과를 화면 아래 자막으로 알려 줍니다. 클릭이 필요한 작업에서는 별도의 작업 포인터가 누르는 위치를 보여 줍니다.
 
 ### 목표
 
@@ -28,7 +28,7 @@
 - **적게 쓰면서.** 작업에 드는 토큰을 줄입니다.
 - **쓰던 것으로.** 특정 구독 하나에 묶이지 않고 ChatGPT, Claude, 로컬 LLM 등 여러 에이전트를 골라 씁니다. 화면 조작을 공식 지원하는 Claude의 계정 연동도 이를 위한 것입니다.
 
-아직 베타이며, 속도와 토큰 사용량은 계속 줄여 가는 중입니다.
+속도와 토큰 사용량은 계속 줄여 가는 중입니다.
 
 | Freefall에서 이어받은 것 | Starfall에서 더하거나 바꾼 것 |
 | --- | --- |
@@ -45,6 +45,13 @@ Windows와 Linux용 코드는 원본에서 가져온 상태이며, Starfall은 M
 1. [Releases](https://github.com/jinquell/Starfall/releases)에서 `Starfall-…-arm64.dmg`를 내려받습니다.
 2. DMG를 열고 **Starfall**을 **Applications** 폴더로 끌어다 놓습니다.
 3. Starfall을 엽니다. 처음에는 macOS가 확인되지 않은 개발자의 앱이라며 막습니다. 경고를 닫고 **시스템 설정 → 개인정보 보호 및 보안** 아래쪽에서 **그래도 열기**를 누른 뒤 다시 확인합니다.
+
+[Homebrew](https://brew.sh/ko/)를 쓰면 1~2단계를 아래 두 명령으로 대신할 수 있습니다. 3단계는 똑같이 해야 합니다.
+
+```sh
+brew tap jinquell/starfall https://github.com/jinquell/Starfall
+brew install --cask jinquell/starfall/starfall
+```
 
 경고가 뜨는 이유는 이 앱이 Apple의 유료 개발자 인증서로 서명되거나 Apple의 검사(공증)를 받지 않았기 때문입니다. 반드시 위 Releases에서 받은 파일만 여세요. 받은 파일이 원본과 같은지는 터미널에서 `shasum -a 256 파일이름`을 실행해 릴리즈에 적힌 값과 비교하면 됩니다.
 
@@ -159,7 +166,7 @@ Claude Code에 내장된 `computer-use`도 같은 구독 로그인으로 쓸 수
 
 - **API 키나 로컬 모델을 쓸 때는 되돌리기 어려운 일을 먼저 묻습니다.** 메시지 보내기, 삭제, 결제, 로그인 정보 입력이 해당합니다. 이 확인은 **설정 → 안전**에서 끌 수 있지만, 앱 종료와 창·탭 닫기는 계속 묻습니다.
 - **ChatGPT·Claude 구독으로 한 요청은 묻지 않습니다.** 보내기와 삭제도 확인 창 없이 실행하므로, 요청은 분명하게 적어 주세요. 결제, 서명, 비밀번호 입력은 하지 않고 답변에서 직접 하시도록 안내합니다.
-- **답하지 않으면 실행하지 않습니다.** 일반 확인은 설정한 승인 대기 시간(1~10초, 기본 3초)이 지나면 거절로 처리합니다.
+- **답하지 않으면 실행하지 않습니다.** 일반 확인은 설정한 승인 대기 시간(1~10초, 기본 10초)이 지나면 거절로 처리합니다.
 - **언제든 멈출 수 있습니다.** Esc를 1초 안에 두 번 누르거나 위젯을 누르세요.
 - **입력한 글은 기록하지 않습니다.** 기록에는 글자 수와 종류만 남습니다.
 
@@ -202,6 +209,6 @@ Swift 빌드 결과는 실행 파일입니다. Python까지 넣은 전체 앱과
 
 ## 출처와 라이선스
 
-Starfall은 [Freefall 0.5.0](https://github.com/walidboulanouar/freefall/tree/v0.5.0)을 바탕으로 한 독립 프로젝트이며, Freefall의 공식 버전이 아닙니다. 원본의 저작권과 [MIT 라이선스](LICENSE)를 유지합니다. 설정 호환성을 위해 일부 모듈과 빌드 대상에 원래 이름이 남아 있습니다. 원본 설명은 [README-Freefall.md](README-Freefall.md)에, 원본 홈페이지는 [docs](docs/README.md)에 보관합니다.
+Starfall은 [Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0)을 바탕으로 한 독립 프로젝트이며, Freefall의 공식 버전이 아닙니다. 원본의 저작권과 [MIT 라이선스](LICENSE)를 유지합니다. 설정 호환성을 위해 일부 모듈과 빌드 대상에 원래 이름이 남아 있습니다. 원본 설명은 [README-Freefall.md](README-Freefall.md)에, 원본 홈페이지는 [docs](docs/README.md)에 보관합니다.
 
 Starfall은 OpenAI, Anthropic, Google과 관련이 없는 개인 프로젝트이며, 이 회사들의 보증이나 후원을 받지 않습니다. ChatGPT, Claude, Gemini 등의 이름은 각 회사의 상표이고, 어떤 서비스에 연결되는지 알리는 데만 씁니다.

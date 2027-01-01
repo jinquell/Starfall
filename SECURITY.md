@@ -12,7 +12,9 @@ On the public repository, open the **Security** tab and click **Report a vulnera
 
 ## Official downloads and look-alikes
 
-The only official downloads are the release assets at https://github.com/walidboulanouar/freefall/releases and the install commands in the README. Other repos or sites that use the Freefall name are not maintained by us. Every release file is built in CI (`.github/workflows/release.yml`) and comes with `SHA256SUMS`, an SBOM and a signed build provenance attestation; the installers themselves are not code signed yet. Check a download against `SHA256SUMS` from the releases page before you install it (commands per platform: "Check a download" in the README), and report a look-alike repo or site in an issue.
+Starfall's only official downloads are the release assets at https://github.com/jinquell/Starfall/releases. They are built and signed on the maintainer's Mac with a certificate that is not Apple's, are not notarized, and come with a `.sha256` file to check them against.
+
+Freefall's only official downloads are the release assets at https://github.com/walidboulanouar/freefall/releases and the install commands in the README. Other repos or sites that use the Freefall name are not maintained by us. Every release file is built in CI (`.github/workflows/release.yml`) and comes with `SHA256SUMS`, an SBOM and a signed build provenance attestation; the installers themselves are not code signed yet. Check a download against `SHA256SUMS` from the releases page before you install it (commands per platform: "Check a download" in the README), and report a look-alike repo or site in an issue.
 
 ## What the project guarantees
 
