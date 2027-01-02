@@ -12,7 +12,7 @@ On the public repository, open the **Security** tab and click **Report a vulnera
 
 ## Starglint downloads
 
-Download Starglint only from https://github.com/jinquell/Starfall/releases. The files there are built and signed on the maintainer's Mac with a certificate that is not Apple's, are not notarized, and come with a `.sha256` file to check them against.
+Download Starglint only from https://github.com/jinquell/Starglint/releases. The files there are built and signed on the maintainer's Mac with a certificate that is not Apple's, are not notarized, and come with a `.sha256` file to check them against.
 
 ## Freefall: official downloads and look-alikes
 

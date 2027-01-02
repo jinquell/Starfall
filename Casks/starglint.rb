@@ -1,13 +1,13 @@
 # Homebrew cask for Starglint. `version` and `sha256` are those of a published
-# DMG on https://github.com/jinquell/Starfall/releases (scripts/ci/fill_cask.py).
+# DMG on https://github.com/jinquell/Starglint/releases (scripts/ci/fill_cask.py).
 cask "starglint" do
   version "1.0.0"
   sha256 "ad2e7bfce2b4fb44b8cd1c4bf783785b9752ec2f53c16e24993aacc2a1f1230c"
 
-  url "https://github.com/jinquell/Starfall/releases/download/#{version}/Starglint-#{version}-arm64.dmg"
+  url "https://github.com/jinquell/Starglint/releases/download/#{version}/Starglint-#{version}-arm64.dmg"
   name "Starglint"
   desc "Voice and text assistant that works your apps with an AI plan you already have"
-  homepage "https://github.com/jinquell/Starfall"
+  homepage "https://github.com/jinquell/Starglint"
 
   livecheck do
     url :url
