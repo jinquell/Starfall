@@ -156,6 +156,39 @@ def test_refusal_gets_a_retry_even_if_early_step_done_would_pass(monkeypatch, fi
     assert result.status == "done" and result.summary == "opened Safari"
 
 
+@pytest.mark.parametrize(
+    "first, held",
+    [(['open "Missing"'], True), (['open "Notes"'], False)],  # only a turn that tries again after a refusal
+)
+def test_a_guess_about_the_retry_is_not_said(monkeypatch, first, held):
+    """cmd+n was refused, then pressed again, and "could not make a new
+    document" was said in the same reply: the document was there."""
+    as_brain_host(monkeypatch, "macos")
+    seen, lines = [], []
+    retry = ['say "Trying again."', 'open "Safari"', 'say "Could not open it."', 'say "Is that the one?"']
+    planner(monkeypatch, [first, retry, ['done "opened Safari"']], seen)
+    monkeypatch.setattr("freefall.server.session.get_decider", lambda *_: FakeDecider({"step_done": 0.0}))
+    sessions = []
+
+    async def request(key, kind, timeout, *, cmds):
+        lines.append(cmds[0]["line"])
+        sessions[0].ring.push(Frame(b"\xff\xd8%d" % len(lines), 1280, 831, sessions[0].clock.now()))
+        return {"ok": False, "error": "open_not_found"} if "Missing" in lines[-1] else {"ok": True}
+
+    async def run():
+        async with client("background", platform="macos") as (_, s):
+            sessions.append(s)
+            s.cfg.provider = "openrouter:test/planner"
+            s.cfg.app_response_timeout_s = 0.01
+            monkeypatch.setattr(s, "request", request)
+            return await s.brain(planning=True).run("open Safari")
+
+    asyncio.run(run())
+    assert ('say "Could not open it."' in lines) is not held
+    assert 'say "Trying again."' in lines and 'say "Is that the one?"' in lines
+    assert ("was not spoken" in str(seen[2])) is held
+
+
 def test_refusals_in_a_row_are_capped(monkeypatch):
     as_brain_host(monkeypatch, "macos")
     seen = []

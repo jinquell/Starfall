@@ -695,8 +695,9 @@ public final class Executor {
             var why = ""
             var item = menuLeaf(path, pid) { why = $0 }
             // An app just opened behind another has its items off at first (as for a shortcut).
-            let deadline = Date().addingTimeInterval(mode == .background ? shortcutWait : 0)
-            while item == nil, Date() < deadline {
+            let stops = stopCount
+            let deadline = Date().addingTimeInterval(mode == .background ? menuWait(pid) : 0)
+            while item == nil, Date() < deadline, stopCount == stops {
                 usleep(50_000)
                 item = menuLeaf(path, pid) { why = $0 }
             }
@@ -1830,7 +1831,8 @@ public final class Executor {
         guard frontmostPID() != pid else { return nil }
         var found: AXNode?
         var without = 0
-        let deadline = Date().addingTimeInterval(shortcutWait)
+        let stops = stopCount
+        let deadline = Date().addingTimeInterval(menuWait(pid))
         while found == nil {
             switch shortcutItem(pid, Self.chordKeys(keys)) {
             case .item(let item): found = item
@@ -1843,7 +1845,7 @@ public final class Executor {
                                        via: "none", planned: planned)
                 }
             case .unread:
-                if Date() >= deadline { return ExecOutcome(ok: false, error: Self.shortcutUnread, via: "none", planned: planned) }
+                if Date() >= deadline || stopCount != stops { return ExecOutcome(ok: false, error: Self.shortcutUnread, via: "none", planned: planned) }
             }
             if found == nil { usleep(50_000) }
         }
@@ -1888,6 +1890,22 @@ public final class Executor {
     static let shortcutUnread = "shortcut_not_available: the app's menu item for these keys cannot be chosen now; nothing was pressed"
     /// How long a shortcut waits for the app's menus. Replaceable in tests.
     var shortcutWait: TimeInterval = 1.5
+    /// The same for an app that started moments ago: TextEdit reopening its
+    /// documents kept File > New off for longer than `shortcutWait`.
+    var launchedMenuWait: TimeInterval = 5
+    /// Seconds since a process started; nil when unknown. Replaceable in tests.
+    var processAge: (pid_t) -> TimeInterval? = { pid in
+        ProcessIdentity.of(pid).map { Date().timeIntervalSince1970 - TimeInterval($0.startSec) }
+    }
+    private func menuWait(_ pid: pid_t) -> TimeInterval {
+        (processAge(pid) ?? .infinity) < 15 ? max(shortcutWait, launchedMenuWait) : shortcutWait
+    }
+
+    private let stopLock = NSLock()
+    private var stops = 0
+    private var stopCount: Int { stopLock.withLock { stops } }
+    /// Ends a wait for menus under way: a stop waits for this queue. Any thread.
+    func stopWaiting() { stopLock.withLock { stops += 1 } }
 
     /// The window the app's keys go to. Replaceable in tests.
     var focusedWindow: (pid_t) -> AXUIElement? = {

@@ -3369,6 +3369,7 @@ public final class ClientSession {
         // the stopped command must not stay in its corner.
         releasePillPark()
         generation = UUID()
+        executor.stopWaiting()
         let released = work.sync {
             simulation.releaseAll()
             return executor.releaseAll()

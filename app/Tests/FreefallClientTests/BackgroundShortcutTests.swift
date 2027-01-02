@@ -85,6 +85,22 @@ import Testing
         #expect(poster.log.isEmpty)
     }
 
+    /// TextEdit had just started and kept File > New off for longer than the usual wait.
+    @Test func anAppThatJustStartedIsWaitedForLongerAndAStopEndsTheWait() {
+        let (e, poster, count) = executor()
+        e.shortcutWait = 0
+        e.launchedMenuWait = 30
+        var age: TimeInterval = 2, looks = 0
+        e.processAge = { _ in age }
+        e.shortcutItem = { _, _ in looks += 1; return looks > 2 ? .item(AXNode.application(pid: 42)) : .unread }
+        #expect(e.execute(.press(keys: ["cmd", "n"]), mapping: nil).ok && count() == 1 && looks == 3)
+        e.shortcutItem = { _, _ in looks += 1; if looks == 5 { e.stopWaiting() }; return .unread }
+        #expect(e.execute(.press(keys: ["cmd", "n"]), mapping: nil).error == Executor.shortcutUnread && looks == 5)
+        age = 60  // running for a while: not waited for
+        #expect(!e.execute(.press(keys: ["cmd", "n"]), mapping: nil).ok && looks == 6 && count() == 1)
+        #expect(poster.log.isEmpty)
+    }
+
     /// `menu "File > New"` in TextEdit just opened behind the user's app: refused, and the task ended.
     @Test func aMenuItemStillOffIsLookedForAgainAndTheReasonIsSaid() {
         let (e, poster, count) = executor()

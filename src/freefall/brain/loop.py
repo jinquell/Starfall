@@ -2924,6 +2924,7 @@ class Brain:
         self._hold_point_refusals = 0  # hold mouse lines refused for no known point (HOLD_POINT_RECOVERIES)
         self._forget_pointer = False  # set by that refusal: the next turn starts with no planned pointer
         self._turn_unrun = False  # a line of this turn did not run (_not_run)
+        self._after_rejected = False  # the client refused a line of the turn before
         # The context each line was assessed with (id(cmd) -> text), so a
         # verified focus checks it again with the same words.
         self._assess_context: dict[int, str] = {}
@@ -9882,6 +9883,10 @@ class Brain:
         # report in the same reply is about a screen the model never saw
         # ("could not see the page"). The reply ends there and the turn goes on.
         opened = waited = False
+        # The turn after a refusal tries again; what it says after that line is
+        # a guess ("could not make the document") while the retry still runs.
+        retrying, self._after_rejected = self._after_rejected, False
+        acted = False
         observe_field = False
         planned_app = field_app
 
@@ -9934,6 +9939,7 @@ class Brain:
 
         def handle(parsed: list, now: float, ls: float | None) -> None:
             nonlocal n_cmds, done_queued, rejected, unfinished, deferred, last_streamed, opened, waited, observe_field
+            nonlocal acted
             pt = getattr(self.provider, "timing", None)
             headers_t = _mono_to_session(self.clock, getattr(pt, "headers_at", None))
             for p in parsed:
@@ -9999,6 +10005,22 @@ class Brain:
                     )
                     rejected = True
                     continue
+                if (
+                    retrying
+                    and acted
+                    and p.verb == "say"
+                    and self.cfg.app_client
+                    and self.cfg.background
+                    and not say_turn.is_question(p.args["text"])
+                ):
+                    self.print(f"not said before its result is seen: {p.raw}")
+                    self._log("say_held", turn=turn, raw=p.raw)
+                    self.feedback.append(
+                        "Your say line was not spoken: it came before the result of the lines above it was seen. "
+                        "Look at this new screenshot and go on."
+                    )
+                    continue
+                acted = acted or p.verb not in NO_MENU_CHANGE_VERBS
                 if p.verb == "open":
                     opened, waited = True, False
                 elif p.verb == "wait":
@@ -13097,7 +13119,7 @@ class Brain:
         # went back and let go is a takeover too, and is cleared below.
         reasons = self._interrupted_reasons()
         took_over = any(r.startswith("user") for r in reasons)
-        rejected = "command rejected" in reasons
+        rejected = self._after_rejected = "command rejected" in reasons
         deadline = start + self.cfg.max_seconds
         if took_over and self.user_idle is not None and self.user_idle() < TAKEOVER_IDLE_S:
             self.print(f"interrupted: waiting for the user to be idle for {TAKEOVER_IDLE_S:g} s")
