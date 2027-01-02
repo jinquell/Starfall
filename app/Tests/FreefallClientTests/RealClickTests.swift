@@ -53,6 +53,36 @@ struct RealClickTests {
         }
     }
 
+    /// A curve sent to the process drew nothing: it goes out whole with the
+    /// real pointer when the button is let go, and not at all after a stop.
+    @Test func aCurveIsDrawnWithTheRealPointerWhenTheButtonIsLetGo() {
+        for native in [false, true] {
+            let (e, poster, _) = working()
+            if native { e.drawsWebPages = { _ in false } }
+            let lines: [Command] = [.move(x: 100, y: 50), .holdMouse(button: .left), .move(x: 110, y: 60), .move(x: 120, y: 50)]
+            for c in lines { #expect(e.execute(c, mapping: map).ok) }
+            #expect(!poster.log.contains { $0.0.kind == .mouseDown || $0.0.kind == .mouseDrag })
+            #expect(e.execute(.releaseMouse, mapping: map).via == "hid-events" && e.held.isEmpty)
+            let drawn = poster.log.filter { $0.1 == .system && $0.0.kind != .sleep }.map(\.0)
+            #expect(drawn.map(\.kind) == [.mouseMove, .mouseDown, .mouseDrag, .mouseDrag, .mouseUp, .mouseMove])
+            #expect(drawn.map(\.x) == [201, 201, 221, 241, 241, 5])
+
+            let sent = poster.log.count
+            for c in lines { _ = e.execute(c, mapping: map) }
+            #expect(e.releaseAll() == ["mouse_left"] && e.held.isEmpty)
+            #expect(e.execute(.releaseMouse, mapping: map).ok)
+            #expect(!poster.log[sent...].contains { $0.0.kind != .mouseMove }, "a stopped curve leaves no ink")
+        }
+    }
+
+    @Test func aCurveUnderAnotherWindowIsNotReportedAsDrawn() {
+        let (e, poster, _) = working(stack: [cover, page])
+        e.clickOwner = { _ in 7 }
+        for c in [Command.move(x: 100, y: 50), .holdMouse(button: .left), .move(x: 110, y: 60)] { _ = e.execute(c, mapping: map) }
+        #expect(e.execute(.releaseMouse, mapping: map).error?.hasPrefix("off_target_window") == true && e.held.isEmpty)
+        #expect(!poster.log.contains { $0.1 == .system })
+    }
+
     /// The wheel needs no front at all, and a hidden page stays in front only
     /// while the user does nothing else.
     @Test func theUsersAppKeepsTheFront() {

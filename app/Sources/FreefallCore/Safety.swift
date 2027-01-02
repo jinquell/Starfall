@@ -205,6 +205,50 @@ public enum PointerTolerance: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// The lines the mouse drew with its button down, planned on one frame: a
+/// drag, or the moves between `hold mouse` and `release mouse`.
+public struct OwnStrokes: Sendable {
+    /// How far from the line its own ink and end handles may reach, in frame
+    /// pixels (Python: dispatch.STROKE_REACH).
+    static let reach = 24.0
+    private var seq: UInt32?
+    private var lines: [(x1: Int, y1: Int, x2: Int, y2: Int)] = []
+    private var at: (x: Int, y: Int)?
+    private var down = false
+
+    public init() {}
+
+    /// `command`, planned on frame `seq`, ran.
+    public mutating func note(_ command: Command, seq: UInt32?) {
+        if seq != self.seq { (self.seq, lines, at) = (seq, [], nil) }
+        switch command {
+        case .drag(let x1, let y1, let x2, let y2):
+            lines.append((x1, y1, x2, y2))
+            at = (x2, y2)
+        case .move(let x, let y):
+            if down, let a = at { lines.append((a.x, a.y, x, y)) }
+            at = (x, y)
+        case .holdMouse: down = true
+        case .releaseMouse, .release(key: "all"): down = false
+        default: break
+        }
+    }
+
+    /// Whether the changed area `r` (x, y, w, h) is only ink of a line drawn
+    /// on frame `seq`: all four corners are near that one line.
+    func cover(_ r: [Int], seq: UInt32) -> Bool {
+        guard seq == self.seq else { return false }
+        return lines.contains { l in
+            [(r[0], r[1]), (r[0] + r[2], r[1]), (r[0], r[1] + r[3]), (r[0] + r[2], r[1] + r[3])].allSatisfy { x, y in
+                let dx = Double(l.x2 - l.x1), dy = Double(l.y2 - l.y1)
+                let px = Double(x - l.x1), py = Double(y - l.y1)
+                let t = min(max((px * dx + py * dy) / max(dx * dx + dy * dy, 1), 0), 1)
+                return hypot(px - t * dx, py - t * dy) <= Self.reach
+            }
+        }
+    }
+}
+
 /// Stale-target check (PROTOCOL.md "Ordering and freshness"): drop a command
 /// whose frame is older than `staleMs` when the screen changed since.
 public struct FrameHistory: Sendable {
@@ -213,7 +257,8 @@ public struct FrameHistory: Sendable {
         public var ts: Double
         public var changedRect: [Int]?
         /// The separate areas that changed, when the capturer knows them.
-        /// `changedRect` is the box around them, and `isStale` uses only that box.
+        /// `changedRect` is the box around them, and `isStale` uses only that
+        /// box, less the ink of Freefall's own strokes.
         public var changedRects: [[Int]]?
     }
 
@@ -235,17 +280,25 @@ public struct FrameHistory: Sendable {
 
     /// True when the command written against `seq` should be dropped. `point`
     /// is the command's target in frame pixels; when given, only changes that
-    /// touch a small box around it count.
-    public func isStale(seq: UInt32?, now: Double, point: (x: Int, y: Int)? = nil, radius: Int = 48) -> Bool {
+    /// touch a small box around it count. `strokes`: for the next stroke of a
+    /// drawing, which is not stale for the ink of the ones before.
+    public func isStale(seq: UInt32?, now: Double, point: (x: Int, y: Int)? = nil, radius: Int = 48,
+                        strokes: OwnStrokes? = nil) -> Bool {
         guard let seq, let base = entries.first(where: { $0.seq == seq }) else { return false }
         guard (now - base.ts) * 1000 > staleMs else { return false }
         let later = entries.filter { $0.seq > seq }
         guard !later.isEmpty else { return false }
         guard let p = point else { return true }
         for e in later {
-            guard let r = e.changedRect else { return true }  // unknown region: assume it changed
+            guard var r = e.changedRect else { return true }  // unknown region: assume it changed
             if r.isEmpty { continue }  // heartbeat: nothing changed since the previous frame
             guard r.count == 4 else { return true }
+            if let strokes, let parts = e.changedRects, !parts.isEmpty, parts.allSatisfy({ $0.count == 4 }) {
+                let others = parts.filter { !strokes.cover($0, seq: seq) }
+                if others.isEmpty { continue }
+                let x = others.map { $0[0] }.min()!, y = others.map { $0[1] }.min()!
+                r = [x, y, others.map { $0[0] + $0[2] }.max()! - x, others.map { $0[1] + $0[3] }.max()! - y]
+            }
             // The box around everything that changed decides, even when the
             // separate areas inside it are far from the target.
             let hit = p.x + radius >= r[0] && p.x - radius <= r[0] + r[2] && p.y + radius >= r[1] && p.y - radius <= r[1] + r[3]

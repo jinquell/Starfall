@@ -66,6 +66,9 @@ public final class Executor {
     /// whatever the pointer was dragged onto.
     var lastPoint: CGPoint?
     public private(set) var pressedAt: CGPoint?
+    /// The path of a held button not posted yet (`realStroke`), and when its last line came.
+    private var stroke: [OSEvent] = []
+    private var strokeAt = 0.0
     /// Our own pid, never targeted.
     let ownPID = ProcessInfo.processInfo.processIdentifier
     /// Where the last pid-targeted command went (keyboard follows the last click).
@@ -993,6 +996,7 @@ public final class Executor {
         }
         lastPID = pid
         launchingPath = nil  // a click on another app names where keys go now
+        if focusPID == pid, let out = realStroke(cmd, planned, pid: pid, cursor: cursor) { return out }
         if let selection, case .type(let text) = cmd {
             return replaceSelection(selection, text: text, pid: pid, requested: nil, planned: planned)
         }
@@ -1457,6 +1461,44 @@ public final class Executor {
             }
         }
         return above + stack[i...]
+    }
+
+    /// `hold mouse`, moves, `release mouse` in Background. Apps ignore these
+    /// posted to their process, and the real button must not stay down between
+    /// lines while the user works: the path is kept and goes out as one real
+    /// stroke at the release. nil: not part of such a path.
+    /// shortcut: the app shows nothing before the release, post live if a
+    /// task has to look at the screen while it holds the button.
+    func realStroke(_ cmd: Command, _ planned: [OSEvent], pid: pid_t, cursor: CGPoint?) -> ExecOutcome? {
+        let now = clock.now()
+        switch cmd {
+        case .holdMouse(let button):
+            guard held.isEmpty, let p = lastPoint else { return nil }
+            stroke = [OSEvent(.mouseMove, x: p.x, y: p.y), OSEvent(.mouseDown, x: p.x, y: p.y, button: button)]
+            held.button = button
+        case .move where !stroke.isEmpty:
+            stroke += [strokePause(now)] + planned
+            lastPoint = cursor
+        case .releaseMouse where !stroke.isEmpty, .release(key: "all") where !stroke.isEmpty && held.keys.isEmpty:
+            let path = stroke + [strokePause(now)] + planned.map { e in
+                var up = e
+                (up.x, up.y) = (lastPoint.map { Double($0.x) }, lastPoint.map { Double($0.y) })
+                return up
+            }
+            stroke = []
+            held.button = nil
+            return realInput(path, pid: pid, cursor: lastPoint)
+        default:
+            return nil
+        }
+        strokeAt = now
+        return ExecOutcome(ok: true, via: "hid-events", postedAt: now, observed: ["pid": String(pid)], planned: planned, cursor: cursor)
+    }
+
+    /// The time since the stroke's last line, as the app would have seen it:
+    /// at least a step of a drag, at most a long press.
+    private func strokePause(_ now: Double) -> OSEvent {
+        OSEvent(.sleep, ms: Int(min(max((now - strokeAt) * 1000, 12), 1000)))
     }
 
     /// A click, drag or scroll with the real pointer, as the user's own hand
@@ -4164,6 +4206,10 @@ public final class Executor {
         selectedAll = nil
         let names = held.names
         guard !names.isEmpty else { return [] }
+        if !stroke.isEmpty {
+            stroke = []  // nothing of it was posted: no button to let go
+            held.button = nil
+        }
         // Esc twice, a takeover, a closed connection or a crash: the button
         // goes back to where it went down before it is let go.
         let evs = EventPlanner.releaseAll(&held, at: pressedAt.map { (x: Double($0.x), y: Double($0.y)) })

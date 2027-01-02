@@ -208,6 +208,7 @@ public final class ClientSession {
     var requestPostAccess: () -> Bool = { CGEventPoster.ensurePostAccess() }
     var requestListenAccess: () -> Bool = { UserInputTap.ensureListenAccess() }
     var history: FrameHistory
+    var strokes = OwnStrokes()
     var frames: [UInt32: Mapping] = [:]
     var latest: Mapping? {
         didSet { latestMappingLock.withLock { _latestMapping = latest } }
@@ -2807,13 +2808,25 @@ public final class ClientSession {
         // inspect posts no input, and the brain cuts its zoom from the turn's
         // own frame: a screen that changed since is not a reason to fail it
         // (public #938).
-        let readsItsFrame: Bool = { if case .inspect = command { return true } else { return false } }()
-        if !readsItsFrame, let pt = command.point {
+        // A scroll presses nothing: a banner moving under it is no other target.
+        let pressesNothing: Bool = {
+            switch command {
+            case .inspect, .scroll: return true
+            default: return false
+            }
+        }()
+        if !pressesNothing, let pt = command.point {
             let now = clock.now()
-            var stale = history.isStale(seq: cmd.frame_seq, now: now, point: pt)
+            let drawn: OwnStrokes? = {
+                switch command {
+                case .drag, .move: return strokes
+                default: return nil
+                }
+            }()
+            var stale = history.isStale(seq: cmd.frame_seq, now: now, point: pt, strokes: drawn)
             // A drag picks up at command.point but releases at a second target.
             if case .drag(_, _, let x, let y) = command {
-                stale = stale || history.isStale(seq: cmd.frame_seq, now: now, point: (x, y))
+                stale = stale || history.isStale(seq: cmd.frame_seq, now: now, point: (x, y), strokes: drawn)
             }
             // An open menu changes the screen around its items as the pointer
             // moves over it: a click on one of its items is not stale for
@@ -3296,6 +3309,10 @@ public final class ClientSession {
         busy = !queue.isEmpty
         lastRanCmd = cmd.cmd_id
         lastFinishedAt = clock.now()
+        let size = cmd.frame_seq.flatMap { frames[$0] } ?? latest
+        if out.ok, let ran = CommandParser.parse(cmd.line, width: size?.shotW, height: size?.shotH)?.command {
+            strokes.note(ran, seq: cmd.frame_seq)
+        }
         releasePillPark()  // the command it moved for ended
         retryMailFocusWhenQuiet()
         send(EventType.commandResults, CommandResults(results: [commandResult(cmd, out)]))
@@ -3365,6 +3382,7 @@ public final class ClientSession {
         inFlight = nil
         waitingOn = nil
         busy = false
+        strokes = OwnStrokes()  // the button is released below
         // finish() is dropped once the generation changes: a pill parked for
         // the stopped command must not stay in its corner.
         releasePillPark()
