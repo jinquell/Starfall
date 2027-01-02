@@ -474,28 +474,29 @@ private final class LaneBFixtureApp: NSRunningApplication, @unchecked Sendable {
         let watcher = AXUIWatcher()
         watcher.watch(pid: 5151)
         let waitNext = AXFocusReader.makeWatcherWaiter(watcher: watcher, pid: 5151)
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.01) {
-            watcher.recordSyntheticEvent(.focusedElementChanged, pid: 5151)
-        }
-        var waitCalls = 0
+        watcher.recordSyntheticEvent(.focusedElementChanged, pid: 5151)
+        // The test moves the clock: a slow machine used up the real budget in one wait.
+        var clock = 0.0
+        var woke: [Bool] = []
         let result = AXFocusResolution.resolveWithSettle(
             targetPID: 5151,
             ownPID: 99,
             budget: 0.09,
             retryStep: 0.025,
-            now: { ProcessInfo.processInfo.systemUptime },
+            now: { clock },
             waitNext: { slice in
-                waitCalls += 1
-                return waitNext(slice)
+                woke.append(waitNext(slice))
+                clock += slice
+                return woke.last!
             },
             appFocus: { nil as String? },
             systemWideFocus: { nil }
         )
         watcher.stop()
         #expect(result == nil)
-        // Without advancing seq after wakeup, waitCalls would spin into tens of
-        // thousands; with seq advancing, it blocks each 25ms slice (~4-5 calls).
-        #expect(waitCalls >= 2 && waitCalls <= 8, "expected bounded blocking slices, got \(waitCalls)")
+        // One event wakes one wait. Without advancing seq after the wakeup every
+        // later wait would return at once too, and the real loop would spin.
+        #expect(woke.count >= 4 && woke.first == true && !woke.dropFirst().contains(true), "woke: \(woke)")
     }
 
     @MainActor @Test func runOCRElementRefusesStaleMappingCoveringWindowAndConfirmedSecure() async throws {
