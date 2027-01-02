@@ -36,7 +36,7 @@ public enum SpeechFallback {
     public static let order: [Path] = [.configured, .downloadedLocal, .appleOnDevice, .setUp]
 
     /// Said once per session the first time Apple's speech is used.
-    public static let notice = "Using Apple's on-device speech until your speech setting works (Settings > Voice)."
+    public static let notice = "Using Apple's on-device speech until your speech setting works (Settings > Advanced > Voice)."
 
     /// The most audio kept for the fallback: the brain's own cap (120 s at
     /// 24 kHz PCM16).
@@ -48,10 +48,10 @@ public enum SpeechFallback {
         return await r.authorize() ? .appleOnDevice : .setUp
     }
 
-    /// The language to recognize: the one set in Settings > Voice, else the
+    /// The language to recognize: the one set in Settings > Advanced > Voice, else the
     /// Mac's own.
     public static func locale(voiceLanguage: String) -> Locale {
-        voiceLanguage.isEmpty ? Locale.current : Locale(identifier: voiceLanguage)
+        voiceLanguage.isEmpty ? Locale.current : AppleSpeech.locale(voiceLanguage: voiceLanguage)
     }
 }
 

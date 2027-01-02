@@ -23,7 +23,7 @@ import Testing
         for brain in [nil, false, true] as [Bool?] {
             let said = refused(model: "whisper:small", brain: brain)
             #expect(said.short == "Whisper Small is picked: Live is off")
-            #expect(said.full.contains("Settings > Voice > Speech recognition") && said.full.contains("Cloud"))
+            #expect(said.full.contains("Settings > Advanced > Voice") && said.full.contains("Cloud"))
             #expect(!said.full.contains("Voice stays on this Mac"))  // that switch is off already
             // A brain someone else started ignores the picked model: no promise about where the voice goes.
             #expect(!said.full.contains("on this Mac"))

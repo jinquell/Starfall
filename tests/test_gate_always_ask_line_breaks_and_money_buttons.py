@@ -147,12 +147,16 @@ def test_windows_and_linux_fields_take_multi_line_text_when_nothing_sensitive_is
     for cmd, kw in [
         (line(text), {"targets": [row(body)], "screen": screen}),
         (line(text.replace("type ", "type #1 ", 1), body), {"screen": screen}),
-        (line(text), {"screen": screen}),  # focus unknown
-        (line(text), {}),  # no table at all
     ]:
         asked = []
         v = verdict(gate(p, asked=asked), cmd, **kw)
         assert v.action == "allow" and not v.force and asked == [], (cmd.raw, kw, v)
+    # With nothing naming the focus a line break may run a terminal line:
+    # it asks whatever the confirmations setting.
+    for kw in ({"screen": screen}, {}):
+        asked = []
+        v = verdict(gate(p, asked=asked), line(text), **kw)
+        assert v.force and len(asked) == 1, (kw, v, asked)
 
 
 @pytest.mark.parametrize("platform", PLATFORMS)
@@ -255,6 +259,10 @@ def test_a_windows_or_linux_login_whose_only_credential_cue_is_the_password_fiel
 
 # ---------------------------------------------------------- B. money buttons
 MONEY = [
+    "예매하기",
+    "예약",
+    "예약확정",
+    "승차권 발권",
     "Renew",
     "Renew now",
     "Renew subscription",
@@ -295,6 +303,8 @@ MONEY = [
     "Get",
 ]
 NOT_MONEY = [
+    "열차 조회",
+    "예약 내역",
     "Get started",
     "Get help",
     "Get directions",
@@ -392,3 +402,14 @@ def test_tab_on_windows_and_linux_still_asks_in_any_area(platform):
     asked = []
     v = verdict(gate(platform, asked=asked, answer=False), line(r'type "a\tb"'), targets=[row(area)])
     assert v.action == "deny" and len(asked) == 1
+
+
+def test_korean_booking_help_links_are_not_reservation_buttons():
+    from freefall.safety.gate import always_ask_target
+
+    for name in ("예매 안내", "승차권 예매 방법"):
+        assert not always_ask_target({"role": "AXLink", "label": name})
+        assert always_ask_target({"role": "AXButton", "label": name}).startswith("payment:")
+        assert always_ask_target({"role": "AXLink", "label": name, "title": "예약하기"}).startswith("payment:")
+    for name in ("승차권 예매", "예약", "예약하기", "예매 안내 및 결제", "발권", "최종 결제"):
+        assert always_ask_target({"role": "AXLink", "label": name}).startswith("payment:")

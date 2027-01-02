@@ -1,5 +1,5 @@
 
-![Starfall — Voice and text for your Mac](assets/starfall-banner.svg)
+![Starglint — Voice and text for your Mac](assets/starglint-banner.svg)
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -8,26 +8,34 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.3.1"><img src="https://img.shields.io/badge/based%20on-Freefall%200.3.1-6b5bff" alt="Based on Freefall 0.3.1"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.6.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.6.0-6b5bff" alt="Based on Freefall 0.6.0"></a>
 </p>
 
 <p align="center"><b>すでに契約しているAIプランで、頼めばすぐに動くMacアシスタントです。</b></p>
 
 > この日本語版は、使う人向けの内容をまとめたものです。検証範囲と開発方法は[英語版](README.md)をご覧ください。
 
-<img align="right" src="assets/starfall-icon.png" width="108" alt="Starfallのアプリアイコン">
+<img align="right" src="assets/starglint-icon.png" width="108" alt="Starglintのアプリアイコン">
 
-**Starfall**は、声や文字でMacのアプリを操作する無料のオープンソースベータ版です。オープンソースの画面・音声エージェント[Freefall](https://github.com/walidboulanouar/freefall) 0.3.1をもとにしています。ウィジェットに「Macのキーボードショートカット一覧を探して」と頼むと、Apple公式の案内ページを探してブラウザで開き、結果を画面下の字幕で知らせます。クリックが必要な作業では、専用のポインタが押す位置を示します。
+**Starglint**は、声や文字でMacのアプリを操作する無料のオープンソースアプリです。オープンソースの画面・音声エージェント[Freefall](https://github.com/walidboulanouar/freefall) 0.6.0をもとにしています。ウィジェットに「Macのキーボードショートカット一覧を探して」と頼むと、Apple公式の案内ページを探してブラウザで開き、結果を画面下の字幕で知らせます。クリックが必要な作業では、専用のポインタが押す位置を示します。
 
-**すでに契約しているプランやローカルLLMで**、誰でも簡単にすばやくコンピュータを操作できるようにすることが目標です。WindowsとLinux用のコードは元のプロジェクトのもので、StarfallはMacでのみ確認しています。
+**すでに契約しているプランやローカルLLMで**、誰でも簡単にすばやくコンピュータを操作できるようにすることが目標です。WindowsとLinux用のコードは元のプロジェクトのもので、StarglintはMacでのみ確認しています。
 
 ## インストール
 
 **Appleシリコン（M1以降）とmacOS 14以降**が必要です。Intel Macでは動きません。
 
-1. [Releases](https://github.com/jinquell/Starfall/releases)から`Starfall-…-arm64.dmg`をダウンロードします。
-2. DMGを開き、**Starfall**を**Applications**フォルダにドラッグします。
-3. Starfallを開きます。初回は、開発元を確認できないアプリとしてmacOSにブロックされます。警告を閉じ、**システム設定 → プライバシーとセキュリティ**の下のほうにある**このまま開く**を押して、もう一度確認します。
+1. [Releases](https://github.com/jinquell/Starfall/releases)から`Starglint-…-arm64.dmg`をダウンロードします。
+2. DMGを開き、**Starglint**を**Applications**フォルダにドラッグします。
+3. Starglintを開きます。初回は、開発元を確認できないアプリとしてmacOSにブロックされます。警告を閉じ、**システム設定 → プライバシーとセキュリティ**の下のほうにある**このまま開く**を押して、もう一度確認します。
+
+[Homebrew](https://brew.sh/ja/)を使う場合は、手順1と2を次のコマンドで置き換えられます。手順3は同じです。2行目はこのアプリのインストールを許可するコマンドで、許可するまでHomebrewはインストールを止めます。
+
+```sh
+brew tap jinquell/starglint https://github.com/jinquell/Starfall
+brew trust --cask jinquell/starglint/starglint
+brew install --cask jinquell/starglint/starglint
+```
 
 警告が出るのは、Appleの有料の開発者証明書による署名も、Appleによる公証も受けていないためです。必ず上のReleasesからダウンロードしたファイルだけを開いてください。ファイルが本物かどうかは、ターミナルで`shasum -a 256 ファイル名`を実行し、リリースに書かれた値と比べて確認できます。
 
@@ -48,7 +56,7 @@
 | アクセシビリティ | ボタンを押す、入力欄を選ぶ、文字を入力する |
 | マイク | 声での依頼 |
 
-権限はターミナルではなく**Starfall**に与えてください。画面収録を許可したあとは、アプリを終了して開き直します。
+権限はターミナルではなく**Starglint**に与えてください。画面収録を許可したあとは、アプリを終了して開き直します。
 
 ## 主な機能
 
@@ -73,7 +81,7 @@
 - **Claudeプラン:** 自分でインストールしてログインした公式のClaude Codeを、変更せずにそのまま実行します。Pro、Max、Ultraのいずれかが必要で、Backgroundモードでのみ動きます。
 - **APIキー・ローカルモデル:** OpenAI、Anthropic、Gemini、OpenRouter、DeepSeek、Ollama、LM Studioなどに対応しています。[元のモデルガイド（英語）](README-Freefall.md#use-any-model)
 
-StarfallはClaudeのログインを提供せず、ログイン情報も読み取りません。Anthropicは、ほかのアプリがClaudeのログインを提供することや、利用者に代わってプランでリクエストを送ることを認めていません。このアプリのようにバックグラウンドで実行する方法がこれに当たるかどうかは、文書に明確に書かれていません。各自で規約を確認し、自分のアカウントだけで使ってください。[公式の案内](https://code.claude.com/docs/en/legal-and-compliance)
+StarglintはClaudeのログインを提供せず、ログイン情報も読み取りません。Anthropicは、ほかのアプリがClaudeのログインを提供することや、利用者に代わってプランでリクエストを送ることを認めていません。このアプリのようにバックグラウンドで実行する方法がこれに当たるかどうかは、文書に明確に書かれていません。各自で規約を確認し、自分のアカウントだけで使ってください。[公式の案内](https://code.claude.com/docs/en/legal-and-compliance)
 
 ## プライバシーと安全
 
@@ -87,6 +95,6 @@ StarfallはClaudeのログインを提供せず、ログイン情報も読み取
 
 ## クレジットとライセンス
 
-Starfallは[Freefall 0.3.1](https://github.com/walidboulanouar/freefall/tree/v0.3.1)をもとにした独立したプロジェクトで、Freefallの公式版ではありません。元の著作権表示と[MITライセンス](LICENSE)を引き継いでいます。
+Starglintは[Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0)をもとにした独立したプロジェクトで、Freefallの公式版ではありません。元の著作権表示と[MITライセンス](LICENSE)を引き継いでいます。
 
 OpenAI、Anthropic、Googleとは関係のない個人のプロジェクトで、各社の保証や後援は受けていません。ChatGPT、Claude、Geminiなどの名前は各社の商標で、接続先のサービスを示すためだけに使っています。

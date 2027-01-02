@@ -61,7 +61,7 @@ import Testing
         var frames = [CapturedFrame]()
         var logs = [String](), errors = [String]()
         let capture = ScreenCapturer(options: CaptureOptions(), clock: SessionClock()) { frames.append($0) }
-        capture.onLog = { logs.append($0) }
+        capture.onLog = { logs.append($0.text) }
         capture.onError = { errors.append($0) }
         var verdict = SecureFieldMask.Verdict.hold(.noBounds)
         capture.secureFields = { _ in verdict }
@@ -79,6 +79,20 @@ import Testing
         let frame = try #require(frames.first)
         #expect(MaskTests.luma(frame.jpeg).px[20 * 160 + 60] < 10)
         #expect(logs.last == "frames resumed: password fields can be hidden again")
+    }
+
+    /// Public #1582, #1595: on macOS 27.0 to 27.2 the switch is under Device
+    /// Control and Data Access, so the held-frames message says so.
+    @Test func noAccessMessageNamesThePageOfThisMacOS() {
+        func v(_ major: Int, _ minor: Int) -> OperatingSystemVersion {
+            OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0)
+        }
+        #expect(ScreenCapturer.accessibilityMessage(page: ControlPermission.page(v(27, 2)))
+            .hasSuffix("System Settings > Privacy & Security > Device Control and Data Access."))
+        #expect(ScreenCapturer.accessibilityMessage(page: ControlPermission.page(v(26, 6)))
+            == "Starglint needs Accessibility access to hide password fields, so no screen is sent until it is "
+            + "allowed in System Settings > Privacy & Security > Accessibility.")
+        #expect(ScreenCapturer.needsAccessibility == ScreenCapturer.accessibilityMessage(page: ControlPermission.page()))
     }
 
     // MARK: The focused element: every error class
@@ -100,6 +114,15 @@ import Testing
             guard case .failed(let got) = read(e), got == e else { Issue.record("\(e.rawValue) should fail"); continue }
         }
         guard case .failed = Read<Int>(.success, nil) else { Issue.record("success with no value cannot be trusted"); return }
+    }
+
+    @Test func privateEntryWithholdsTheEntireFrame() {
+        for focus in [SecureFieldMask.FocusedField.noBounds, .secure(CGRect(x: 3, y: 5, width: 100, height: 30))] {
+            let (m, _) = mask { _ in focus }
+            var steps = 0
+            let result = m.verdict(.app(42), onSecure: { steps += 1 })
+            #expect(result == .hold(.noBounds) && steps == 1)
+        }
     }
 
     @Test func aPasswordFieldWithBoundsIsMasked() {
@@ -256,6 +279,51 @@ import Testing
         #expect(s.newCapturer().seq == 40)  // the next frame is 41, which the brain accepts
     }
 
+    @Test func currentCaptureProblemClearsExactlyOnceOnRecovery() {
+        var cfg = SessionConfig()
+        cfg.captureEnabled = false
+        cfg.inputTap = false
+        let s = ClientSession(config: cfg)
+        var recovered: [String] = []
+        s.events.captureRecovered = { recovered.append($0) }
+        #expect(s.captureProblem == nil)
+        s.showCaptureProblem(ScreenCapturer.accessibilityProbeFailed, code: "accessibility")
+        #expect(s.captureProblem == ScreenCapturer.accessibilityProbeFailed)
+        #expect(ScreenCapturer.accessibilityProbeFailed.contains("Accessibility on"))
+        s.recoverCaptureProblem()
+        s.recoverCaptureProblem()
+        #expect(recovered == [ScreenCapturer.accessibilityProbeFailed])
+        #expect(s.captureProblem == nil)
+    }
+
+    /// No capture starts here: only the callbacks of two idle capturers run.
+    @MainActor @Test func aReplacedCapturerReportsNothing() async {
+        var cfg = SessionConfig()
+        cfg.captureEnabled = false
+        cfg.inputTap = false
+        let s = ClientSession(config: cfg)
+        let old = s.newCapturer(), new = s.newCapturer()
+        s.follow(old)
+        s.follow(new)
+        func settle() async {
+            await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        }
+        s.capturer = new
+        s.capturing = true
+        old.onHold?(.noBounds, 0)
+        old.onError?(ScreenCapturer.needsAccessibility)
+        old.onError?("target app exited")
+        await settle()
+        #expect(s.captureProblem == nil && s.capturing)
+        // The same reports from the current one count.
+        new.onHold?(.noBounds, 0)
+        await settle()
+        #expect(s.captureProblem == SecureFieldMask.Hold.noBounds.overlayText)
+        new.onError?("target app exited")
+        await settle()
+        #expect(s.captureProblem == "The shared app closed" && !s.capturing)
+    }
+
     @Test func aLastingHoldIsReportedOncePerReasonAndClearedWhenFramesFlow() throws {
         let capture = ScreenCapturer(options: CaptureOptions(), clock: SessionClock()) { _ in }
         var reports: [SecureFieldMask.Hold?] = []
@@ -297,7 +365,7 @@ import Testing
         let (m, box) = mask { _ in .none }
         m.scan = { _ in .init(rects: [], capped: true) }
         var logs: [String] = []
-        m.onLog = { logs.append($0) }
+        m.onLog = { logs.append($0.text) }
         _ = m.verdict(.screen(front: 42))
         box.queued.removeFirst()()
         box.t = 1

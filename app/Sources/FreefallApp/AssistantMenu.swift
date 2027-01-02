@@ -8,10 +8,22 @@ enum AssistantMenu {
         let title: String
         let mark: ModelMark
         let chosen: Bool
+        var includesModels = false
         let pick: () -> Void
     }
 
     static let claudeModels = [("", "Claude"), ("haiku", "Claude Haiku"), ("sonnet", "Claude Sonnet"), ("opus", "Claude Opus")]
+
+    static func currentName(_ state: AppState) -> String {
+        if state.claudeWidget {
+            return claudeModels.first { $0.0 == state.claudeModel }?.1 ?? "Claude " + state.claudeModel
+        }
+        let name = ModelMark.name(provider: state.provider, claudeWidget: false)
+        let model = state.useChatGPTPlan
+            ? (state.model == "default" ? chatgptDefault(state) : state.chatgptModels.first { $0.id == state.model }?.name ?? state.model)
+            : state.model
+        return model.isEmpty || model == "default" ? name : name + " · " + model
+    }
 
     static func choices(_ state: AppState) -> [[Choice]] {
         let claude = claudeModels.map { id, title in
@@ -26,19 +38,20 @@ enum AssistantMenu {
             var model = state.provider == p.name ? state.model : ModelChoice.preselectedModel(provider: p.name)
             if p.scripted { return nil }
             if p.name == "Local" {
-                guard current || state.localModel != nil else { return nil }
+                guard state.provider == p.name || state.localModel != nil else { return nil }
                 if state.provider != p.name, let pulled = state.localModel { model = pulled }
             } else if p.name == ChatGPTPlan.providerName {
                 guard current || state.provider == p.name || state.chatgptSignIn.usable else { return nil }
             } else if let account = p.keyAccount, !state.keyIsSaved(account) { return nil }
             if p.name == ChatGPTPlan.providerName {  // its other models: `chatgptModels` below
-                return Choice(title: "ChatGPT · " + chatgptDefault(state), mark: .chatgpt, chosen: current && model == "default") {
+                return Choice(title: "ChatGPT · " + chatgptDefault(state), mark: .chatgpt, chosen: current && model == "default", includesModels: true) {
                     state.useChatGPT(model: "default")
                 }
             }
             let name = p.name
             return Choice(title: model == "default" ? name : name + " · " + model,
                           mark: ModelMark(provider: p.name, claudeWidget: false), chosen: current) {
+                state.providerPickedForMe = false
                 state.claudeWidget = false
                 guard state.provider != p.name else { return }
                 (state.provider, state.model) = (p.name, model)
@@ -62,59 +75,49 @@ enum AssistantMenu {
         }
     }
 
-    private final class Item: NSMenuItem {
-        private let pick: () -> Void
-        init(_ title: String, _ pick: @escaping () -> Void) {
-            self.pick = pick
-            super.init(title: title, action: #selector(run), keyEquivalent: "")
-            target = self
-        }
-        required init(coder: NSCoder) { fatalError("not in a nib") }
-        @objc private func run() { pick() }
+    struct Row {
+        let title: String
+        var mark: ModelMark? = nil
+        var symbol = "slider.horizontal.3"
+        var chosen = false
+        var separator = false
+        let pick: () -> Void
     }
 
-    static func build(_ state: AppState, settings: @escaping () -> Void) -> NSMenu {
-        let menu = NSMenu()
+    static func rows(_ state: AppState, settings: @escaping () -> Void) -> [Row] {
+        var result = [Row]()
         for group in choices(state) where !group.isEmpty {
-            for c in group {
-                let item = Item(c.title, c.pick)
-                item.state = c.chosen ? .on : .off
-                item.image = MainActor.assumeIsolated {  // menus open on the main thread
-                    let picture = ImageRenderer(content: ModelIcon(mark: c.mark, size: 16))
-                    picture.scale = 2
-                    return picture.nsImage
-                }
-                item.image?.isTemplate = c.mark == .chatgpt || c.mark == .local  // drawn in the menu's own text colour
-                menu.addItem(item)
-            }
-            if group.contains(where: { $0.mark == .chatgpt }) {
-                let models = chatgptModels(state)
-                if !models.isEmpty {
-                    let picked = models.first(where: \.chosen)
-                    let entry = NSMenuItem(title: sfText("ChatGPT models") + (picked.map { " · " + $0.title } ?? ""), action: nil, keyEquivalent: "")
-                    entry.state = picked == nil ? .off : .on
-                    entry.submenu = NSMenu()
-                    for m in models {
-                        let item = Item(m.title, m.pick)
-                        item.state = m.chosen ? .on : .off
-                        entry.submenu?.addItem(item)
+            for (i, c) in group.enumerated() {
+                result.append(Row(title: c.title, mark: c.mark, chosen: c.chosen,
+                                  separator: i == 0 && !result.isEmpty, pick: c.pick))
+                if c.includesModels {
+                    let models = chatgptModels(state)
+                    if !state.claudeWidget, state.useChatGPTPlan, state.model != "default",
+                       !models.contains(where: \.chosen) {
+                        result.append(Row(title: state.model, mark: .chatgpt, chosen: true, pick: {}))
                     }
-                    menu.addItem(entry)
+                    for m in models {
+                        result.append(Row(title: m.title, mark: m.mark, chosen: m.chosen, pick: m.pick))
+                    }
                 }
             }
-            menu.addItem(.separator())
         }
+        let count = result.count
         if state.chatgptSignIn.canSignIn {
-            menu.addItem(Item(sfText("Continue with ChatGPT")) { state.signInToChatGPT() })
+            result.append(Row(title: sfText("Continue with ChatGPT"), symbol: "person.crop.circle", separator: true) { state.signInToChatGPT() })
         } else if !state.claudeWidget, state.useChatGPTPlan {
-            menu.addItem(Item(sfText("Using ChatGPT plan") + " · " + sfText("Manage usage")) { NSWorkspace.shared.open(ChatGPTPlan.usagePage) })
+            result.append(Row(title: sfText("Manage usage"), symbol: "chart.bar", separator: true) { NSWorkspace.shared.open(ChatGPTPlan.usagePage) })
         }
-        menu.addItem(Item(sfText("More models…"), settings))
-        return menu
+        result.append(Row(title: sfText("More models…"), separator: result.count == count) {
+            state.focusModelSettings()
+            settings()
+        })
+        return result
     }
 
     /// Finds a local model and the ChatGPT sign-in for the next time the menu opens.
     static func refresh(_ state: AppState) {
+        guard state.manualStep == nil else { return }
         if state.chatgptSignIn.usable { state.refreshChatGPTModels() }
         else if state.chatgptSigningIn == .idle { state.checkChatGPTPlan { [weak state] in if state?.chatgptSignIn.usable == true { state?.refreshChatGPTModels() } } }
         AppState.pulledOllamaModels(baseURL: state.localBaseURL) { pulled in

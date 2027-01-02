@@ -44,7 +44,7 @@ PKG = Path(freefall.__file__).resolve().parent
 
 
 def event_names(d: dict) -> list[str]:
-    """x-macos-events: Starfall's own, which only the Python brain and the Mac app speak."""
+    """x-macos-events: Starglint's own, which only the Python brain and the Mac app speak."""
     return d.get("x-events", []) + d.get("x-macos-events", [])
 
 

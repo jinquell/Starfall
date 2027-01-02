@@ -30,13 +30,17 @@ public enum InputReadiness {
         /// the capture stream within `framesSeenWindow`. ScreenCaptureKit
         /// delivers no frame without the grant, so this proves it works.
         public var screenFramesSeen: Bool
+        /// `CGPreflightListenEventAccess()`: Input Monitoring, which only
+        /// Drive and Live need (`problems(_:for:driveOrLive:)`).
+        public var inputMonitoring: Bool
 
         public init(screenRecording: Bool, accessibility: Bool, microphone: Microphone,
-                    screenFramesSeen: Bool = false) {
+                    screenFramesSeen: Bool = false, inputMonitoring: Bool = true) {
             self.screenRecording = screenRecording
             self.accessibility = accessibility
             self.microphone = microphone
             self.screenFramesSeen = screenFramesSeen
+            self.inputMonitoring = inputMonitoring
         }
 
         /// Screen Recording works: macOS says so, or a frame just proved it.
@@ -65,31 +69,37 @@ public enum InputReadiness {
     static let settings = "System Settings > Privacy & Security"
 
     public static func screenRecording() -> Problem {
-        Problem(id: "screen-recording", short: "Allow Screen Recording for Freefall",
-                full: "Freefall cannot see the screen: Screen Recording is off for Freefall. Open \(settings) > "
-                    + "Screen & System Audio Recording, turn on Freefall (not your terminal), then quit and reopen Freefall. "
-                    + "If it is already on, remove Freefall with - and add this copy with +.")
+        Problem(id: "screen-recording", short: "Allow Screen Recording for Starglint",
+                full: "Starglint cannot see the screen: Screen Recording is off for Starglint. Open \(settings) > "
+                    + "Screen & System Audio Recording, turn on Starglint (not your terminal), then quit and reopen Starglint. "
+                    + "If it is already on, remove Starglint with - and add this copy with +.")
     }
 
     /// Settings note for a switch that is on in System Settings but does not
     /// hold for this copy of Freefall: macOS keeps the grant of an older build
     /// (an update or a rebuild changes the signature). Nil when nothing is off.
-    public static func staleGrantNote(_ p: Permissions, controlName: String = ControlPermission.name()) -> String? {
+    /// `page` is the page that lists Freefall: Device Control and Data Access
+    /// on macOS 27.0 to 27.2 (public #1582, #1595).
+    public static func staleGrantNote(_ p: Permissions, page: String = ControlPermission.page()) -> String? {
         var off: [String] = []
         if !p.screenRecordingWorks { off.append("Screen Recording") }
-        if !p.accessibility { off.append(controlName) }
+        if !p.accessibility { off.append(page) }
         guard !off.isEmpty else { return nil }
-        return "Already on for Starfall in System Settings? macOS can keep the entry of an older copy after an "
-            + "update or a rebuild. In \(off.joined(separator: " and ")), select Starfall, remove it with -, "
-            + "add this copy with +, then quit and reopen Starfall."
+        return "Already on for Starglint in System Settings? macOS can keep the entry of an older copy after an "
+            + "update or a rebuild. In \(off.joined(separator: " and ")), select Starglint, remove it with -, "
+            + "add this copy with +, then quit and reopen Starglint."
     }
 
-    public static func accessibility(controlName: String = ControlPermission.name()) -> Problem {
+    /// `page` is where the switch is: on macOS 27.0 to 27.2 the permission is
+    /// still called Accessibility but lives under Device Control and Data
+    /// Access (public #1582, #1595).
+    public static func accessibility(controlName: String = ControlPermission.name(),
+                                     page: String = ControlPermission.page()) -> Problem {
         Problem(id: "accessibility",
-                short: controlName == "Accessibility" ? "Allow Accessibility for Freefall" : "Allow Freefall in Protection Override",
-                full: "Freefall cannot read or use other apps: \(controlName) is off for Freefall, so no screen is sent "
-                    + "and nothing is clicked or typed. Open \(settings) > \(controlName), turn on Freefall "
-                    + "(not your terminal). If it is already on, turn it off and on again, or remove Freefall with - "
+                short: controlName == "Accessibility" ? "Allow Accessibility for Starglint" : "Allow Starglint in Protection Override",
+                full: "Starglint cannot read or use other apps: \(controlName) is off for Starglint, so no screen is sent "
+                    + "and nothing is clicked or typed. Open \(settings) > \(page), turn on Starglint "
+                    + "(not your terminal). If it is already on, turn it off and on again, or remove Starglint with - "
                     + "and add this copy with +.")
     }
 
@@ -98,32 +108,49 @@ public enum InputReadiness {
         case .allowed, .notAsked:
             return nil  // not asked yet: starting the mic asks macOS
         case .denied:
-            return Problem(id: "microphone", short: "Allow the microphone for Freefall",
-                           full: "Freefall cannot hear you: the microphone is off for Freefall. Open \(settings) > "
-                               + "Microphone and turn on Freefall, or type your request instead.")
+            return Problem(id: "microphone", short: "Allow the microphone for Starglint",
+                           full: "Starglint cannot hear you: the microphone is off for Starglint. Open \(settings) > "
+                               + "Microphone and turn on Starglint, or type your request instead.")
         case .restricted:
             return Problem(id: "microphone", short: "The microphone is blocked here",
-                           full: "Freefall cannot hear you: the microphone is restricted on this Mac (by a profile "
+                           full: "Starglint cannot hear you: the microphone is restricted on this Mac (by a profile "
                                + "or Screen Time). Type your request instead.")
         }
     }
 
+    /// Drive and Live stop the moment you touch the mouse or keyboard, through
+    /// a listen-only input tap; macOS gives it no events without Input
+    /// Monitoring, so they refuse to start (public #2862, #2379).
+    public static func inputMonitoring() -> Problem {
+        Problem(id: "input-monitoring", short: "Allow Input Monitoring for Drive",
+                full: driveNeedsInputMonitoring + ": Starglint must notice when you touch the mouse or keyboard, to stop "
+                    + "at once. Open \(settings) > Input Monitoring, turn on Starglint (not your terminal), then quit and "
+                    + "reopen Starglint. Background mode works without it.")
+    }
+
+    /// The reason a Drive session gives when its input tap cannot start.
+    public static let driveNeedsInputMonitoring = "Drive requires Input Monitoring"
+
     /// Every problem for this input, most basic first. Screen Recording and
     /// Accessibility matter in every mode: without Accessibility, frames are
     /// held (password fields cannot be hidden), so the model sees nothing.
-    public static func problems(_ p: Permissions, for input: Input,
-                                controlName: String = ControlPermission.name()) -> [Problem] {
+    /// Input Monitoring only for Drive and Live (`driveOrLive`).
+    public static func problems(_ p: Permissions, for input: Input, driveOrLive: Bool = false,
+                                controlName: String = ControlPermission.name(),
+                                page: String = ControlPermission.page()) -> [Problem] {
         var out: [Problem] = []
         if input == .spoken, let mic = microphone(p.microphone) { out.append(mic) }
         if !p.screenRecordingWorks { out.append(screenRecording()) }
-        if !p.accessibility { out.append(accessibility(controlName: controlName)) }
+        if !p.accessibility { out.append(accessibility(controlName: controlName, page: page)) }
+        if driveOrLive && !p.inputMonitoring { out.append(inputMonitoring()) }
         return out
     }
 
     /// The problem that stops this request, nil when it can go.
-    public static func blocking(_ p: Permissions, for input: Input,
-                                controlName: String = ControlPermission.name()) -> Problem? {
-        problems(p, for: input, controlName: controlName).first
+    public static func blocking(_ p: Permissions, for input: Input, driveOrLive: Bool = false,
+                                controlName: String = ControlPermission.name(),
+                                page: String = ControlPermission.page()) -> Problem? {
+        problems(p, for: input, driveOrLive: driveOrLive, controlName: controlName, page: page).first
     }
 
     // MARK: - Status file for `freefall-client doctor`
@@ -175,7 +202,7 @@ public enum InputReadiness {
     }
 
     public static func statusURL(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
-        home.appendingPathComponent("Library/Application Support/Freefall/readiness.json")
+        home.appendingPathComponent("Library/Application Support/Starglint/readiness.json")
     }
 
     /// Writes the status, readable by this user only. Never throws: a status

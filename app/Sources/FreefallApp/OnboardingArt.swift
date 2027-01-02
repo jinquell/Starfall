@@ -123,7 +123,7 @@ struct PracticeStage: View {
                     .offset(x: 176, y: 86)
             }
             // The star sits on the target.
-            StarfallSpark().fill(accent).frame(width: 26, height: 30)
+            StarglintSpark().fill(accent).frame(width: 26, height: 30)
                 .offset(x: target.x - 13, y: target.y - 15)
             if phase.running && phase != .asked {
                 Text(sfText(phase.caption)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)

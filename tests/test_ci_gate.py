@@ -39,10 +39,10 @@ jobs:
 """
 
 
-def problems_of(gate, tmp_path, text):
+def problems_of(gate, tmp_path, text, name="w.yml"):
     wf = tmp_path / ".github" / "workflows"
     wf.mkdir(parents=True, exist_ok=True)
-    path = wf / "w.yml"
+    path = wf / name
     path.write_text(text)
     gate.ROOT = tmp_path
     try:
@@ -69,6 +69,32 @@ def test_a_clean_workflow_passes(gate, tmp_path):
 def test_each_policy_rule_is_enforced(gate, tmp_path, change, expected):
     problems = problems_of(gate, tmp_path, GOOD.replace(*change))
     assert any(expected in p for p in problems), problems
+
+
+PR_TARGET = GOOD.replace("  pull_request:", "  pull_request_target:  # zizmor: ignore[dangerous-triggers]")
+
+
+def test_only_the_pr_quality_workflow_may_use_pull_request_target(gate, tmp_path):
+    assert problems_of(gate, tmp_path, PR_TARGET, "pr-quality.yml") == []
+    assert any("pull_request_target is not allowed" in p for p in problems_of(gate, tmp_path, PR_TARGET, "ci.yml"))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n",
+        "        with:\n          ref: refs/pull/1/merge\n",
+        "        with:\n          repository: ${{ github.event.pull_request.head.repo.full_name }}\n",
+        "      - run: git fetch origin ${{ github.head_ref }}\n",
+    ],
+)
+def test_the_pr_quality_workflow_may_never_check_out_the_pull_request(gate, tmp_path, line):
+    text = PR_TARGET.replace("  # v7.0.1\n", "  # v7.0.1\n" + line)
+    assert any("may not check out" in p for p in problems_of(gate, tmp_path, text, "pr-quality.yml"))
+
+
+def test_the_real_pr_quality_workflow_passes_the_policy(gate):
+    assert gate.workflow_problems(ROOT / ".github" / "workflows" / "pr-quality.yml") == []
 
 
 def test_local_actions_need_no_pin(gate, tmp_path):
@@ -140,20 +166,34 @@ def test_release_fills_the_cask_version_and_sha256():
         fill(cask.replace('  version "0.0.0"\n', ""), "1.2.3", "ab" * 32)
 
 
-def test_the_real_cask_can_be_filled():
-    cask = ROOT / "packaging" / "homebrew" / "freefall.rb"
+@pytest.mark.parametrize("path", ["packaging/homebrew/freefall.rb", "Casks/starglint.rb"])
+def test_the_real_cask_can_be_filled(path):
+    cask = ROOT / path
     if not cask.is_file():
         pytest.skip("no Homebrew cask in this tree")
     out = load_script("fill_cask").fill(cask.read_text(), "1.2.3", "cd" * 32)
     assert 'version "1.2.3"' in out and "0" * 64 not in out
 
 
-def test_windows_skip_list_names_only_tests_that_exist():
-    """A stale entry would silently skip nothing; a typo would never skip. Both fail here."""
-    conftest = ROOT / "tests" / "conftest.py"
-    spec = importlib.util.spec_from_file_location("tests_conftest", conftest)
+def load_conftest():
+    spec = importlib.util.spec_from_file_location("tests_conftest", ROOT / "tests" / "conftest.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    return mod
+
+
+def test_every_test_runs_in_exactly_one_part():
+    in_part = load_conftest().in_part
+    for n in (1, 3, 4):
+        for k in range(200):
+            assert sum(in_part(f"tests/test_x.py::test_y[{k}]", f"{i}/{n}") for i in range(1, n + 1)) == 1
+    with pytest.raises(pytest.UsageError):
+        in_part("tests/test_x.py::test_y", "5/4")
+
+
+def test_windows_skip_list_names_only_tests_that_exist():
+    """A stale entry would silently skip nothing; a typo would never skip. Both fail here."""
+    mod = load_conftest()
     missing = []
     for node_id, reason in mod.WINDOWS_KNOWN_FAILURES.items():
         assert reason.strip(), node_id

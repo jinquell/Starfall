@@ -1,5 +1,5 @@
 
-![Starfall — Voice and text for your Mac](assets/starfall-banner.svg)
+![Starglint — Voice and text for your Mac](assets/starglint-banner.svg)
 
 <p align="center">
   <a href="README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a>
@@ -8,26 +8,34 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
-  <a href="https://github.com/walidboulanouar/freefall/tree/v0.3.1"><img src="https://img.shields.io/badge/based%20on-Freefall%200.3.1-6b5bff" alt="Based on Freefall 0.3.1"></a>
+  <a href="https://github.com/walidboulanouar/freefall/tree/v0.6.0"><img src="https://img.shields.io/badge/based%20on-Freefall%200.6.0-6b5bff" alt="Based on Freefall 0.6.0"></a>
 </p>
 
 <p align="center"><b>用你已经订阅的 AI，一开口就能帮你操作 Mac 的助手。</b></p>
 
 > 中文版只整理了使用者需要的内容。验证范围和开发方法请看[英文版](README.md)。
 
-<img align="right" src="assets/starfall-icon.png" width="108" alt="Starfall 应用图标">
+<img align="right" src="assets/starglint-icon.png" width="108" alt="Starglint 应用图标">
 
-**Starfall** 是一款免费的开源测试版应用，可以用语音或文字操作 Mac 应用。它基于开源的屏幕与语音智能体 [Freefall](https://github.com/walidboulanouar/freefall) 0.3.1。对小组件说“帮我找 Mac 键盘快捷键列表”，它就会找到 Apple 官方说明页面，在浏览器中打开，并用屏幕底部的字幕告诉你结果。需要点击时，一个单独的指针会显示点击的位置。
+**Starglint** 是一款免费的开源应用，可以用语音或文字操作 Mac 应用。它基于开源的屏幕与语音智能体 [Freefall](https://github.com/walidboulanouar/freefall) 0.6.0。对小组件说“帮我找 Mac 键盘快捷键列表”，它就会找到 Apple 官方说明页面，在浏览器中打开，并用屏幕底部的字幕告诉你结果。需要点击时，一个单独的指针会显示点击的位置。
 
-目标是让每个人都能**用已经订阅的方案或本地 LLM**，轻松、快速地操作电脑。Windows 和 Linux 的代码来自原项目，Starfall 只在 Mac 上做过验证。
+目标是让每个人都能**用已经订阅的方案或本地 LLM**，轻松、快速地操作电脑。Windows 和 Linux 的代码来自原项目，Starglint 只在 Mac 上做过验证。
 
 ## 安装
 
 需要 **Apple 芯片（M1 或更新）和 macOS 14 或更高版本**，不能在 Intel Mac 上运行。
 
-1. 从 [Releases](https://github.com/jinquell/Starfall/releases) 下载 `Starfall-…-arm64.dmg`。
-2. 打开 DMG，把 **Starfall** 拖到 **Applications** 文件夹。
-3. 打开 Starfall。第一次打开时，macOS 会因为无法验证开发者而阻止它。关闭警告，前往**系统设置 → 隐私与安全性**，在靠近底部的位置点按**仍要打开**，然后再次确认。
+1. 从 [Releases](https://github.com/jinquell/Starfall/releases) 下载 `Starglint-…-arm64.dmg`。
+2. 打开 DMG，把 **Starglint** 拖到 **Applications** 文件夹。
+3. 打开 Starglint。第一次打开时，macOS 会因为无法验证开发者而阻止它。关闭警告，前往**系统设置 → 隐私与安全性**，在靠近底部的位置点按**仍要打开**，然后再次确认。
+
+如果使用 [Homebrew](https://brew.sh/zh-cn/)，可以用下面的命令代替第 1 步和第 2 步，第 3 步不变。第二行用于允许安装此应用，在此之前 Homebrew 会阻止安装：
+
+```sh
+brew tap jinquell/starglint https://github.com/jinquell/Starfall
+brew trust --cask jinquell/starglint/starglint
+brew install --cask jinquell/starglint/starglint
+```
 
 出现警告，是因为这个应用没有使用 Apple 的付费开发者证书签名，也没有经过 Apple 公证。请只打开从上面的 Releases 下载的文件。想确认文件是否为原版，可以在终端运行 `shasum -a 256 文件名`，再与发布页上的值对比。
 
@@ -48,7 +56,7 @@
 | 辅助功能 | 按按钮、选择输入框、输入文字 |
 | 麦克风 | 语音请求 |
 
-请把权限授予 **Starfall**，而不是终端。允许屏幕录制后，请退出应用再重新打开。
+请把权限授予 **Starglint**，而不是终端。允许屏幕录制后，请退出应用再重新打开。
 
 ## 主要功能
 
@@ -73,7 +81,7 @@
 - **Claude 订阅：** 原样运行你自己安装并登录的官方 Claude Code。需要 Pro、Max 或 Ultra，并且只能在 Background 模式下使用。
 - **API 密钥和本地模型：** 支持 OpenAI、Anthropic、Gemini、OpenRouter、DeepSeek、Ollama、LM Studio 等。[原项目的模型指南（英文）](README-Freefall.md#use-any-model)
 
-Starfall 不提供 Claude 登录，也不会读取你的登录信息。Anthropic 不允许其他应用提供 Claude 登录，也不允许代表用户用订阅发送请求。像本应用这样在后台运行是否属于这种情况，文档中没有明确说明。请自行查看条款，并且只使用自己的账户。[官方说明](https://code.claude.com/docs/en/legal-and-compliance)
+Starglint 不提供 Claude 登录，也不会读取你的登录信息。Anthropic 不允许其他应用提供 Claude 登录，也不允许代表用户用订阅发送请求。像本应用这样在后台运行是否属于这种情况，文档中没有明确说明。请自行查看条款，并且只使用自己的账户。[官方说明](https://code.claude.com/docs/en/legal-and-compliance)
 
 ## 隐私与安全
 
@@ -87,6 +95,6 @@ Starfall 不提供 Claude 登录，也不会读取你的登录信息。Anthropic
 
 ## 致谢与许可
 
-Starfall 是基于 [Freefall 0.3.1](https://github.com/walidboulanouar/freefall/tree/v0.3.1) 的独立项目，不是 Freefall 的官方版本。它保留了原项目的版权声明和 [MIT 许可证](LICENSE)。
+Starglint 是基于 [Freefall 0.6.0](https://github.com/walidboulanouar/freefall/tree/v0.6.0) 的独立项目，不是 Freefall 的官方版本。它保留了原项目的版权声明和 [MIT 许可证](LICENSE)。
 
 这是一个与 OpenAI、Anthropic、Google 无关的个人项目，未获得这些公司的认可或赞助。ChatGPT、Claude、Gemini 等名称是各公司的商标，仅用于说明应用连接的服务。

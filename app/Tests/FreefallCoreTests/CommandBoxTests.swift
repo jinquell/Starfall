@@ -170,13 +170,13 @@ private func floating(_ size: CGSize, on visible: CGRect) -> CGRect {
         .contains("already used by another app") == true)
     // Every note says where to fix it.
     #expect(CommandBox.openShortcutProblem(open: open, talk: open, stop: nil, systemHeld: false)?
-        .contains("Settings > Shortcuts") == true)
+        .contains("Settings") == true)
 }
 
 @Test func everyFreefallShortcutNeedsItsOwnKeys() {
     let c = ShortcutRules.conflict(Shortcut.defaultTalk, others: [Shortcut.defaultTalk])
     #expect(c?.blocking == true)
-    #expect(c?.message.contains("already a Starfall shortcut") == true)
+    #expect(c?.message.contains("already a Starglint shortcut") == true)
     #expect(!ShortcutRules.allowed(Shortcut(keyCode: 53, modifiers: [.control]), others: []))  // Esc
     #expect(!ShortcutRules.allowed(Shortcut("cmd+space")!, others: []))  // Spotlight
 }

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "freefall"
-version = "0.3.1"
+version = "0.6.0"
 description = "Open-source, model-agnostic voice-and-screen computer-use agent for macOS, with an experimental Windows CLI"
 readme = "README.md"
 license = { text = "MIT" }
@@ -113,6 +113,7 @@ freefall = ["tested_models.json", "update_keys.json", "model_picks.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = ["real_warm: the test calls providers._http.warm itself (conftest stubs it everywhere else)"]
 
 # CI gate (make ci, docs in CONTRIBUTING.md). Ruff runs on every Python file in
 # the repo; files ignored by git are skipped.
@@ -143,8 +144,10 @@ warn_unused_configs = true
 source = ["freefall"]
 branch = false
 data_file = ".scratch/coverage/.coverage"
+relative_files = true  # CI joins the files of several machines
 
 [tool.coverage.report]
+omit = [".scratch/*"]  # files that tests write; gone when CI joins the parts
 precision = 2
 show_missing = false
 skip_covered = true

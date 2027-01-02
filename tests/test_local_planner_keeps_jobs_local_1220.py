@@ -136,7 +136,7 @@ def test_push_to_talk_with_voice_off_says_where_to_pick_a_model(monkeypatch):
     err, detail = _listen(cfg, monkeypatch)
     assert err["code"] == "audio"
     assert len(err["message"]) <= OVERLAY_CHARS
-    assert "Settings > Voice" in err["message"]
+    assert "Settings > Advanced > Voice" in err["message"]
     assert "Nothing was sent" in detail
 
 

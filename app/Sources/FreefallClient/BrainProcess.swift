@@ -7,7 +7,7 @@ import FreefallCore
 /// only (never arguments, files, logs or the WebSocket), and are read from the
 /// Keychain only when this class starts or checks its own brain: a brain
 /// someone else runs never gets them. Output goes to
-/// ~/Library/Logs/Freefall/brain.log; the three logs before it stay as
+/// ~/Library/Logs/Starglint/brain.log; the three logs before it stay as
 /// brain.1.log to brain.3.log (`BrainLogs`). The child exits when the app goes away
 /// (its stdin closes), so a crash never leaves a brain with stale keys behind.
 public final class BrainProcess {
@@ -34,7 +34,7 @@ public final class BrainProcess {
     /// Is the program on host:port a Freefall brain? Replaced in tests.
     public var isFreefallBrain: (String, Int) -> Bool = { BrainProcess.probe(host: $0, port: $1) }
     /// How many ports after the brain URL's port are tried when another
-    /// program holds it (8766 to 8775 for the default 8765).
+    /// program holds it (8786 to 8795 for the default 8785).
     public static let fallbackPorts = 10
     public var startTimeout: TimeInterval = 25
     /// Overrides for tests; the app uses the defaults.
@@ -46,15 +46,15 @@ public final class BrainProcess {
 
     public static var defaultLogURL: URL {
         let dir = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Logs/Freefall")
+            .appendingPathComponent("Logs/Starglint")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("brain.log")
     }
 
-    /// ~/Library/Application Support/Freefall/brain.json, written by `make app`.
+    /// ~/Library/Application Support/Starglint/brain.json, written by `make app`.
     public static var installURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Freefall/brain.json")
+            .appendingPathComponent("Starglint/brain.json")
     }
 
     public static func readInstall() -> BrainLaunch.Install? {
@@ -109,12 +109,12 @@ public final class BrainProcess {
     }
 
     /// The brain URL's port is held by another program and our brain listens
-    /// on the next free one: one sentence for Settings > Models > Brain, else nil.
+    /// on the next free one: one sentence for Settings > Advanced > Brain, else nil.
     public var movedNote: String? {
         tokenLock.lock()
         defer { tokenLock.unlock() }
         guard running, let o = owner, o.port != o.requested else { return nil }
-        return "Port \(o.requested) is used by another program (not a Starfall brain), so Starfall's brain "
+        return "Port \(o.requested) is used by another program (not a Starglint brain), so Starglint's brain "
             + "listens on \(o.port) this time."
     }
 

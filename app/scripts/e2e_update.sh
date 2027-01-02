@@ -6,7 +6,7 @@
 #   app's own updater code) refuses every tampered release, upgrades the
 #   0.2.0 stub after two confirmations, and rolls it back after its brain
 #   fails twice.
-# Never touches /Applications, the real app's settings, ~/.freefall or brain.json.
+# Never touches /Applications, the real app's settings, ~/.starglint or brain.json.
 #   app/scripts/e2e_update.sh            (needs .venv: make venv)
 set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

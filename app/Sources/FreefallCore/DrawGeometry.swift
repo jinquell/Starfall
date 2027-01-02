@@ -544,4 +544,20 @@ public enum AnswerBlock: Equatable, Sendable {
 
     /// Plain text for the Copy button: the answer as written.
     public static func plain(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The words without their markdown marks, one block per line.
+    public static func unformatted(_ text: String) -> String {
+        func words(_ s: String) -> String {
+            (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))).map { String($0.characters) } ?? s
+        }
+        return parse(text).compactMap { b -> String? in
+            switch b {
+            case .heading(_, let t), .paragraph(let t): return words(t)
+            case .bullet(let t): return "• " + words(t)
+            case .numbered(let n, let t): return "\(n)) " + words(t)
+            case .code(let t): return t
+            case .rule: return nil
+            }
+        }.joined(separator: "\n")
+    }
 }

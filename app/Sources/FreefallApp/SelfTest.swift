@@ -138,7 +138,7 @@ enum SelfTest {
     }
 
     /// A loopback port nobody listens on, so the test starts its own brain
-    /// even when another brain already runs on 8765.
+    /// even when another brain already runs on 8785.
     static func freePort() -> Int {
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         defer { close(fd) }

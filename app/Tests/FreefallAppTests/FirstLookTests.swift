@@ -16,20 +16,20 @@ private func firstRunState() -> (AppState, () -> [String]) {
     let s = onboardingState()
     s.consent = Disclosure.Consent()  // a first run: nothing accepted yet
     s.autoStartBrain = true
-    s.brainURL = "ws://127.0.0.1:8765/v1/session"
+    s.brainURL = "ws://127.0.0.1:8785/v1/session"
     var specs: [String] = []
     s.ensureBrain = { [unowned s] _, _ in specs.append(s.brainProviderSpec) }  // never answers: no real brain
     return (s, { specs })
 }
 
 @Test func firstLookIsOfferedOnlyWhenTheAppStartsItsOwnLocalBrainAndNothingIsOpen() {
-    #expect(OnboardingFlow.firstLookAllowed(autoStartBrain: true, brainURL: "ws://127.0.0.1:8765/v1/session", sessionOpen: false))
-    #expect(OnboardingFlow.firstLookAllowed(autoStartBrain: true, brainURL: "ws://localhost:8765/v1/session", sessionOpen: false))
-    #expect(!OnboardingFlow.firstLookAllowed(autoStartBrain: false, brainURL: "ws://127.0.0.1:8765/v1/session", sessionOpen: false),
+    #expect(OnboardingFlow.firstLookAllowed(autoStartBrain: true, brainURL: "ws://127.0.0.1:8785/v1/session", sessionOpen: false))
+    #expect(OnboardingFlow.firstLookAllowed(autoStartBrain: true, brainURL: "ws://localhost:8785/v1/session", sessionOpen: false))
+    #expect(!OnboardingFlow.firstLookAllowed(autoStartBrain: false, brainURL: "ws://127.0.0.1:8785/v1/session", sessionOpen: false),
             "a brain the user runs could have any model")
     #expect(!OnboardingFlow.firstLookAllowed(autoStartBrain: true, brainURL: "wss://brain.example.com/v1/session", sessionOpen: false),
             "never a remote brain")
-    #expect(!OnboardingFlow.firstLookAllowed(autoStartBrain: true, brainURL: "ws://127.0.0.1:8765/v1/session", sessionOpen: true))
+    #expect(!OnboardingFlow.firstLookAllowed(autoStartBrain: true, brainURL: "ws://127.0.0.1:8785/v1/session", sessionOpen: true))
     #expect(OnboardingFlow.firstLookProvider == "Demo")
     #expect(BrainLaunch.provider(named: OnboardingFlow.firstLookProvider).keyAccount == nil)
 }
@@ -103,7 +103,7 @@ private func firstRunState() -> (AppState, () -> [String]) {
     let s = onboardingState()
     s.consent = Disclosure.Consent()
     s.autoStartBrain = true
-    s.brainURL = "ws://127.0.0.1:8765/v1/session"
+    s.brainURL = "ws://127.0.0.1:8785/v1/session"
     s.ensureBrain = { _, done in done(.failed(BrainLaunch.notInstalledMessage)) }
     s.runFirstLook()
     #expect(s.firstLookState == .failed(BrainLaunch.notInstalledMessage))
@@ -132,7 +132,7 @@ private func firstRunState() -> (AppState, () -> [String]) {
     var stops = 0
     var running = true
     s.brainIsRunning = { running }
-    s.stopOwnBrain = { stops += 1; running = false }
+    s.stopOwnBrain = { done in stops += 1; running = false; done() }
     var disclosures = 0
     s.showDisclosure = { disclosures += 1 }
     s.runFirstLook()
@@ -151,7 +151,7 @@ private func firstRunState() -> (AppState, () -> [String]) {
 
 @MainActor @Test func stopAndAModeChangeEndTheFirstLook() {
     let (s, _) = firstRunState()
-    s.stopOwnBrain = {}
+    s.stopOwnBrain = { $0() }
     s.runFirstLook()
     s.stop()
     #expect(!s.firstLook)

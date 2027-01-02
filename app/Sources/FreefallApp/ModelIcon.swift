@@ -33,13 +33,44 @@ struct ModelIcon: View {
             case .gemini:
                 Spark().fill(LinearGradient(colors: [Color(red: 0.25, green: 0.52, blue: 0.96), Color(red: 0.58, green: 0.45, blue: 0.90),
                                                      Color(red: 0.88, green: 0.42, blue: 0.50)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            case .local: Image(systemName: "laptopcomputer").resizable().scaledToFit().fontWeight(.medium).foregroundStyle(.primary)
+            case .local: LocalChip(size: size).accessibilityHidden(true)
             case .other(let initial):
                 Text(verbatim: initial).font(.system(size: size * 0.62, weight: .bold, design: .rounded)).foregroundStyle(.white)
                     .frame(width: size, height: size).background(.indigo.gradient, in: RoundedRectangle(cornerRadius: size * 0.28))
             }
         }
         .frame(width: size, height: size)
+    }
+
+    /// A two-pin silhouette keeps the Starglint spark legible at 15 pt.
+    /// The enclosing button or row supplies the model's accessible name.
+    private struct LocalChip: View {
+        let size: CGFloat
+        @Environment(\.colorScheme) private var scheme
+        @Environment(\.colorSchemeContrast) private var contrast
+
+        var body: some View {
+            let dark = scheme == .dark
+            let ink = dark ? Color(red: 0.60, green: 0.92, blue: 1)
+                           : Color(red: 0.08, green: 0.23, blue: 0.59)
+            ZStack {
+                Path { pins in
+                    for x in [size * 0.36, size * 0.64] {
+                        pins.move(to: CGPoint(x: x, y: size * 0.06))
+                        pins.addLine(to: CGPoint(x: x, y: size * 0.94))
+                        pins.move(to: CGPoint(x: size * 0.06, y: x))
+                        pins.addLine(to: CGPoint(x: size * 0.94, y: x))
+                    }
+                }
+                .stroke(style: StrokeStyle(lineWidth: size * 0.105, lineCap: .round))
+                RoundedRectangle(cornerRadius: size * 0.17, style: .continuous)
+                    .padding(size * 0.14)
+                Spark().fill(dark ? Color.black : Color.white)
+                    .frame(width: size * 0.55, height: size * 0.55)
+            }
+            .foregroundStyle(contrast == .increased ? Color.primary : ink)
+            .frame(width: size, height: size)
+        }
     }
 
     /// Tapered rays of uneven length and spacing.

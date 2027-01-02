@@ -6,7 +6,7 @@ import SwiftUI
 /// The on-device speech models: asks the brain's `speech-model` command to
 /// check, download or remove them, one at a time, and follows its output.
 /// The states live in `SpeechInstall` (FreefallCore), which is tested.
-/// Used by Settings > Voice and by the Voice step of onboarding.
+/// Used by Settings > Advanced > Voice and by the Voice step of onboarding.
 final class SpeechModels: ObservableObject {
     @Published private(set) var flow = SpeechInstall()
     @Published var available = true
@@ -16,6 +16,7 @@ final class SpeechModels: ObservableObject {
     /// macOS's own model for the language in use, which the app runs itself.
     @Published private(set) var apple = AppleSpeech.State.unsupported
     @Published private(set) var fetchingApple = false
+    @Published private(set) var statusError: String?
     private var process: Process?
     /// The brain's command line for `speech-model ...`; a fake tool in tests.
     var tool: ([String]) throws -> (executable: String, arguments: [String]) = {
@@ -44,12 +45,18 @@ final class SpeechModels: ObservableObject {
     var working: String? { flow.working ?? removing }
 
     func refresh() {
+        guard process == nil else { return }
+        statusError = nil
         needsRuntime = false
         run(["status"]) { [weak self] line in
             if line == "unavailable" { self?.available = false }
             if line == "needs-runtime" { self?.needsRuntime = true }
             if LocalSpeechModel.status(line: line) != nil { self?.available = true; self?.flow.status(line: line) }
-        } end: { _ in }
+        } end: { [weak self] ok in
+            // The command's explicit unavailable response has its own instructions.
+            guard !ok, self?.available == true else { return }
+            self?.statusError = "The brain could not check models on this Mac."
+        }
     }
 
     /// Downloads one model (only when the user picked it); `done` gets it once ready.
@@ -63,8 +70,10 @@ final class SpeechModels: ObservableObject {
         }
     }
 
-    func remove(_ id: String) {
-        guard process == nil, working == nil else { return }
+    /// Removes one model; `done` gets whether it is gone, so the caller can
+    /// keep it selected when the removal failed (public #594).
+    func remove(_ id: String, then done: @escaping (Bool) -> Void) {
+        guard process == nil, working == nil else { return done(false) }
         removing = id
         removalErrors[id] = nil
         var output: [String] = []
@@ -74,8 +83,10 @@ final class SpeechModels: ObservableObject {
                 // Files may remain: show why, and re-read what is really on disk.
                 self?.removalErrors[id] = why
                 self?.refresh()
+                done(false)
             } else {
                 self?.flow.removed(id)
+                done(true)
             }
         }
     }
@@ -105,11 +116,11 @@ final class SpeechModels: ObservableObject {
         func onMain(_ f: @escaping () -> Void) {
             DispatchQueue.main.async { [weak self] in if self?.process === p { f() } }
         }
-        DispatchQueue.global().async {
+        DispatchQueue.global().async { [weak self] in
             var ok = false
             if (try? p.run()) != nil {
                 var buffer = Data()
-                while case let d = out.fileHandleForReading.availableData, !d.isEmpty {
+                while let d = PipeRead.wait(out.fileHandleForReading) {  // not availableData: it raises on EAGAIN (#591)
                     buffer.append(d)
                     while let nl = buffer.firstIndex(of: 10) {
                         let text = String(decoding: buffer[..<nl], as: UTF8.self)
@@ -120,7 +131,7 @@ final class SpeechModels: ObservableObject {
                 p.waitUntilExit()
                 ok = p.terminationStatus == 0
             }
-            onMain { [weak self] in
+            onMain {
                 self?.process = nil
                 end(ok)
             }
@@ -128,7 +139,7 @@ final class SpeechModels: ObservableObject {
     }
 }
 
-/// Settings > Voice: who turns speech into text. One list, like Settings >
+/// Settings > Advanced > Voice: who turns speech into text. One list, like Settings >
 /// Models: the row in use, what is ready, and what can be downloaded.
 struct SpeechRecognitionSection: View {
     @ObservedObject var state: AppState
@@ -166,6 +177,10 @@ struct SpeechRecognitionSection: View {
                         }
                     }
                 }
+                if let error = models.statusError {
+                    Text(sfMessage(error)).font(T.callout).foregroundStyle(P.cutawayText)
+                    Button(sfText("Retry model check")) { models.refresh() }
+                }
             }
         }
     }
@@ -202,7 +217,8 @@ struct SpeechRecognitionSection: View {
         return VStack(alignment: .leading, spacing: 4) {
             line(m.id, m.name, sfText(known ? m.note : "Does not understand your language."), m.size, ready: now == .ready && known) {
                 switch now {
-                case .checking, .unavailable: ProgressView().controlSize(.small)
+                case .checking, .unavailable:
+                    if models.statusError == nil { ProgressView().controlSize(.small) }
                 case .missing, .failed:
                     if known {
                         Button(sfText("Download")) { models.install(m.id) { state.speechModel = m.id } }.disabled(models.working != nil)
@@ -213,8 +229,9 @@ struct SpeechRecognitionSection: View {
                     Button(sfText("Cancel")) { models.cancel() }
                 case .ready:
                     Button(sfText("Remove")) {
-                        if state.speechModel == m.id { state.speechModel = models.apple == .ready ? LocalSpeechModel.apple.id : "" }
-                        models.remove(m.id)
+                        models.remove(m.id) { removed in
+                            if removed, state.speechModel == m.id { state.speechModel = models.apple == .ready ? LocalSpeechModel.apple.id : "" }
+                        }
                     }
                     .disabled(models.working != nil)
                 }

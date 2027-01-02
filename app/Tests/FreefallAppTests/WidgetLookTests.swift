@@ -7,6 +7,18 @@ import FreefallCore
 /// The widget's marks. With WIDGET_SHEET set to a file it also
 /// writes a picture of them.
 @MainActor struct WidgetLookTests {
+    @Test func recoveryAndCommandFeedback() {
+        let state = modelState(UUID().uuidString)
+        state.pendingText = ["서울에서 부산", PendingText(text: "history", replay: true)]
+        state.failPending("offline")
+        #expect(state.draft == "서울에서 부산")
+        state.pendingText = ["old"]
+        state.failPending("offline")
+        #expect(state.draft == "서울에서 부산")
+        #expect(AppState.actionLabel("type secret", ok: true, simulated: true) == "모의 실행 · 텍스트 입력 완료")
+        #expect(AppState.actionLabel("click 10 10", ok: false, simulated: false) == "클릭 실패")
+    }
+
     @Test func eachAssistantHasItsMark() {
         #expect(ModelMark(provider: "ChatGPT plan", claudeWidget: true) == .claude)
         #expect(ModelMark(provider: "ChatGPT plan", claudeWidget: false) == .chatgpt)
@@ -38,7 +50,7 @@ import FreefallCore
         #expect(AssistantMenu.choices(state).joined().filter(\.chosen).count == 1)
         AssistantMenu.choices(state)[1][0].pick()
         #expect(!state.claudeWidget && state.model == "gpt-6-luna")
-        #expect(AssistantMenu.build(state) {}.items.allSatisfy { $0.isSeparatorItem || $0.isEnabled })
+        #expect(AssistantMenu.rows(state) {}.allSatisfy { !$0.title.isEmpty })
     }
 
     private func modelState(_ suite: String) -> AppState {
@@ -72,7 +84,7 @@ import FreefallCore
         state.localModels = ["holo-3", "llava"]
         M.use(.provider("Local"), state)
         #expect(state.provider == "Local" && state.model == "holo-3")
-        #expect(M.suggested(BrainLaunch.provider(named: "OpenAI")).contains("gpt-6-luna"))
+        #expect(M.suggested(BrainLaunch.provider(named: "OpenAI")).contains("gpt-6.1-terra"))
     }
 
     @Test func modelSettingsSheet() throws {
@@ -98,7 +110,7 @@ import FreefallCore
         guard let folder = ProcessInfo.processInfo.environment["SETTINGS_SHEET"] else { return }
         let state = modelState("ai.freefall.app.voice-settings-sheet")
         state.speechModel = LocalSpeechModel.apple.id
-        let host = NSHostingView(rootView: SettingsView(state: state, pane: .voice))
+        let host = NSHostingView(rootView: SettingsPage(kind: .voice, state: state))
         host.frame = NSRect(x: 0, y: 0, width: 700, height: 1000)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -245,5 +257,108 @@ import FreefallCore
         }
         let tiff = try #require(out.tiffRepresentation), picture = try #require(NSBitmapImageRep(data: tiff))
         try #require(picture.representation(using: .png, properties: [:])).write(to: URL(fileURLWithPath: path))
+    }
+}
+
+extension WidgetLookTests {
+    @Test func composerPreview() async throws {
+        guard let path = ProcessInfo.processInfo.environment["STARGLINT_COMPOSER_PREVIEW"] else { return }
+        func sample(_ draft: String, _ level: Double, orb: Bool = false) -> some View {
+            let state = modelState(UUID().uuidString)
+            state.draft = draft
+            state.overlay.model.setMicLevel(level)
+            let ui = ComposerState()
+            ui.icon = orb ? "waveform" : "compose"
+            ui.title = "듣는 중"
+            ui.editing = !orb
+            return ConversationBar(state: state, ui: ui, close: {}, edit: {}, pick: {}, mic: {}, solid: true)
+                .frame(width: orb ? 128 : ComposerLayout.width(draft))
+        }
+        let rows: [AssistantMenu.Row] = [
+            .init(title: "Claude · 기본", mark: .claude, pick: {}),
+            .init(title: "Claude Sonnet · 균형", mark: .claude, pick: {}),
+            .init(title: "ChatGPT · 기본", mark: .chatgpt, chosen: true, separator: true, pick: {}),
+            .init(title: "Local · " + String(repeating: "긴 모델 이름 ", count: 5) + "4B", mark: .local, pick: {}),
+            .init(title: "모델 더 보기…", separator: true, pick: {})
+        ]
+        let menu = ModelPickerList(rows)
+        let idle = modelState(UUID().uuidString)
+        idle.draft = "서울에서 부산"
+        let hovered = ComposerState()
+        hovered.hover = true
+        let sheet = VStack(spacing: 14) {
+            Text("기본 상태와 닫기 버튼").font(.system(size: 13, weight: .semibold))
+            HStack(spacing: 14) {
+                ConversationBar(state: idle, ui: ComposerState(), close: {}, edit: {}, pick: {}, mic: {}, solid: true).frame(width: 250)
+                ConversationBar(state: idle, ui: hovered, close: {}, edit: {}, pick: {}, mic: {}, solid: true).frame(width: 250)
+            }
+            Text("첫 명령 대기").font(.system(size: 13, weight: .semibold))
+            sample("", 0.32)
+            Text("긴 문장 입력").font(.system(size: 13, weight: .semibold))
+            sample("서울에서 부산까지 가는 오전 열차를 찾아줘", 0.87)
+            Text("후속 음성 대기").font(.system(size: 13, weight: .semibold))
+            sample("", 0.67, orb: true)
+            Text("모델 선택").font(.system(size: 13, weight: .semibold))
+            VStack(spacing: 2) {
+                ConversationBar(state: idle, ui: ComposerState(), close: {}, edit: {}, pick: {}, mic: {}, solid: true)
+                    .frame(width: 250)
+                ModelPickerView(list: menu, solid: true) { _ in }.frame(width: 250, height: 162)
+            }
+        }.padding(.vertical, 32).frame(width: 580)
+        .background(LinearGradient(colors: [Color(red: 0.11, green: 0.14, blue: 0.22),
+                                           Color(red: 0.22, green: 0.19, blue: 0.32)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .environment(\.colorScheme, .dark)
+        let w = SelfTest.window(sheet)
+        try await Task.sleep(for: .milliseconds(700))
+        SelfTest.png(w, to: URL(fileURLWithPath: path))
+        w.orderOut(nil)
+    }
+}
+
+@MainActor @Test func pickerFitsAndAcceptsKeyboardSelection() throws {
+    let long = String(repeating: "아주 긴 모델 이름 ", count: 40)
+    let rows: [AssistantMenu.Row] = [.init(title: "A", chosen: true, pick: {}), .init(title: long, pick: {})]
+    let list = ModelPickerList(Array(repeating: rows, count: 15).flatMap { $0 })
+    for screen in [CGRect(x: -1280, y: 10, width: 1280, height: 800), CGRect(x: 0, y: 0, width: 230, height: 400)] {
+        for d in WidgetDock.allCases {
+            let anchor = d.rect(in: screen, expanded: false)
+            let r = list.rect(anchor: anchor, screen: screen)
+            #expect(screen.insetBy(dx: 8, dy: 8).contains(r) && !anchor.intersects(r) && r.width <= 250)
+        }
+    }
+    list.move(-1)
+    #expect(list.cursor == 29)
+    list.move(1)
+    #expect(list.cursor == 0)
+    guard ProcessInfo.processInfo.environment["STARGLINT_COMPOSER_PANEL"] == "1" else { return }
+    let panel = ModelPickerPanel()
+    let screen = try #require(NSScreen.main).visibleFrame
+    let anchor = WidgetDock.bottomRight.rect(in: screen, expanded: false)
+    var picks = [String]()
+    panel.show(rows: rows, anchor: anchor, screen: screen) { row in picks.append(row?.title ?? "") }
+    for key: UInt16 in [125, 36] {
+        let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: panel.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: key))
+        panel.sendEvent(event)
+    }
+    #expect(picks == [long] && !panel.opened)
+}
+
+@Test func dropletIsInsidePanelAndClearOfText() {
+    let bounds = CGRect(x: 0, y: 0, width: 250, height: 58)
+    let hit = WidgetOutline.closeArea(in: bounds)
+    #expect(hit.width == 30 && hit.maxX < 36 && hit.maxY == bounds.maxY)
+    let closed = WidgetOutline(drop: 0).path(in: bounds)
+    #expect(!closed.contains(CGPoint(x: 8, y: 8)))
+    for i in 0...10 {
+        let p = WidgetOutline(drop: CGFloat(i)/10).path(in: bounds)
+        #expect(bounds.insetBy(dx: 1, dy: 1).contains(p.boundingRect))
+    }
+    let open = WidgetOutline(drop: 1).path(in: bounds)
+    #expect(open.contains(CGPoint(x: 8, y: 8)))
+    for i in 0...40 {
+        let t = CGFloat(i)/40
+        #expect(open.contains(CGPoint(x: 15 + 90*t, y: 15 + 14*t)))
     }
 }

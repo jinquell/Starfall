@@ -101,7 +101,7 @@ struct RealClickTests {
         let e = Executor(mode: .background, poster: RecordingPoster())
         var opened: [OpenTarget] = []
         e.resolveOpen = { $0 == "Safari" ? .app(path: "/Applications/Safari.app") : $0 == "Notes" ? .app(path: "/Applications/Notes.app") : nil }
-        e.opensLinks = { app, _ in app.lastPathComponent == "Safari.app" }
+        e.isBrowser = { app, _ in app.lastPathComponent == "Safari.app" }
         e.performOpen = { target, _ in opened.append(target); return nil }
         e.runningPID = { $0 == "/Applications/Safari.app" ? 42 : 7 }
         e.defaultHandler = { _ in URL(fileURLWithPath: "/Applications/Aside.app") }
@@ -119,8 +119,8 @@ struct RealClickTests {
         let e = Executor(mode: .background, poster: RecordingPoster())
         let running = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.Safari" }?.processIdentifier
         #expect(e.runningPID("/Applications/Safari.app") == running)
-        #expect(e.opensLinks(URL(fileURLWithPath: "/Applications/Safari.app"), URL(string: "https://example.com")!))
-        #expect(!e.opensLinks(URL(fileURLWithPath: "/System/Applications/Calculator.app"), URL(string: "https://example.com")!))
+        #expect(e.isBrowser(URL(fileURLWithPath: "/Applications/Safari.app"), URL(string: "https://example.com")!))
+        #expect(!e.isBrowser(URL(fileURLWithPath: "/System/Applications/Calculator.app"), URL(string: "https://example.com")!))
     }
 
     /// A settings page opens by its name; every page listed exists on this Mac's macOS.

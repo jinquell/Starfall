@@ -1,4 +1,4 @@
-"""`freefall doctor` reports Starfall.app's own permissions, not only the terminal's.
+"""`freefall doctor` reports Starglint.app's own permissions, not only the terminal's.
 
 X, 16 Dec: an AI agent installed Freefall and then it "does not take input".
 The agent ran `freefall doctor` in its terminal, which checked the terminal's
@@ -52,21 +52,21 @@ def test_all_allowed_reports_ok_and_no_fix(tmp_path):
 
 def test_missing_grants_name_freefall_not_the_terminal():
     s = status(screen_recording=False, accessibility=False, microphone="denied")
-    lines, fixes = app_status.report(s, None, now=NOW)
+    lines, fixes = app_status.report(s, None, now=NOW, mac=(27, 3))
     text = "\n".join(fixes)
     assert len(fixes) == 3
-    assert "Screen Recording is off for Starfall" in text
-    assert "Accessibility is off for Starfall" in text and "System & App Protection Override" in text
-    assert "the microphone is off for Starfall" in text
-    assert text.count("turn on Starfall (not this terminal)") == 2
+    assert "Screen Recording is off for Starglint" in text
+    assert "Accessibility is off for Starglint" in text and "System & App Protection Override" in text
+    assert "the microphone is off for Starglint" in text
+    assert text.count("turn on Starglint (not this terminal)") == 2
     assert "MISSING" in "\n".join(lines) and "DENIED" in "\n".join(lines)
 
 
 def test_talk_shortcut_problem_is_a_fix():
     _, fixes = app_status.report(status(talk_shortcut_problem="⌥Space is already used by another app."), None, now=NOW)
     assert fixes == [
-        "Starfall.app's talk shortcut does not work: ⌥Space is already used by another app. "
-        "Pick another in Starfall > Settings > Shortcuts."
+        "Starglint.app's talk shortcut does not work: ⌥Space is already used by another app. "
+        "Pick another in Starglint > Settings."
     ]
 
 
@@ -86,7 +86,7 @@ def test_installed_app_without_a_check_says_to_open_it_once(tmp_path, monkeypatc
     assert app_status.installed_app(tmp_path) == app
     lines, fixes = app_status.report(None, app, now=NOW)
     assert "no check recorded yet" in lines[0]
-    assert "open -a Starfall" in fixes[0] and "belong to this terminal, not to Starfall.app" in fixes[0]
+    assert "open -a Starglint" in fixes[0] and "belong to this terminal, not to Starglint.app" in fixes[0]
 
 
 def test_no_app_and_no_check_is_cli_only():
@@ -157,9 +157,9 @@ def test_doctor_prints_the_app_section_and_demotes_terminal_rows(monkeypatch, ca
     # Doctor wraps to the terminal width, and the public CLI name is longer.
     flat = " ".join(out.split())
     assert "Permissions of Ghostty, the app that runs this terminal (only for freefall run here):" in flat
-    assert "Starfall.app's own permissions (recorded by the app" in flat
+    assert "Starglint.app's own permissions (recorded by the app" in flat
     fixes = flat.split("To fix (")[1]
-    assert "Accessibility is off for Starfall" in fixes
+    assert "Accessibility is off for Starglint" in fixes
     assert "turn on Ghostty" not in fixes
     assert "Note (only for freefall run in this terminal, Freefall.app does not need it)" in flat
 

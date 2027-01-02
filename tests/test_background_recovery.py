@@ -21,6 +21,7 @@ from freefall.brain.prompt import BACKGROUND_HINT, system_prompt
 from freefall.decide.fake import FakeDecider
 from freefall.providers.fake import FakeProvider
 from freefall.server.dispatch import CLIPBOARD_NOTICE, MAX_RECOVERIES, RECOVERY_HINTS, recoverable
+from freefall.types import Frame
 from freefall.server.session import HISTORY_END, HISTORY_START, HISTORY_TTL_S, history_hint
 from brain_host import as_brain_host
 from test_server import ack, client, send, until
@@ -83,6 +84,7 @@ def test_no_target_app_in_background_is_feedback_and_the_planner_recovers(monkey
     assert "press cmd+l did not run (no_target_app)" in feedback and 'open "App name"' in feedback
 
 
+@pytest.mark.usefixtures("unnamed_points_run")
 def test_background_focus_refusal_reaches_the_planner_with_its_reason(monkeypatch):
     # #747: the Windows and Linux clients refuse a focus line (or a press on a
     # text field) in Background mode, since focusing would pull the app to the
@@ -121,6 +123,7 @@ def test_background_focus_refusal_reaches_the_planner_with_its_reason(monkeypatc
         (["click 10 10", "press cmd+space"], ["click 10 10"]),
     ],
 )
+@pytest.mark.usefixtures("unnamed_points_run")
 def test_refusal_gets_a_retry_even_if_early_step_done_would_pass(monkeypatch, first, sent):
     as_brain_host(monkeypatch, "macos")
     # The verifier sees only the screen. Even a confident guess cannot undo a
@@ -129,13 +132,20 @@ def test_refusal_gets_a_retry_even_if_early_step_done_would_pass(monkeypatch, fi
     planner(monkeypatch, [first, ['open "Safari"', 'done "opened Safari"']], seen)
     monkeypatch.setattr("freefall.server.session.get_decider", lambda *_: FakeDecider({"step_done": 0.95}))
 
+    sessions = []
+
     async def request(key, kind, timeout, *, cmds):
         line = cmds[0]["line"]
         lines.append(line)
+        if line == 'open "Safari"':
+            # Safari comes up: done needs a change on screen (public #1297).
+            ring = sessions[0].ring
+            ring.push(Frame(b"\xff\xd8safari", 1280, 831, sessions[0].clock.now()))
         return {"ok": False, "error": "open_not_found"} if line == 'open "Missing"' else {"ok": True}
 
     async def run():
         async with client("background", platform="macos") as (_, s):
+            sessions.append(s)
             s.cfg.provider = "openrouter:test/planner"
             s.cfg.app_response_timeout_s = 0.01
             monkeypatch.setattr(s, "request", request)
@@ -144,6 +154,39 @@ def test_refusal_gets_a_retry_even_if_early_step_done_would_pass(monkeypatch, fi
     result = asyncio.run(run())
     assert lines == [*sent, 'open "Safari"', 'done "opened Safari"']
     assert result.status == "done" and result.summary == "opened Safari"
+
+
+@pytest.mark.parametrize(
+    "first, held",
+    [(['open "Missing"'], True), (['open "Notes"'], False)],  # only a turn that tries again after a refusal
+)
+def test_a_guess_about_the_retry_is_not_said(monkeypatch, first, held):
+    """cmd+n was refused, then pressed again, and "could not make a new
+    document" was said in the same reply: the document was there."""
+    as_brain_host(monkeypatch, "macos")
+    seen, lines = [], []
+    retry = ['say "Trying again."', 'open "Safari"', 'say "Could not open it."', 'say "Is that the one?"']
+    planner(monkeypatch, [first, retry, ['done "opened Safari"']], seen)
+    monkeypatch.setattr("freefall.server.session.get_decider", lambda *_: FakeDecider({"step_done": 0.0}))
+    sessions = []
+
+    async def request(key, kind, timeout, *, cmds):
+        lines.append(cmds[0]["line"])
+        sessions[0].ring.push(Frame(b"\xff\xd8%d" % len(lines), 1280, 831, sessions[0].clock.now()))
+        return {"ok": False, "error": "open_not_found"} if "Missing" in lines[-1] else {"ok": True}
+
+    async def run():
+        async with client("background", platform="macos") as (_, s):
+            sessions.append(s)
+            s.cfg.provider = "openrouter:test/planner"
+            s.cfg.app_response_timeout_s = 0.01
+            monkeypatch.setattr(s, "request", request)
+            return await s.brain(planning=True).run("open Safari")
+
+    asyncio.run(run())
+    assert ('say "Could not open it."' in lines) is not held
+    assert 'say "Trying again."' in lines and 'say "Is that the one?"' in lines
+    assert ("was not spoken" in str(seen[2])) is held
 
 
 def test_refusals_in_a_row_are_capped(monkeypatch):
@@ -197,6 +240,9 @@ def test_recoverable_table_and_prompts():
     assert recoverable("no_target_app", "background") == RECOVERY_HINTS["no_target_app"]
     assert recoverable("off_target_app", "background") and recoverable("open_not_found", "dry-run")
     assert recoverable("element_disabled: Save", "background") == RECOVERY_HINTS["element_disabled"]
+    unread = "shortcut_not_available: the app's menu item for these keys cannot be chosen now; nothing was pressed"
+    assert "press it again" in recoverable(unread, "background")  # pressed again, the task does not stop
+    assert recoverable('menu_not_available: no item "New" there; nothing was chosen', "background")
     assert (
         recoverable("background_focus: focusing would steal the foreground", "background")
         == (RECOVERY_HINTS["background_focus"])
@@ -209,6 +255,7 @@ def test_recoverable_table_and_prompts():
     # The terminal runner has no open command: its prompt is unchanged.
     assert "cmd+space opens Spotlight" in system_prompt(platform="macos")
     app = system_prompt(platform="macos", app_client=True)
+    assert "www.korail.com/ticket" in app and "Never claim a booking" in app
     assert "Spotlight (cmd+space)" in app and "cmd+tab switches apps" not in app
     for platform in ("windows", "linux"):
         assert system_prompt(platform=platform, app_client=True) == system_prompt(platform=platform)
@@ -446,3 +493,35 @@ def test_an_opened_apps_name_never_changes_the_shared_app_or_the_excluded_apps(m
     opened = [r for r in results if r.command.verb == "open"]
     assert len(opened) == 1 and opened[0].error is None
     assert opened[0].opened_app == ("Other" if mode == "drive" else None)
+
+
+def test_ordinary_rail_redirect_scope():
+    from freefall.brain.loop import ordinary_rail_redirect
+    from freefall.commands import parse_line
+
+    stale = parse_line('open "https://korail.com/tour/train/search"')
+    assert ordinary_rail_redirect("코레일 서울 부산 승차권 조회", stale)
+    for task in ("코레일 테마열차", "KTX 관광", "코레일 https://korail.com/tour/train/search", "unrelated"):
+        assert not ordinary_rail_redirect(task, stale)
+    for line in ('open "https://www.korail.com/ticket"', 'open "https://other.example/tour/train/search"', "wait 1"):
+        assert not ordinary_rail_redirect("KTX", parse_line(line))
+
+
+def test_rail_stale_plan_discards_following_click(monkeypatch):
+    as_brain_host(monkeypatch, "macos")
+    seen = []
+    planner(monkeypatch, [['open "https://korail.com/tour/train/search"', "click 100 100"], ['done "checked"']], seen)
+
+    async def run():
+        async with client("background", platform="macos") as (ws, s):
+            s.cfg.provider = "openrouter:test/planner"
+            await send(ws, "input.text.append", text="코레일 서울 부산 일반 승차권을 조회해 줘")
+            first = (await until(ws, "computer.commands"))["cmds"][0]
+            assert first["line"] == 'open "https://www.korail.com/ticket"'
+            await ack(ws, first)
+            last = (await until(ws, "computer.commands"))["cmds"][0]
+            assert last["line"] == 'done "checked"' and len(seen) == 2
+            await ack(ws, last)
+            await until(ws, "task.updated", state="done")
+
+    asyncio.run(run())

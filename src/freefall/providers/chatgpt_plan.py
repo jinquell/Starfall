@@ -33,6 +33,7 @@ import time
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -42,7 +43,7 @@ from ._http import client as pooled
 from .base import ProviderError
 from .openai_responses import OpenAIResponses, inputs
 
-APP_NAME = "Starfall"
+APP_NAME = "Starglint"
 ISSUER = "https://auth.openai.com"
 AUTHORIZE_URL = f"{ISSUER}/api/accounts/authorize"
 TOKEN_URL = f"{ISSUER}/api/accounts/oauth/token"
@@ -60,7 +61,7 @@ REFRESH_EARLY_S = 300
 # "default": good at reading screens and quick; else the account's first model.
 PREFERRED_MODEL = "gpt-6.1-terra"
 
-SIGN_IN_HINT = "Open Settings > Models and choose Continue with ChatGPT."
+SIGN_IN_HINT = "Open Settings > AI and choose Continue with ChatGPT."
 # The refresh token is of no more use: only a new sign-in helps.
 DEAD_TOKEN = {
     "invalid_grant",
@@ -96,7 +97,7 @@ class OtherAccount(SignInError):
 
 
 def store_path() -> Path:
-    return Path.home() / ".config" / "starfall" / "chatgpt.json"
+    return Path.home() / ".config" / "starglint" / "chatgpt.json"
 
 
 def load() -> dict[str, Any]:
@@ -264,7 +265,7 @@ def access_token() -> str:
 # --- signing in and out -------------------------------------------------------
 
 PAGE = (
-    "<!doctype html><meta charset=utf-8><title>Starfall</title>"
+    "<!doctype html><meta charset=utf-8><title>Starglint</title>"
     "<body style='font:17px -apple-system,sans-serif;text-align:center;padding-top:20vh'><p>{}</p>"
 )
 
@@ -281,7 +282,9 @@ class _Callback(BaseHTTPRequestHandler):
         if not ours:
             text = "Not found"
         elif "code" in got:
-            text = "Starfall로 돌아가세요. 이 창은 닫아도 됩니다.<br>You can close this window and go back to Starfall."
+            text = (
+                "Starglint로 돌아가세요. 이 창은 닫아도 됩니다.<br>You can close this window and go back to Starglint."
+            )
         else:
             text = "로그인하지 않았습니다. 이 창은 닫아도 됩니다.<br>Not signed in. You can close this window."
         body = PAGE.format(text).encode()
@@ -295,6 +298,13 @@ class _Callback(BaseHTTPRequestHandler):
 
     def log_message(self, *args):  # the address holds the code
         pass
+
+
+class _LoopbackServer(HTTPServer):
+    def server_bind(self):
+        # HTTPServer looks its own name up, which can open macOS's Local Network prompt.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def _wait_for_callback(server: HTTPServer, deadline: float) -> dict[str, str]:
@@ -325,7 +335,7 @@ def login(another: bool = False, show=open_page) -> dict[str, Any]:
         save(data)
     known = None if another else active(data)
     state, nonce, verifier = (secrets.token_urlsafe(48) for _ in range(3))
-    server = HTTPServer(("127.0.0.1", 0), _Callback)
+    server = _LoopbackServer(("127.0.0.1", 0), _Callback)
     server.state, server.result = state, None
     with contextlib.closing(server.socket):
         redirect = f"http://127.0.0.1:{server.server_address[1]}{CALLBACK}"
@@ -365,7 +375,7 @@ def login(another: bool = False, show=open_page) -> dict[str, Any]:
             raise SignInError("ChatGPT answered for another registration")
         issued = known["client_id"]
     elif not issued or issued == NEW_CLIENT:
-        raise SignInError("ChatGPT did not finish registering Starfall")
+        raise SignInError("ChatGPT did not finish registering Starglint")
     with _http() as http:
         reply = _token_request(
             http,
@@ -451,7 +461,7 @@ class ChatGPTPlanProvider(OpenAIResponses):
 
     def http(self):
         # Kept open between turns, so a turn does not wait for a new connection.
-        return contextlib.nullcontext(pooled(API))
+        return pooled(API)
 
     async def key(self) -> str:
         return await asyncio.to_thread(access_token)
@@ -460,8 +470,7 @@ class ChatGPTPlanProvider(OpenAIResponses):
         rec = signed_in() or {}
         client_id = rec.get("client_id", "")
         if client_id not in _models:
-            async with self.http() as http:
-                r = await http.get(f"{API}/models", headers={"Authorization": f"Bearer {await self.key()}"})
+            r = await self.http().get(f"{API}/models", headers={"Authorization": f"Bearer {await self.key()}"})
             if not r.is_success:
                 raise self.refused(r.status_code, await r.aread())
             listed = [slug for slug, _ in listed_models(r.json())]
@@ -532,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args == ["logout"]:
             if not logout():
                 print(
-                    "Signed out here. OpenAI did not confirm it: you can also disconnect Starfall in ChatGPT's settings."
+                    "Signed out here. OpenAI did not confirm it: you can also disconnect Starglint in ChatGPT's settings."
                 )
                 return 2
         elif args == ["models"]:  # for the widget's menu: id, tab, name

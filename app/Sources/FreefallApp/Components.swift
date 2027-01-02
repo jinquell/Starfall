@@ -5,11 +5,11 @@ import SwiftUI
 typealias P = Theme.Palette
 typealias T = Theme.Typography
 
-/// Starfall brand mark for compact app surfaces.
+/// Starglint brand mark for compact app surfaces.
 struct DropMark: View {
     var size: CGFloat = 16
     var body: some View {
-        StarfallSpark().fill(.white)
+        StarglintSpark().fill(.white)
             .frame(width: size * 0.69, height: size * 0.87)
             .background(RadialGradient(colors: [.cyan, .indigo, .clear], center: .center,
                                        startRadius: 0, endRadius: size * 0.5).frame(width: size, height: size))
@@ -32,37 +32,79 @@ struct Keycap: View {
     }
 }
 
-/// Dry-run | Background | Drive | Guide, styled like the mock (white selected segment on a sunken track).
+/// Consent governs selection. Actual execution can also depend on the provider or input tap.
+extension AppState {
+    var driveNotice: String? {
+        var notes = [String]()
+        if !driveConsent { notes.append(sfText("Drive is off. Choose Move my mouse and keyboard in Settings.")) }
+        if claudeWidget {
+            notes.append(sfText("Claude Code needs Background. Choose a different model for Drive."))
+        } else if BrainLaunch.provider(named: provider).scripted {
+            notes.append(sfText("Demo cannot click. Choose a working model in Settings."))
+        } else if forcedMode != nil {
+            notes.append(sfText("Finish the practice session before using Drive."))
+        } else if driveConsent, case .unreachable("Drive requires Input Monitoring") = status {
+            notes.append(sfText("Starglint could not detect takeover. Check Accessibility and Input Monitoring in System Settings, then retry."))
+        }
+        return notes.isEmpty ? nil : notes.joined(separator: " ")
+    }
+}
+
 struct ModeSegments: View {
-    @Binding var mode: InputMode
-    var driveAllowed: Bool
+    @ObservedObject var state: AppState
+    var driveHover: (Bool) -> Void = { _ in }
+    private var mode: InputMode { state.mode }
     var body: some View {
         HStack(spacing: 2) {
             ForEach(InputMode.allCases, id: \.self) { m in
-                let disabled = m == .drive && !driveAllowed
-                Button { if !disabled { mode = m } } label: {
-                    Text(m.title)
-                        .font(.system(size: 12, weight: mode == m ? .semibold : .regular))
-                        .foregroundStyle(disabled ? P.ink3 : P.ink)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 24)
-                        .background {
-                            if mode == m {
-                                RoundedRectangle(cornerRadius: Theme.Radius.segment).fill(P.surface)
-                                    .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
+                let disabled = m == .drive && !state.driveConsent
+                let hint = m == .drive ? state.driveNotice ?? m.note : m.note
+                ZStack {
+                    Button { if !disabled { state.mode = m } } label: {
+                        HStack(spacing: 3) {
+                            if disabled {
+                                Image(systemName: "lock.fill").font(.system(size: 9)).accessibilityHidden(true)
                             }
+                            Text(m.title).lineLimit(1).minimumScaleFactor(0.85)
                         }
-                        .contentShape(Rectangle())
+                            .font(.system(size: 12, weight: mode == m ? .semibold : .regular))
+                            .foregroundStyle(disabled ? P.ink2 : P.ink)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 24)
+                            .background {
+                                if mode == m {
+                                    RoundedRectangle(cornerRadius: Theme.Radius.segment).fill(P.surface)
+                                        .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(disabled)
+                    .accessibilityLabel(m.title)
+                    .accessibilityHint(Text(disabled ? "" : hint))
+                    .accessibilityValue(Text(disabled ? hint : ""))
+                    .accessibilityAddTraits(mode == m ? .isSelected : [])
+                    if disabled {
+                        Color.clear.frame(height: 24).contentShape(Rectangle()).accessibilityHidden(true)
+                    }
                 }
-                .buttonStyle(.plain)
-                .help(disabled ? sfText("Turn on Allow Drive mode in Settings first") : m.note)
-                .accessibilityLabel(m.title)
-                .accessibilityAddTraits(mode == m ? .isSelected : [])
+                // The wrapper remains hoverable when AppKit disables the button.
+                .contentShape(Rectangle())
+                .onHover { over in if m == .drive { driveHover(over) } }
+                .help(Text(hint))
             }
         }
         .padding(2)
         .background(RoundedRectangle(cornerRadius: 9).fill(P.surfaceSunken))
         .animation(Theme.Motion.snappy, value: mode)
+    }
+}
+
+extension AppState {
+    /// The mode pickers' binding: a change there is the user's pick (chooseMode).
+    var modePick: Binding<InputMode> {
+        Binding(get: { self.mode }, set: { self.chooseMode($0) })
     }
 }
 
@@ -129,7 +171,7 @@ struct PrimaryButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(.black)
             .padding(.horizontal, 12)
             .frame(height: 28)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.button)
@@ -184,7 +226,7 @@ struct CanopySwitch: ToggleStyle {
 struct FormHeader: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(T.caption).foregroundStyle(P.ink2) }
+    var body: some View { Text(text).font(.body.weight(.semibold)).foregroundStyle(.primary).accessibilityAddTraits(.isHeader) }
 }
 
 func formatDuration(_ s: Double) -> String {

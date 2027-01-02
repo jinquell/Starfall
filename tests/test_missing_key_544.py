@@ -51,13 +51,17 @@ def test_spoken_request_without_key_says_no_key_not_speech_failure(monkeypatch):
     _clear_keys(monkeypatch)
 
     async def run():
-        cfg = Config(provider="anthropic:claude-haiku-5-5", decider="local", stt="fake:open the Downloads folder")
+        cfg = Config(provider="anthropic:claude-haiku-5-5", decider="local", stt="fake:summarize this document")
         async with _session(cfg, "dry-run") as (ws, s):
-            await s.listen(SPEECH)
+            # A request only the model can do. FakeSTT gives three words per
+            # second of audio, so the old 13 ms cut "open the Downloads folder"
+            # to "open", which now asks what to open, and the whole sentence is
+            # an instant command that needs no model. 1.07 s carries all three words.
+            await s.listen(SPEECH * 160)
             err = await _next_error(ws)
             assert err == {
                 "code": "missing_key",
-                "message": "No key for Anthropic. Add it in Settings > Models, or export ANTHROPIC_API_KEY=<your key>.",
+                "message": "No key for Anthropic. Add it in Settings > AI, or export ANTHROPIC_API_KEY=<your key>.",
             }
             assert s.job is None
 
@@ -75,11 +79,11 @@ def test_spoken_request_without_key_says_no_key_not_speech_failure(monkeypatch):
             "linux",
             "No key for OpenRouter. Run export OPENROUTER_API_KEY=<your key>, then start Freefall from that terminal.",
         ),
-        ("macos", "No key for OpenRouter. Add it in Settings > Models, or export OPENROUTER_API_KEY=<your key>."),
+        ("macos", "No key for OpenRouter. Add it in Settings > AI, or export OPENROUTER_API_KEY=<your key>."),
     ],
 )
 def test_the_missing_key_fix_fits_the_clients_platform(monkeypatch, platform, message):
-    """Windows and Linux clients have no Settings > Models: name the command that sets the key there."""
+    """Windows and Linux clients have no Settings > AI: name the command that sets the key there."""
     _clear_keys(monkeypatch)
 
     async def run():

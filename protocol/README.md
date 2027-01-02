@@ -1,7 +1,7 @@
 # Freefall protocol
 
 `freefall-protocol.v1.json` is the client-brain wire contract as JSON Schema
-(draft 2020-12). One WebSocket per session at `ws://127.0.0.1:8765/v1/session`.
+(draft 2020-12). One WebSocket per session at `ws://127.0.0.1:8785/v1/session`.
 Each text frame is one JSON envelope `{type, id, session, ts, data}` and
 validates against the schema; binary frames carry media with a 13-byte header
 (`x-media`).
@@ -13,7 +13,7 @@ validates against the schema; binary frames carry media with a 13-byte header
 - One `$defs` entry per payload, with `x-events` (the event names that use it),
   `x-direction` (`client-to-brain` or `brain-to-client`), `x-swift` (the
   Swift type) and `examples`.
-- `x-macos-events` in place of `x-events`: Starfall's own events. Only the
+- `x-macos-events` in place of `x-events`: Starglint's own events. Only the
   Python brain and the Mac app speak them, so the Rust tests do not see them.
 - `x-media`, `x-modes` (`dry-run` is the default), `x-capabilities`,
   `x-client-errors` and `x-observed-via`: the enumerations clients share.
@@ -59,6 +59,12 @@ on one side and not here fails the tests.
   brain (`client.state.frontmost_app` is the target's name or null).
 - Esc twice stops everything (`computer.input.nack` with scope `escape`). A client
   that draws clears its drawings on one Esc and says so (`draw.event` cleared).
+- `open_not_found` may carry one guess for a name close to an installed app's:
+  `open_not_found: did_you_mean=<name>`. One line, at most 80 characters, no
+  control characters or double quotes, never a path or link, and
+  `open "<name>"` finds that app. The client never opens the guess itself. It
+  sends none when two apps are as close, when a lookup step matched two apps,
+  or when the session has a `target_app` (Private mode never names an app).
 - Drawings never post input and are never drawn over a password field.
 - A client without UI denies every `confirm.request`.
 - The brain listens on loopback only unless the user opts into a remote brain.
@@ -83,7 +89,10 @@ The user can type or say `run <name>` in the same target app. An explicit Run
 button sets `input.text.append.routine_only` to reject a missing routine
 instead of treating the stale name as a new request. A unique,
 enabled target in the current table goes through normal safety checks,
-confirmation and client acknowledgment. An unresolved step passes the
-original request and progress to the configured planner. A denial, a stop
-or an uncertain acknowledgment ends the run. Guide never acts. Clients
-without this capability keep the ordinary task flow.
+confirmation and client acknowledgment. Each following step waits for a
+screen captured after the previous action, even if the pixels look the same.
+For clients without capture timestamps, a frame received after acknowledgment
+can serve as the fresh observation. If no fresh screen arrives, replay stops. An
+unresolved step on a fresh screen passes the original request and progress to
+the configured planner. A denial, a stop or an uncertain acknowledgment ends
+the run. Guide never acts. Clients without this capability keep the ordinary task flow.

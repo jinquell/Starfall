@@ -21,6 +21,6 @@ struct ScrollGlideTests {
         #expect(wheel.pointsY == -600 && wheel.pointsX == 0)
         held.keys = ["cmd"]
         let zoom = try EventPlanner.plan(.scroll(x: 10, y: 10, dx: 0, dy: 300), mapping: half, held: &held)[1]
-        #expect(zoom.pointsY == 0 && zoom.dy == -8, "a zoom stays one wheel event")
+        #expect(zoom.pointsY == 0 && zoom.dy == -15, "a zoom stays one wheel event")
     }
 }

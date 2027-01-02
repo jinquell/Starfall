@@ -3,7 +3,7 @@ import Foundation
 
 /// Whether another app is playing sound, such as a video, that an open
 /// microphone would hear. A conversation then takes only what starts with
-/// Starfall's name, so a video never gives it a request.
+/// Starglint's name, so a video never gives it a request.
 enum OtherAudio {
     static var playing: Bool {
         guard #available(macOS 14.4, *) else { return false }

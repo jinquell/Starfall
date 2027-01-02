@@ -23,14 +23,12 @@ extension AppState {
         if on {
             defaults.set(provider, forKey: "providerBeforeChatGPT")
             defaults.set(model, forKey: "modelBeforeChatGPT")
-            provider = ChatGPTPlan.providerName
-            model = BrainLaunch.provider(named: provider).defaultModel
+            selectProvider(ChatGPTPlan.providerName)
         } else {
             // Never back to the Demo model: the user already chose a real one.
             let before = defaults.string(forKey: "providerBeforeChatGPT")
-            provider = ModelChoice.providerAfterChatGPTOff(previous: before)
-            model = (provider == before ? defaults.string(forKey: "modelBeforeChatGPT") : nil)
-                ?? ModelChoice.preselectedModel(provider: provider)
+            let name = ModelChoice.providerAfterChatGPTOff(previous: before)
+            selectProvider(name, restoring: name == before ? defaults.string(forKey: "modelBeforeChatGPT") : nil)
         }
         brainSettingsChanged()
     }
@@ -43,7 +41,7 @@ extension AppState {
     }
 
     /// The offer's button. Returns false when there is nothing to switch to
-    /// (the caller opens Settings > Models). A new company gets the
+    /// (the caller opens Settings > AI). A new company gets the
     /// disclosure again before any frame goes to it (connect() waits for it).
     @discardableResult
     func acceptModelOffer() -> Bool {
@@ -51,8 +49,7 @@ extension AppState {
         if name == ChatGPTPlan.providerName {
             setUseChatGPTPlan(true)
         } else {
-            provider = name
-            model = ModelChoice.preselectedModel(provider: name)
+            selectProvider(name)
             brainSettingsChanged()
         }
         if session == nil { connect() }
@@ -64,8 +61,7 @@ extension AppState {
     func keySaved(account: String) {
         AppState.keyPresence.clear()
         if let name = ModelChoice.providerAfterSavingKey(current: provider, account: account) {
-            provider = name
-            model = ModelChoice.preselectedModel(provider: name)
+            selectProvider(name)
         }
         brainSettingsChanged()
     }
@@ -181,7 +177,7 @@ extension AppState {
     static func planWelcome() {
         let alert = NSAlert()
         alert.messageText = sfText("You're using your ChatGPT plan")
-        alert.informativeText = sfText("Requests to ChatGPT in Starfall use the usage included in your plan. You can see and limit it in ChatGPT's settings.")
+        alert.informativeText = sfText("Requests to ChatGPT in Starglint use the usage included in your plan. You can see and limit it in ChatGPT's settings.")
         alert.addButton(withTitle: sfText("Got it"))
         alert.addButton(withTitle: sfText("Manage usage"))
         if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(ChatGPTPlan.usagePage) }
@@ -194,7 +190,7 @@ extension AppState {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.chatgptSigningIn = ended ? .idle
-                    : .failed(sfText("Signed out on this Mac, but OpenAI did not confirm it. You can also disconnect Starfall in ChatGPT's settings."))
+                    : .failed(sfText("Signed out on this Mac, but OpenAI did not confirm it. You can also disconnect Starglint in ChatGPT's settings."))
                 self.checkChatGPTPlan { [weak self] in
                     guard let self, self.useChatGPTPlan, self.brainIsRunning() else { return }
                     self.restartBrainForNewSignIn()
@@ -222,7 +218,7 @@ extension AppState {
         p.standardError = out
         let state = LoginOutput()
         out.fileHandleForReading.readabilityHandler = { h in
-            let chunk = h.availableData
+            let chunk = PipeRead.available(h)  // never availableData: it raises on EAGAIN (#591)
             guard !chunk.isEmpty, let url = state.add(chunk) else { return }
             DispatchQueue.main.async { page(url) }
         }

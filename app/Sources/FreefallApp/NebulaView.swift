@@ -186,7 +186,7 @@ struct Nebula {
             for (i, at) in [CGPoint(x: -15, y: -13), CGPoint(x: 0, y: -21), CGPoint(x: 15, y: -13)].enumerated() {
                 let phase = (n.clock / 1.5 - Double(i) * 0.2).truncatingRemainder(dividingBy: 1)
                 let lit = pow(max(0, sin(.pi * min(1, max(0, phase) / 0.6))), 2), r = 2.2 + 3.4 * lit
-                g.fill(StarfallSpark().path(in: CGRect(x: c.x + at.x - r, y: c.y + at.y - 1.3 * r, width: 2 * r, height: 2.6 * r)),
+                g.fill(StarglintSpark().path(in: CGRect(x: c.x + at.x - r, y: c.y + at.y - 1.3 * r, width: 2 * r, height: 2.6 * r)),
                        with: .color(.white.opacity(n.mind * (0.3 + 0.7 * lit))))
             }
         }
@@ -206,7 +206,7 @@ struct Nebula {
                with: .radialGradient(Gradient(colors: [.white.opacity(0.55 + 0.3 * n.energy), inner.opacity(0.3), .clear]),
                                      center: c, startRadius: 0, endRadius: glow))
         let s = (1 + 0.04 * sin(1.9 * t) + 0.08 * n.energy) * size * (1 - stop)
-        g.fill(StarfallSpark().path(in: CGRect(x: c.x - 11.5 * s, y: c.y - 15 * s, width: 23 * s, height: 30 * s)), with: .color(.white))
+        g.fill(StarglintSpark().path(in: CGRect(x: c.x - 11.5 * s, y: c.y - 15 * s, width: 23 * s, height: 30 * s)), with: .color(.white))
         // Stop: the same white light, folded into a square with the star's hollow sides.
         if stop > 0.02 {
             let r = 7.5 * stop

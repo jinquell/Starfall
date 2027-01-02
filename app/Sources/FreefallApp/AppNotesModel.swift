@@ -2,7 +2,7 @@ import AppKit
 import FreefallClient
 import FreefallCore
 
-/// Settings > Privacy's per-app notes: runs the brain's `notes --json` with its
+/// Settings's per-app notes: runs the brain's `notes --json` with its
 /// own Python (the bundled one first), off the main thread, and keeps what it
 /// answered. The brain stores the notes; this only shows and edits them.
 final class AppNotesModel: ObservableObject {
@@ -16,6 +16,13 @@ final class AppNotesModel: ObservableObject {
 
     init(appPath: String = Bundle.main.bundleURL.path) {
         self.appPath = appPath
+    }
+
+    /// Saved apps can receive another note while closed. Keep the exact
+    /// selection first so a case-insensitive duplicate cannot replace its tag.
+    static func noteChoices(running: [String], saved: [String], selected: String) -> [String] {
+        let names = [selected] + running + saved
+        return AppNotes.choices(running: names.map { (name: $0, regular: true) }, own: nil)
     }
 
     func refreshChoices() {

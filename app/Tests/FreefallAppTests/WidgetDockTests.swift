@@ -76,3 +76,14 @@ struct AnswerLayoutTests {
         }
     }
 }
+
+@Test func composerMeasuresRenderedWidth() {
+    #expect(ComposerLayout.width("") == 250 && ComposerLayout.width("한") == 250)
+    #expect(ComposerLayout.width("iiiiiiiiii") < ComposerLayout.width("WWWWWWWWWW"))
+    #expect(ComposerLayout.width(String(repeating: "서울", count: 100)) == 492)
+    let screen = CGRect(x: -350, y: 40, width: 350, height: 400)
+    for dock in WidgetDock.allCases {
+        let r = dock.rect(in: screen, expanded: true, horizontal: 0.99, editorWidth: 492)
+        #expect(screen.insetBy(dx: 12, dy: 12).contains(r))
+    }
+}

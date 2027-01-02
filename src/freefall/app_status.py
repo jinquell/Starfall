@@ -1,10 +1,10 @@
-"""What Starfall.app itself is missing, for `freefall doctor`.
+"""What Starglint.app itself is missing, for `freefall doctor`.
 
 `freefall doctor` runs in a terminal, and macOS gives that terminal its own
 permissions. After an install done by an AI agent, the grants often end up
-on the terminal while Starfall.app has none, and the app "does not take
+on the terminal while Starglint.app has none, and the app "does not take
 input". The app records its own grants in
-~/Library/Application Support/Freefall/readiness.json (written by
+~/Library/Application Support/Starglint/readiness.json (written by
 FreefallCore/InputReadiness.swift at launch and on each request: no keys, no
 request text). This module reads that file and words the fixes for the app,
 not for the terminal.
@@ -13,13 +13,35 @@ not for the terminal.
 from __future__ import annotations
 
 import json
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
 
-STATUS_FILE = Path("Library/Application Support/Freefall/readiness.json")
-APP_PLACES = (Path("Applications/Starfall.app"), Path("/Applications/Starfall/Starfall.app"))
+STATUS_FILE = Path("Library/Application Support/Starglint/readiness.json")
+APP_PLACES = (Path("Applications/Starglint.app"), Path("/Applications/Starglint/Starglint.app"))
 SETTINGS = "System Settings > Privacy & Security"
+DEVICE_CONTROL_PAGE = "Device Control and Data Access"
+
+
+def mac_version() -> tuple[int, int] | None:
+    """(major, minor) of this macOS, None elsewhere or when unknown."""
+    if sys.platform != "darwin":
+        return None
+    import platform
+
+    parts = platform.mac_ver()[0].split(".")
+    try:
+        return int(parts[0]), int(parts[1]) if len(parts) > 1 else 0
+    except ValueError:
+        return None
+
+
+def opens_device_control(mac: tuple[int, int] | None) -> bool:
+    """On macOS 27.0 to 27.2 there is no Privacy & Security > Accessibility
+    row: the switch is under Device Control and Data Access (public #1582,
+    #1595)."""
+    return mac is not None and mac[0] == 27 and mac[1] < 3
 
 
 def status_path(home: Path | None = None) -> Path:
@@ -27,7 +49,7 @@ def status_path(home: Path | None = None) -> Path:
 
 
 def installed_app(home: Path | None = None) -> Path | None:
-    """Starfall.app in /Applications or ~/Applications, else None."""
+    """Starglint.app in /Applications or ~/Applications, else None."""
     home = home or Path.home()
     for place in APP_PLACES:
         path = place if place.is_absolute() else home / place
@@ -39,6 +61,9 @@ def installed_app(home: Path | None = None) -> Path | None:
 def read_status(path: Path) -> dict | None:
     """The app's last check, or None when missing or not readable as one."""
     try:
+        # A FIFO or device is not a readiness record and may block on read.
+        if not path.is_file():
+            return None
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
@@ -73,18 +98,22 @@ MIC_WORDS = {
 }
 
 
-def report(status: dict | None, app: Path | None, now: float | None = None) -> tuple[list[str], list[str]]:
-    """(lines to print, fixes) for Starfall.app's own permissions."""
+def report(
+    status: dict | None, app: Path | None, now: float | None = None, mac: tuple[int, int] | None = None
+) -> tuple[list[str], list[str]]:
+    """(lines to print, fixes) for Starglint.app's own permissions. `mac` is
+    the macOS (major, minor) that picks the Settings page; None means this
+    Mac's own."""
     now = time.time() if now is None else now
     if status is None:
         if app is None:
-            return ["Starfall.app: not found in /Applications or ~/Applications (CLI only)."], []
-        return [f"Starfall.app at {app}: no check recorded yet."], [
-            "Open Starfall.app once (open -a Starfall) so it records its own permissions, then run freefall doctor again. "
-            "The permissions listed at the top belong to this terminal, not to Starfall.app."
+            return ["Starglint.app: not found in /Applications or ~/Applications (CLI only)."], []
+        return [f"Starglint.app at {app}: no check recorded yet."], [
+            "Open Starglint.app once (open -a Starglint) so it records its own permissions, then run freefall doctor again. "
+            "The permissions listed at the top belong to this terminal, not to Starglint.app."
         ]
-    where = status.get("app_path") or (str(app) if app else "Starfall.app")
-    lines = [f"Starfall.app's own permissions (recorded by the app {_age(status['checked_at'], now)}, {where}):"]
+    where = status.get("app_path") or (str(app) if app else "Starglint.app")
+    lines = [f"Starglint.app's own permissions (recorded by the app {_age(status['checked_at'], now)}, {where}):"]
     lines.append(f"  {'Screen Recording':<17} {'ok' if status['screen_recording'] else 'MISSING'}")
     lines.append(f"  {'Accessibility':<17} {'ok' if status['accessibility'] else 'MISSING'}")
     lines.append(f"  {'Microphone':<17} {MIC_WORDS.get(status['microphone'], status['microphone'])}")
@@ -92,27 +121,30 @@ def report(status: dict | None, app: Path | None, now: float | None = None) -> t
     lines.append(f"  {'Talk shortcut':<17} {'ok' if not talk else 'NOT WORKING: ' + str(talk)}")
 
     fixes = []
-    tail = "turn on Starfall (not this terminal), then quit and reopen Starfall."
+    tail = "turn on Starglint (not this terminal), then quit and reopen Starglint."
     if not status["screen_recording"]:
         fixes.append(
-            "Starfall.app cannot see the screen: Screen Recording is off for Starfall. Open "
+            "Starglint.app cannot see the screen: Screen Recording is off for Starglint. Open "
             f"{SETTINGS} > Screen & System Audio Recording, {tail}"
         )
     if not status["accessibility"]:
+        page = (
+            DEVICE_CONTROL_PAGE
+            if opens_device_control(mac or mac_version())
+            else "Accessibility (on macOS 27.3 and later: System & App Protection Override)"
+        )
         fixes.append(
-            "Starfall.app cannot read or use other apps, so no screen is sent and nothing is clicked or typed: "
-            f"Accessibility is off for Starfall. Open {SETTINGS} > Accessibility (on macOS 27.3 and later: System & "
-            f"App Protection Override), {tail} Already on? Remove Starfall with - and add this copy with +."
+            "Starglint.app cannot read or use other apps, so no screen is sent and nothing is clicked or typed: "
+            f"Accessibility is off for Starglint. Open {SETTINGS} > {page}, {tail} "
+            "Already on? Remove Starglint with - and add this copy with +."
         )
     if status["microphone"] == "denied":
         fixes.append(
-            f"Starfall.app cannot hear you: the microphone is off for Starfall. Open {SETTINGS} > Microphone and "
-            "turn on Starfall, or type your request instead."
+            f"Starglint.app cannot hear you: the microphone is off for Starglint. Open {SETTINGS} > Microphone and "
+            "turn on Starglint, or type your request instead."
         )
     if talk:
-        fixes.append(
-            f"Starfall.app's talk shortcut does not work: {talk} Pick another in Starfall > Settings > Shortcuts."
-        )
+        fixes.append(f"Starglint.app's talk shortcut does not work: {talk} Pick another in Starglint > Settings.")
     return lines, fixes
 
 

@@ -11,6 +11,14 @@ enum InterfaceLanguage: String, CaseIterable {
         return preferred.first?.lowercased().hasPrefix("ko") == true ? "ko" : "en"
     }
     static let bundles: [String: Bundle] = Dictionary(uniqueKeysWithValues: ["en", "ko"].compactMap { code in
+        #if DEBUG
+        // SwiftPM test hosts lack the signed app's localization resources.
+        if ProcessInfo.processInfo.environment["STARGLINT_SETTINGS_PREVIEW"] != nil {
+            let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
+            if let bundle = Bundle(url: resources.appendingPathComponent(code + ".lproj")) { return (code, bundle) }
+        }
+        #endif
         guard let path = Bundle.main.path(forResource: code, ofType: "lproj"),
               let bundle = Bundle(path: path) else { return nil }
         return (code, bundle)
@@ -51,7 +59,7 @@ func sfText(_ source: String) -> String {
 /// Sentences that name something in the middle, as FreefallCore writes them.
 let sfTemplates = [
     "%@ is used by macOS for %@.",
-    "%@ is already a Starfall shortcut. Each one needs its own keys.",
+    "%@ is already a Starglint shortcut. Each one needs its own keys.",
     "%@ is already used by another app. Pick another shortcut.",
     "%@ is your talk shortcut, so it cannot also open the command box. %@",
     "%@ is your stop shortcut, so it cannot also open the command box. %@",
@@ -61,21 +69,25 @@ let sfTemplates = [
     "Shared with %@ when you ask: your screen and app text; your voice stays on this Mac",
     "Sending your screen, voice and app text to %@",
     "Shared with %@ when you ask: your screen, voice and app text",
+    "Starglint is sharing your whole screen and app text with %@; your voice stays on this Mac",
+    "Shared with %@ when you ask: your whole screen and app text; your voice stays on this Mac",
+    "Starglint is sharing your whole screen, voice and app text with %@",
+    "Shared with %@ when you ask: your whole screen, voice and app text",
     "Private: only %@, and it stays on this Mac",
     "Private: sending only %@ to %@; your voice stays on this Mac",
     "Private: sending only %@ to %@",
     "Private: %@ only, shared with %@ when you ask; your voice stays on this Mac",
     "Private: %@ only, shared with %@ when you ask",
-    "Notes for one app go to %@ with requests while that app is the one Starfall works in or the one in front.",
-    "Already on for Starfall in System Settings? macOS can keep the entry of an older copy after an update or a rebuild. In %@, select Starfall, remove it with -, add this copy with +, then quit and reopen Starfall.",
+    "Notes for one app go to %@ with requests while that app is the one Starglint works in or the one in front.",
+    "Already on for Starglint in System Settings? macOS can keep the entry of an older copy after an update or a rebuild. In %@, select Starglint, remove it with -, add this copy with +, then quit and reopen Starglint.",
     "Remove all notes for %@?",
-    "A Starfall brain this app did not start is using %@, so Starfall did not connect to it. Quit that brain, or to use a brain you started yourself, turn off Start the brain automatically in Settings > Models > Brain.",
-    "Port %@ and the next %@ are used by other programs (not a Starfall brain), so Starfall's brain could not start. Quit one of them (to see which: %@), or set another port in Settings > Models > Brain.",
+    "A Starglint brain this app did not start is using %@, so Starglint did not connect to it. Quit that brain, or to use a brain you started yourself, turn off Start the brain automatically in Settings > Advanced > Brain.",
+    "Port %@ and the next %@ are used by other programs (not a Starglint brain), so Starglint's brain could not start. Quit one of them (to see which: %@), or set another port in Settings > Advanced > Brain.",
     "%@ also switches the keyboard input source on this Mac. Pick another shortcut, for example %@.",
     "New since you last agreed: %@.",
-    "Using the brain already running at %@. Your %@ key is saved in Starfall, but this brain was started outside the app and uses its own environment (%@).",
+    "Using the brain already running at %@. Your %@ key is saved in Starglint, but this brain was started outside the app and uses its own environment (%@).",
     "Using the brain already running at %@.",
-    "Port %@ is used by another program (not a Starfall brain), so Starfall's brain listens on %@ this time.",
+    "Port %@ is used by another program (not a Starglint brain), so Starglint's brain listens on %@ this time.",
     "Port %@ is taken by another program. Quit it, or change the brain URL in Settings.",
     "The brain stopped: %@",
 ]

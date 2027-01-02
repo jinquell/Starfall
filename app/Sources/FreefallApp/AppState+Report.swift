@@ -2,7 +2,7 @@ import Foundation
 import FreefallClient
 import FreefallCore
 
-/// "Copy a report" (Settings > About, and the card that shows a problem).
+/// "Copy a report" (Settings > Advanced, and the card that shows a problem).
 /// What goes in, and what never does, is `DiagnosticReport`'s job; this
 /// gathers the app's side of it.
 extension AppState {
@@ -32,7 +32,7 @@ extension AppState {
             macModel: Self.macModel(), mode: mode.rawValue, captureMode: captureMode.rawValue,
             provider: provider, model: model, modelKey: key, brain: "\(brainState) at \(brainURL)",
             permissions: currentPermissions(now: now), lastTask: last,
-            lastProblem: answerIsProblem ? answer : nil)
+            lastProblem: answerIsProblem ? answer : nil, captureProblem: session?.captureProblem)
     }
 
     /// The report text. Saved keys are read only to remove them from it:

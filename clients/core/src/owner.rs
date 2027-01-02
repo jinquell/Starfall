@@ -111,7 +111,7 @@ pub enum Place {
     Use(SocketAddr),
 }
 
-/// The ports tried after the asked one, as the Mac app (8766 to 8775 for 8765).
+/// The ports tried after the asked one, as the Mac app (8786 to 8795 for 8785).
 pub const MORE_PORTS: u16 = 10;
 
 /// Pick the place for `asked` with `probe` (`listener` outside tests).
@@ -305,44 +305,44 @@ mod tests {
     #[test]
     fn another_program_on_the_port_moves_our_brain_to_the_next_free_one() {
         let free = |a: SocketAddr| {
-            if a.port() == 8765 {
+            if a.port() == 8785 {
                 Listener::Nothing
             } else {
                 Listener::Other
             }
         };
         assert_eq!(
-            place(addr(8765), &free),
+            place(addr(8785), &free),
             Ok(Place::Start {
-                addr: addr(8765),
+                addr: addr(8785),
                 moved: None
             })
         );
         let freefall = |_: SocketAddr| Listener::Freefall;
-        assert_eq!(place(addr(8765), &freefall), Ok(Place::Use(addr(8765))));
-        // 8765 is another program, 8766 a Freefall brain we cannot prove: skip both.
+        assert_eq!(place(addr(8785), &freefall), Ok(Place::Use(addr(8785))));
+        // 8785 is another program, 8786 a Freefall brain we cannot prove: skip both.
         let busy = |a: SocketAddr| match a.port() {
-            8765 => Listener::Other,
-            8766 => Listener::Freefall,
+            8785 => Listener::Other,
+            8786 => Listener::Freefall,
             _ => Listener::Nothing,
         };
-        match place(addr(8765), &busy).unwrap() {
+        match place(addr(8785), &busy).unwrap() {
             Place::Start {
                 addr: a,
                 moved: Some(note),
             } => {
-                assert_eq!(a, addr(8767));
+                assert_eq!(a, addr(8787));
                 assert!(
-                    note.contains("Port 8765 is used by another program") && note.contains("8767"),
+                    note.contains("Port 8785 is used by another program") && note.contains("8787"),
                     "{note}"
                 );
             }
             other => panic!("{other:?}"),
         }
         let full = |_: SocketAddr| Listener::Other;
-        let err = place(addr(8765), &full).unwrap_err();
-        assert!(err.contains("8766 to 8775"), "{err}");
-        assert_eq!(url(addr(8767)), "ws://127.0.0.1:8767/v1/session");
+        let err = place(addr(8785), &full).unwrap_err();
+        assert!(err.contains("8786 to 8795"), "{err}");
+        assert_eq!(url(addr(8787)), "ws://127.0.0.1:8787/v1/session");
     }
 
     #[test]

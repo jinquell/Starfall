@@ -66,7 +66,7 @@ import Testing
         #expect(ShortcutRules.conflict(Shortcut("control+escape")!)?.message.contains("Esc twice") == true)
         #expect(ShortcutRules.conflict(Shortcut("k")!)?.blocking == true)
         #expect(ShortcutRules.conflict(Shortcut("shift+k")!)?.blocking == true)
-        #expect(ShortcutRules.allowed(Shortcut(keyCode: 105, modifiers: [])))  // F13: function keys need no modifier
+        #expect(ShortcutRules.allowed(Shortcut(keyCode: 105, modifiers: [])))  // a function key needs no modifier
         #expect(Shortcut(keyCode: 105, modifiers: []).display == "F13")
     }
 
@@ -155,7 +155,7 @@ import Testing
     func scratchDir() -> URL {
         // Inside the package build folder, never /tmp.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent(".build/test-scratch/\(UUID().uuidString)/.freefall")
+            .deletingLastPathComponent().appendingPathComponent(".build/test-scratch/\(UUID().uuidString)/.starglint")
         return root
     }
 

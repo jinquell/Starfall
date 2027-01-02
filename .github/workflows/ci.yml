@@ -1,6 +1,6 @@
 # The merge gate. Every pull request and every push to starfall runs the same
 # checks as `make ci` (CONTRIBUTING.md), one job per part, so each job name is
-# a short, stable required check: lint, schema, python-*, rust-*, linux-e2e,
+# a short, stable required check: lint, schema, python, rust-*, linux-e2e,
 # swift, install, gitleaks, audit, workflows, leak-scan, dependency-review.
 # Read-only token, no secrets, no pull_request_target, actions pinned by commit.
 name: CI
@@ -23,10 +23,16 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   CARGO_TERM_COLOR: never
 
+# Linux jobs run on the runner named by the repository variable LINUX_RUNNER (a JSON
+# string or list), or on ubuntu-latest when it is unset. Public repos, Dependabot runs and
+# pull requests from forks always use ubuntu-latest, so outside code never runs on a
+# self-hosted runner. rust-ubuntu uses LINUX_RUNNER_HEAVY when it is set. linux-e2e
+# builds the AppImage in Docker, so it runs only on LINUX_RUNNER_DOCKER, else on
+# ubuntu-latest: never on a self-hosted runner without Docker.
 jobs:
   lint:
     name: lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -42,7 +48,7 @@ jobs:
 
   schema:
     name: schema
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -54,17 +60,28 @@ jobs:
       - name: Protocol schema and its examples validate; brain frames match it
         run: make ci-schema
 
-  python:
-    name: python-${{ matrix.name }}
+  # The full suite takes about 50 minutes on one hosted runner, so each system
+  # runs it in parts. `python` below passes only when every part did.
+  python-parts:
+    name: python-${{ matrix.name }}-${{ matrix.part }}of${{ matrix.of }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
+        # Three on macOS: GitHub runs five macOS jobs at a time for a free account.
         include:
-          - { name: macos, os: macos-latest }
-          - { name: ubuntu, os: ubuntu-latest }
-          - { name: windows, os: windows-latest }
+          - { name: macos, os: macos-latest, part: 1, of: 3 }
+          - { name: macos, os: macos-latest, part: 2, of: 3 }
+          - { name: macos, os: macos-latest, part: 3, of: 3 }
+          - { name: ubuntu, os: ubuntu-latest, part: 1, of: 4 }
+          - { name: ubuntu, os: ubuntu-latest, part: 2, of: 4 }
+          - { name: ubuntu, os: ubuntu-latest, part: 3, of: 4 }
+          - { name: ubuntu, os: ubuntu-latest, part: 4, of: 4 }
+          - { name: windows, os: windows-latest, part: 1, of: 4 }
+          - { name: windows, os: windows-latest, part: 2, of: 4 }
+          - { name: windows, os: windows-latest, part: 3, of: 4 }
+          - { name: windows, os: windows-latest, part: 4, of: 4 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -72,16 +89,52 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: Tests with coverage (floor on macOS)
+      - name: Tests with coverage
         if: runner.os != 'Windows'
-        run: make ci-python
+        run: make ci-python-tests PART=${{ matrix.part }}/${{ matrix.of }}
+      - name: Confirm recall
+        if: runner.os != 'Windows' && matrix.part == 1
+        run: make ci-recall
+      - name: Coverage of this part
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: coverage-${{ matrix.part }}
+          path: .scratch/coverage/.coverage
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
       # The Makefile uses .venv/bin; Windows runs the same install and tests.
       # Tests that cannot pass on Windows yet are skipped one by one in tests/conftest.py.
       - name: Tests (Windows)
         if: runner.os == 'Windows'
         run: |
           python -m pip install --disable-pip-version-check -e ".[dev]"
-          python -m pytest -p no:cacheprovider
+          python -m pytest -p no:cacheprovider --part ${{ matrix.part }}/${{ matrix.of }}
+
+  python:
+    name: python
+    needs: python-parts
+    if: always()  # a skipped job would count as passed
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - name: Every part passed
+        env:
+          RESULT: ${{ needs.python-parts.result }}
+        run: test "$RESULT" = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: coverage-*
+          path: .scratch/coverage/parts
+      - name: Coverage floor over the macOS parts
+        run: make ci-coverage-parts
 
   rust:
     name: rust-${{ matrix.name }}
@@ -110,6 +163,10 @@ jobs:
           rustup target add x86_64-pc-windows-msvc --toolchain "$RUST_TOOLCHAIN"
       - name: Clippy (warnings are errors) and every client test, end to end with the real brain
         if: runner.os != 'Windows'
+        env:
+          # The backtracking timing guard: its pull request set on pull
+          # requests, the full set on pushes to main and manual runs (Makefile).
+          BACKTRACKING: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
         run: make ci-rust
       - name: Clippy and client tests (Windows)
         if: runner.os == 'Windows'
@@ -141,7 +198,8 @@ jobs:
   # AppImage build (never uploaded). Linux only, so no make target.
   linux-e2e:
     name: linux-e2e
-    runs-on: ubuntu-latest
+    # The AppImage step needs Docker: only LINUX_RUNNER_DOCKER, never LINUX_RUNNER.
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER_DOCKER) || '"ubuntu-latest"') }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -151,6 +209,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: System packages (virtual display, accessibility bus, GTK, PipeWire headers)
+        if: runner.environment == 'github-hosted'
         run: |
           # Nothing comes from the runner's preinstalled packages.microsoft.com
           # source; drop it so an outage there cannot fail apt-get update.
@@ -158,20 +217,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb at-spi2-core dbus dbus-x11 \
             python3-gi gir1.2-gtk-3.0 libpipewire-0.3-dev clang
+      # A venv in the job's temp folder, so nothing is installed into the runner's shared
+      # Python, and RUSTUP_TOOLCHAIN for this job instead of changing the rustup default.
       - name: Install the brain for the client run
         run: |
-          python -m pip install --disable-pip-version-check -e ".[dev]"
-          echo "FREEFALL_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+          python -m venv "$RUNNER_TEMP/brain-venv"
+          "$RUNNER_TEMP/brain-venv/bin/python" -m pip install --disable-pip-version-check -e ".[dev]"
+          echo "FREEFALL_PYTHON=$RUNNER_TEMP/brain-venv/bin/python" >> "$GITHUB_ENV"
       - name: Rust toolchain (pinned)
         run: |
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --no-self-update
-          rustup default "$RUST_TOOLCHAIN"
+          echo "RUSTUP_TOOLCHAIN=$RUST_TOOLCHAIN" >> "$GITHUB_ENV"
       - name: Real X11 and AT-SPI backends against Xvfb and two GTK windows
         run: clients/linux/scripts/e2e.sh
       - name: Wayland capture build (PipeWire)
         run: cargo build --locked --manifest-path clients/Cargo.toml -p freefall-linux --features pipewire
-      - name: AppImage with the bundled brain (built, never uploaded)
-        run: clients/linux/packaging/build-appimage.sh
+      - name: AppImage with the bundled brain (built on Ubuntu 22.04 in Docker, never uploaded)
+        # As the release builds it: on 22.04, whose glibc 2.35 build-appimage.sh
+        # requires. The job itself stays on ubuntu-latest: on 22.04 the
+        # GTK fixture's accessibility bridge aborts on Action.GetActions.
+        run: clients/linux/packaging/build-appimage-22.04.sh
 
   swift:
     name: swift
@@ -208,8 +273,9 @@ jobs:
 
   gitleaks:
     name: gitleaks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
+    # Full-history scan (fetch-depth: 0); 30 min gives headroom on large histories.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -223,7 +289,7 @@ jobs:
 
   audit:
     name: audit
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -237,7 +303,7 @@ jobs:
 
   workflows:
     name: workflows
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -251,8 +317,9 @@ jobs:
 
   leak-scan:
     name: leak-scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
+    # make ci-leaks: the leak scan (machine paths, personal emails), no pytest. About 2 min.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -265,8 +332,10 @@ jobs:
 
   dependency-review:
     name: dependency-review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    # The dependency review API answers 403 on a private repo without GitHub Code Security,
+    # so the dev repo skips it; the public repo still runs it on every pull request.
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    runs-on: ${{ fromJSON((github.event.repository.private && github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_RUNNER) || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
