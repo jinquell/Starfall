@@ -42,14 +42,14 @@ Windows와 Linux용 코드는 원본에서 가져온 상태이며, Starglint는 
 
 **Apple 칩(M1 이상)과 macOS 14 이상**이 필요합니다. Intel Mac에서는 실행되지 않습니다.
 
-1. [Releases](https://github.com/jinquell/Starfall/releases)에서 `Starglint-…-arm64.dmg`를 내려받습니다.
+1. [Releases](https://github.com/jinquell/Starglint/releases)에서 `Starglint-…-arm64.dmg`를 내려받습니다.
 2. DMG를 열고 **Starglint**를 **Applications** 폴더로 끌어다 놓습니다.
 3. Starglint를 엽니다. 처음에는 macOS가 확인되지 않은 개발자의 앱이라며 막습니다. 경고를 닫고 **시스템 설정 → 개인정보 보호 및 보안** 아래쪽에서 **그래도 열기**를 누른 뒤 다시 확인합니다.
 
 [Homebrew](https://brew.sh/ko/)를 쓰면 1~2단계를 아래 명령으로 대신할 수 있습니다. 3단계는 똑같이 해야 합니다. 두 번째 줄은 이 앱의 설치를 허용하는 명령으로, 허용하기 전에는 Homebrew가 설치를 막습니다.
 
 ```sh
-brew tap jinquell/starglint https://github.com/jinquell/Starfall
+brew tap jinquell/starglint https://github.com/jinquell/Starglint
 brew trust --cask jinquell/starglint/starglint
 brew install --cask jinquell/starglint/starglint
 ```

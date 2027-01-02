@@ -25,14 +25,14 @@
 
 需要 **Apple 芯片（M1 或更新）和 macOS 14 或更高版本**，不能在 Intel Mac 上运行。
 
-1. 从 [Releases](https://github.com/jinquell/Starfall/releases) 下载 `Starglint-…-arm64.dmg`。
+1. 从 [Releases](https://github.com/jinquell/Starglint/releases) 下载 `Starglint-…-arm64.dmg`。
 2. 打开 DMG，把 **Starglint** 拖到 **Applications** 文件夹。
 3. 打开 Starglint。第一次打开时，macOS 会因为无法验证开发者而阻止它。关闭警告，前往**系统设置 → 隐私与安全性**，在靠近底部的位置点按**仍要打开**，然后再次确认。
 
 如果使用 [Homebrew](https://brew.sh/zh-cn/)，可以用下面的命令代替第 1 步和第 2 步，第 3 步不变。第二行用于允许安装此应用，在此之前 Homebrew 会阻止安装：
 
 ```sh
-brew tap jinquell/starglint https://github.com/jinquell/Starfall
+brew tap jinquell/starglint https://github.com/jinquell/Starglint
 brew trust --cask jinquell/starglint/starglint
 brew install --cask jinquell/starglint/starglint
 ```
