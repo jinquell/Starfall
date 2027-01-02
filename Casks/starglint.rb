@@ -1,8 +1,8 @@
 # Homebrew cask for Starglint. `version` and `sha256` are those of a published
 # DMG on https://github.com/jinquell/Starfall/releases (scripts/ci/fill_cask.py).
 cask "starglint" do
-  version "0.3.3"
-  sha256 "4ec49b04c18197fd13e6912046912c3cf3ba48313008ac1085d7d81d4efff15a"
+  version "1.0.0"
+  sha256 "ad2e7bfce2b4fb44b8cd1c4bf783785b9752ec2f53c16e24993aacc2a1f1230c"
 
   url "https://github.com/jinquell/Starfall/releases/download/#{version}/Starglint-#{version}-arm64.dmg"
   name "Starglint"
