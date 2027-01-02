@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from contextlib import suppress
 from io import BytesIO
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from .. import activity, draw
 from ..act.quartz import DryRunBackend
 from ..act.events import sync_held
@@ -132,7 +132,45 @@ READS_ITS_FRAME = frozenset({"inspect"})
 SCREEN_AFTER_READ_S = 1.8
 
 
-def stale(cmd, frame, latest, now):
+# How far from the line it followed a stroke's own ink, end handles and JPEG
+# blocks may reach, in frame pixels (Swift: OwnStrokes.reach).
+STROKE_REACH = 24
+
+
+class OwnStrokes:
+    """The lines the mouse drew with its button down, planned on one frame: a
+    drag, or the moves between hold mouse and release mouse."""
+
+    def __init__(self):
+        self.seq = None
+        self.lines: list[tuple[int, int, int, int]] = []
+        self.at: tuple[int, int] | None = None
+        self.down = False
+
+    def on(self, seq):
+        return self.lines if seq == self.seq else []
+
+    def note(self, cmd, seq):
+        """`cmd`, planned on frame `seq`, ran."""
+        if seq != self.seq:
+            self.seq, self.lines, self.at = seq, [], None
+        a = cmd.args
+        if cmd.verb == "drag":
+            self.lines.append((a["x1"], a["y1"], a["x2"], a["y2"]))
+            self.at = (a["x2"], a["y2"])
+        elif cmd.verb == "move":
+            if self.down and self.at:
+                self.lines.append((*self.at, a["x"], a["y"]))
+            self.at = (a["x"], a["y"])
+        elif cmd.verb == "hold" and a.get("key") == "mouse":
+            self.down = True
+        elif cmd.verb == "release" and a.get("key") in ("mouse", "all"):
+            self.down = False
+
+
+def stale(cmd, frame, latest, now, strokes=()):
+    """`strokes`: the lines drawn since `frame`. The next stroke of a drawing
+    is not stale for their ink; any other change near it still counts."""
     if cmd.verb in ELEMENT_REF_VERBS:
         return False  # the client re-reads the element itself before acting
     if cmd.verb in READS_ITS_FRAME:
@@ -146,6 +184,8 @@ def stale(cmd, frame, latest, now):
         return True
     if any(frame.meta.get(k) != latest.meta.get(k) for k in ("display", "scale", "region")):
         return True
+    if cmd.verb == "scroll":
+        return False  # presses nothing: a banner moving under it is no other target
     if now - frame.t <= 1.5 or frame.jpeg == latest.jpeg:
         return False
     x, y = point["x"], point["y"]
@@ -154,7 +194,15 @@ def stale(cmd, frame, latest, now):
 
     def pixels(f):
         with Image.open(BytesIO(f.jpeg)) as im:
-            return im.crop(box).tobytes()
+            part = im.crop(box)
+        if cmd.verb in ("drag", "move"):
+            d, r = ImageDraw.Draw(part), STROKE_REACH
+            for x1, y1, x2, y2 in strokes:
+                ends = [(x1 - box[0], y1 - box[1]), (x2 - box[0], y2 - box[1])]
+                d.line(ends, fill=0, width=2 * r)
+                for ex, ey in ends:
+                    d.ellipse((ex - r, ey - r, ex + r, ey + r), fill=0)
+        return part.tobytes()
 
     return pixels(frame) != pixels(latest)
 
@@ -480,6 +528,7 @@ class WireSink(Executor):
         self.scripted = scripted
         self.provider = provider
         self.clipboard_said = False
+        self.strokes = OwnStrokes()
         # The brain's stop check (SessionBrain sets it): asked again after the
         # last await before a line is posted.
         self.stopping = lambda: False
@@ -569,7 +618,7 @@ class WireSink(Executor):
             # Drive was turned off (or went away) during a task on a Drive
             # ask's yes: nothing is sent, and the task ends (mode_unavailable).
             return ExecResult(cmd, error="mode_unavailable: Drive is no longer allowed")
-        if stale(cmd, frame, latest, s.clock.now()):
+        if stale(cmd, frame, latest, s.clock.now(), self.strokes.on(frame.seq)):
             return ExecResult(cmd, error="stale_target")
         if self.keys_elsewhere is not None and await self.keys_elsewhere(cmd):
             # Drive: another app is in front of the one this task types into
@@ -649,6 +698,7 @@ class WireSink(Executor):
             if isinstance(observed, dict) and isinstance(observed.get("detail"), str):
                 refused.refusal_detail = observed["detail"][:200]
             return refused
+        self.strokes.note(cmd, frame.seq)
         if cmd.verb in MUTATING:
             acked = s.clock.now()
             s.acted.append((acked, cmd.verb, cmd.raw))
