@@ -29,10 +29,11 @@
 2. DMGを開き、**Starglint**を**Applications**フォルダにドラッグします。
 3. Starglintを開きます。初回は、開発元を確認できないアプリとしてmacOSにブロックされます。警告を閉じ、**システム設定 → プライバシーとセキュリティ**の下のほうにある**このまま開く**を押して、もう一度確認します。
 
-[Homebrew](https://brew.sh/ja/)を使う場合は、手順1と2を次の2つのコマンドで置き換えられます。手順3は同じです。
+[Homebrew](https://brew.sh/ja/)を使う場合は、手順1と2を次のコマンドで置き換えられます。手順3は同じです。2行目はこのアプリのインストールを許可するコマンドで、許可するまでHomebrewはインストールを止めます。
 
 ```sh
 brew tap jinquell/starglint https://github.com/jinquell/Starfall
+brew trust --cask jinquell/starglint/starglint
 brew install --cask jinquell/starglint/starglint
 ```
 

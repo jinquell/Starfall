@@ -47,10 +47,11 @@ You need **Apple silicon (M1 or later) and macOS 14 or later**. It does not run 
 2. Open the DMG and drag **Starglint** to the **Applications** folder.
 3. Open Starglint. The first time, macOS blocks it as an app from an unidentified developer. Close the warning, go to **System Settings → Privacy & Security**, click **Open Anyway** near the bottom, and confirm.
 
-With [Homebrew](https://brew.sh), these two commands replace steps 1 and 2; step 3 stays the same:
+With [Homebrew](https://brew.sh), these commands replace steps 1 and 2; step 3 stays the same. The second one allows this app's cask, which Homebrew blocks until you do:
 
 ```sh
 brew tap jinquell/starglint https://github.com/jinquell/Starfall
+brew trust --cask jinquell/starglint/starglint
 brew install --cask jinquell/starglint/starglint
 ```
 
